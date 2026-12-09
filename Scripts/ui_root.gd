@@ -16,6 +16,11 @@ enum InterfaceMode {
 const MENU_MUSIC_VOLUME_FACTOR := 0.50
 const DIALOGUE_INDEX_ROOT := "res://Resources/Dialogue/Compiled/Indexes"
 const BATTLE_WEATHER_TRANSITION_DURATION := 5.0
+## Motivos de bloqueo del control de los jugadores (autoload ControlJugador).
+## Cada interfaz suelta solo el suyo; el reloj del juego sigue corriendo.
+const CONTROL_LOCK_MENU := &"menu"
+const CONTROL_LOCK_DIALOGUE := &"dialogue"
+const CONTROL_LOCK_BATTLE := &"battle"
 
 ## Raíz persistente de la interfaz del mapa. Los elementos que se agreguen a
 ## Interface permanecen en coordenadas de pantalla, independientes de la
@@ -38,7 +43,12 @@ const BATTLE_WEATHER_TRANSITION_DURATION := 5.0
 var _environment: Node
 var _time_of_day: TimeOfDay
 var _player: Node
+## Autoload SaveManager: fachada de diálogos y NPC sobre Partida (solo memoria hasta Guardar).
 var _save_manager: Node
+## Autoload Partida (C#): guardar desde el menú y tiempo de juego.
+var _partida: Node
+## Autoload ControlJugador (C#): bloquea a todos los jugadores activos.
+var _player_control: Node
 var _location_tween: Tween
 var _last_zone_id: StringName
 var _menu_open := false
@@ -55,7 +65,6 @@ var _initial_zone_synced := false
 var _interface_mode := InterfaceMode.OVERWORLD
 var _world_environment_manager: Node
 var _battle_previous_environment_process_mode := Node.PROCESS_MODE_INHERIT
-var _battle_previous_player_movement_locked := false
 var _battle_previous_map_music_muted := false
 var _battle_previous_overworld_suspended := false
 var _battle_restore_location_tooltip := false
@@ -70,6 +79,8 @@ func _ready() -> void:
 	_dialogue_runner.conversation_finished.connect(_on_conversation_finished)
 	_dialogue_runner.effects_requested.connect(_on_dialogue_effects_requested)
 	_save_manager = get_node_or_null("/root/SaveManager")
+	_partida = get_node_or_null("/root/Partida")
+	_player_control = get_node_or_null("/root/ControlJugador")
 	_world_environment_manager = get_node_or_null("/root/WorldEnvironment")
 	if (
 		is_instance_valid(_world_environment_manager)
@@ -104,13 +115,18 @@ func _process(delta: float) -> void:
 	if not _menu_open:
 		return
 	_refresh_menu_clock()
-	if not is_instance_valid(_save_manager):
-		return
 	_time_refresh_elapsed += delta
 	if _time_refresh_elapsed < 0.2:
 		return
 	_time_refresh_elapsed = 0.0
-	if _save_manager.has_method("get_play_time_seconds"):
+	_refresh_menu_play_time()
+
+
+## Tiempo de juego de la partida (autoload Partida); sin él, el del guardado antiguo.
+func _refresh_menu_play_time() -> void:
+	if is_instance_valid(_partida):
+		_menu.set_play_time(int(_partida.call(&"GetPlayTimeSeconds")))
+	elif is_instance_valid(_save_manager) and _save_manager.has_method("get_play_time_seconds"):
 		_menu.set_play_time(_save_manager.call("get_play_time_seconds"))
 
 
@@ -154,14 +170,10 @@ func enter_battle_mode() -> bool:
 		return false
 	if not is_instance_valid(_player) and _environment.has_method("get_player"):
 		_player = _environment.call("get_player")
-	if (
-		not is_instance_valid(_player)
-		or not _player.has_method("set_movement_locked")
-	):
+	if not _can_lock_player_control():
 		push_warning("UIRoot: no se puede iniciar una batalla sin bloquear al jugador.")
 		return false
 
-	_battle_previous_player_movement_locked = bool(_player.get("movement_locked"))
 	_battle_previous_environment_process_mode = _environment.process_mode
 	_battle_previous_map_music_muted = false
 	if _map_music_bus_index >= 0:
@@ -184,7 +196,7 @@ func enter_battle_mode() -> bool:
 		_location_tween.kill()
 		_location_tween = null
 	_location_tooltip.visible = false
-	_player.call("set_movement_locked", true)
+	_set_player_control_locked(CONTROL_LOCK_BATTLE, true)
 	_environment.process_mode = Node.PROCESS_MODE_DISABLED
 	if (
 		is_instance_valid(_world_environment_manager)
@@ -226,11 +238,7 @@ func _leave_battle_mode(
 			_map_music_bus_index,
 			_battle_previous_map_music_muted
 		)
-	if is_instance_valid(_player) and _player.has_method("set_movement_locked"):
-		_player.call(
-			"set_movement_locked",
-			_battle_previous_player_movement_locked
-		)
+	_set_player_control_locked(CONTROL_LOCK_BATTLE, false)
 
 	_interface_mode = InterfaceMode.OVERWORLD
 	if (
@@ -349,10 +357,7 @@ func _initialize_map_bindings() -> void:
 		)
 	):
 		_player.grid_step_completed.connect(_on_player_grid_step_completed)
-	if is_instance_valid(_save_manager) and _save_manager.has_method(
-		"get_play_time_seconds"
-	):
-		_menu.set_play_time(_save_manager.call("get_play_time_seconds"))
+	_refresh_menu_play_time()
 
 
 func _bind_time_of_day() -> void:
@@ -463,12 +468,8 @@ func _open_menu() -> void:
 	_menu_open = true
 	_interface_mode = InterfaceMode.MENU
 	_time_refresh_elapsed = 0.0
-	if is_instance_valid(_player) and _player.has_method("set_movement_locked"):
-		_player.call("set_movement_locked", true)
-	if is_instance_valid(_save_manager) and _save_manager.has_method(
-		"get_play_time_seconds"
-	):
-		_menu.set_play_time(_save_manager.call("get_play_time_seconds"))
+	_set_player_control_locked(CONTROL_LOCK_MENU, true)
+	_refresh_menu_play_time()
 	_refresh_menu_clock()
 	_menu.visible = true
 	_menu.focus_default_option()
@@ -482,8 +483,7 @@ func _close_menu() -> void:
 	_menu_open = false
 	_menu.visible = false
 	_interface_mode = InterfaceMode.OVERWORLD
-	if is_instance_valid(_player) and _player.has_method("set_movement_locked"):
-		_player.call("set_movement_locked", false)
+	_set_player_control_locked(CONTROL_LOCK_MENU, false)
 	_set_map_music_ducked(false)
 	menu_visibility_changed.emit(false)
 
@@ -491,6 +491,14 @@ func _close_menu() -> void:
 func _on_menu_option_activated(option_id: StringName) -> void:
 	if option_id != &"save":
 		return
+	# Mapas 3D: el autoload Partida guarda mapa, CameraZone, casilla, orientación y tiempo de juego.
+	if is_instance_valid(_partida) and is_instance_valid(_environment) and _environment.get(&"map_id") != null:
+		if bool(_partida.call(&"SaveFromMap", _environment)):
+			_menu.show_status_message("Partida guardada correctamente.")
+		else:
+			_menu.show_status_message("No se pudo guardar la partida.")
+		return
+	# Mapa 2D antiguo.
 	if not is_instance_valid(_environment) or not _environment.has_method(
 		"save_current_game"
 	):
@@ -676,8 +684,7 @@ func _try_start_dialogue() -> bool:
 	_active_dialogue_npc_id = npc_id
 	_active_dialogue_character_id = character_id
 	_active_dialogue_place_id = _last_zone_id
-	if is_instance_valid(_player) and _player.has_method("set_movement_locked"):
-		_player.call("set_movement_locked", true)
+	_set_player_control_locked(CONTROL_LOCK_DIALOGUE, true)
 	if interactable.has_method("set_interaction_locked"):
 		interactable.call("set_interaction_locked", true)
 	if interactable.has_method("face_toward") and is_instance_valid(_player):
@@ -720,8 +727,7 @@ func _try_start_object_dialogue(interactable: Node) -> bool:
 	_active_dialogue_npc_id = &""
 	_active_dialogue_character_id = &""
 	_active_dialogue_place_id = place_id
-	if _player.has_method("set_movement_locked"):
-		_player.call("set_movement_locked", true)
+	_set_player_control_locked(CONTROL_LOCK_DIALOGUE, true)
 	if not _dialogue_runner.start(conversation):
 		_release_dialogue_characters()
 		return true
@@ -762,8 +768,26 @@ func _release_dialogue_characters() -> void:
 	_active_dialogue_npc_id = &""
 	_active_dialogue_character_id = &""
 	_active_dialogue_place_id = &""
+	_set_player_control_locked(CONTROL_LOCK_DIALOGUE, false)
+
+
+## Bloquea o suelta el control de TODOS los jugadores activos por un motivo
+## (menú, diálogo, batalla) sin pausar el árbol: el reloj y el mundo siguen.
+func _set_player_control_locked(reason: StringName, locked: bool) -> void:
+	if is_instance_valid(_player_control):
+		_player_control.call(&"SetLocked", reason, locked)
+	# Jugador 2D antiguo (GDScript), que no usa el autoload.
 	if is_instance_valid(_player) and _player.has_method("set_movement_locked"):
-		_player.call("set_movement_locked", false)
+		var any_locked := locked
+		if is_instance_valid(_player_control):
+			any_locked = bool(_player_control.call(&"IsLocked"))
+		_player.call("set_movement_locked", any_locked)
+
+
+func _can_lock_player_control() -> bool:
+	return is_instance_valid(_player_control) or (
+		is_instance_valid(_player) and _player.has_method("set_movement_locked")
+	)
 
 
 func _load_dialogue_area_index(place_id: StringName) -> void:
@@ -804,3 +828,7 @@ func _exit_tree() -> void:
 			_map_music_bus_index,
 			_map_music_restore_volume_db
 		)
+	# Al cambiar de mapa con el menú o un diálogo abiertos, que no quede
+	# bloqueado el jugador del mapa siguiente.
+	_set_player_control_locked(CONTROL_LOCK_MENU, false)
+	_set_player_control_locked(CONTROL_LOCK_DIALOGUE, false)

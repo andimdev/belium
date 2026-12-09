@@ -1,21 +1,22 @@
 extends SceneTree
 
-const SaveManagerScript := preload("res://Scripts/Save/save_manager.gd")
 const CONVERSATION_PATH := (
 	"res://Resources/Dialogue/Compiled/Conversations/leaftown/"
 	+ "0001_Npc001OldManHarry_01Cynthia_ChapterI.res"
 )
 const INDEX_PATH := "res://Resources/Dialogue/Compiled/Indexes/leaftown.res"
-const TEST_SAVE_PATH := "res://codex_dialogue_test_save.json"
-const TEST_PRE_SAVE_PATH := "res://codex_dialogue_test_pre_save.json"
-const TEST_IDENTITY_PATH := "res://codex_dialogue_test_identity.json"
+## Carpeta temporal de Partida durante la prueba (se borra al terminar).
+const TEST_DIR := "user://DialogueTest"
 
 
 func _init() -> void:
+	call_deferred(&"_run")
+
+
+func _run() -> void:
 	var error_message := _validate_compiled_graph()
 	if error_message.is_empty():
 		error_message = _validate_pre_save_model()
-	_cleanup_test_files()
 	if not error_message.is_empty():
 		push_error("DialogueValidation: %s" % error_message)
 		quit(1)
@@ -93,28 +94,30 @@ func _validate_compiled_graph() -> String:
 	return ""
 
 
+## El progreso de diálogos y NPC vive en la partida en memoria (Partida, story.dialogues) vía SaveManager
+## y solo se escribe en partida.dat al guardar. Se prueba en una carpeta temporal.
 func _validate_pre_save_model() -> String:
-	var manager := SaveManagerScript.new()
-	manager._save_path = TEST_SAVE_PATH
-	manager._pre_save_path = TEST_PRE_SAVE_PATH
-	manager._identity_path = TEST_IDENTITY_PATH
-	manager._active_save_data = {
-		# Reproduce un slot anterior a dialogue_progress para validar la migración.
-		"save_version": 1,
-		"player_id": "00000000-0000-4000-8000-000000000000",
-		"progress": {
-			"chapter": "Prólogo",
-			"play_time_seconds": 0,
-			"medals": 0,
-			"pokedex_seen": 0,
-			"current_map": "map_test",
-			"player_position": {"x": 20.0, "y": 20.0},
-		},
-	}
+	var partida := root.get_node_or_null(^"Partida")
+	var manager := root.get_node_or_null(^"SaveManager")
+	if partida == null or manager == null:
+		return "Faltan los autoloads Partida o SaveManager."
+	var real_dir: String = partida.call(&"GetSaveDirectory")
+	partida.call(&"SetSaveDirectory", TEST_DIR)
+	partida.call(&"DeleteSaveFiles")
+	var error_message := _check_pre_save_model(partida, manager)
+	partida.call(&"DeleteSaveFiles")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DIR))
+	partida.call(&"SetSaveDirectory", real_dir)
+	partida.call(&"LoadOrCreate")
+	return error_message
+
+
+func _check_pre_save_model(partida: Node, manager: Node) -> String:
+	if partida.call(&"LoadOrCreate") != "created":
+		return "No se creó la partida de prueba."
+	var dat_before := FileAccess.get_file_as_bytes(partida.call(&"GetDatPath"))
 	if not manager.update_pre_save_context(&"leaftown", &"map_test", &"town"):
-		return "No se creó el pre-save al actualizar área."
-	if not FileAccess.file_exists(TEST_PRE_SAVE_PATH):
-		return "El pre-save no se persistió en disco."
+		return "No se actualizó el contexto de área."
 	if not manager.record_npc_contact(
 		&"leaftown",
 		&"01Cynthia",
@@ -176,28 +179,17 @@ func _validate_pre_save_model() -> String:
 	)
 	if bool(untouched.has_value):
 		return "El resultado se filtró entre capítulos."
-	var saved: Dictionary = manager.save_progress({
-		"player_position": {"x": 80.0, "y": 100.0}
-	})
-	if saved.is_empty() or FileAccess.file_exists(TEST_PRE_SAVE_PATH):
-		return "Guardar no consolidó y eliminó el pre-save."
-	var saved_progress: Dictionary = saved.get("progress", {})
-	var dialogue_progress: Dictionary = saved_progress.get("dialogue_progress", {})
-	if not (dialogue_progress.get("areas", {}) as Dictionary).has("leaftown"):
+	if FileAccess.get_file_as_bytes(partida.call(&"GetDatPath")) != dat_before:
+		return "El pre-save escribió en disco antes de guardar."
+	var saved: Dictionary = manager.save_progress()
+	if saved.is_empty():
+		return "Guardar no escribió la partida."
+	if partida.call(&"LoadOrCreate") != "loaded":
+		return "No se pudo releer la partida guardada."
+	var dialogues: Dictionary = partida.call(&"GetStoryDialogues")
+	if not (dialogues.get("areas", {}) as Dictionary).has("leaftown"):
 		return "El guardado definitivo perdió el progreso narrativo."
-	manager.free()
+	var files := DirAccess.get_files_at(ProjectSettings.globalize_path(TEST_DIR))
+	if files != PackedStringArray(["partida.dat"]):
+		return "La carpeta de guardado contiene otros archivos: %s" % str(files)
 	return ""
-
-
-func _cleanup_test_files() -> void:
-	for path in [
-		TEST_SAVE_PATH,
-		TEST_SAVE_PATH + ".tmp",
-		TEST_SAVE_PATH + ".backup",
-		TEST_PRE_SAVE_PATH,
-		TEST_PRE_SAVE_PATH + ".tmp",
-		TEST_PRE_SAVE_PATH + ".backup",
-		TEST_IDENTITY_PATH,
-	]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

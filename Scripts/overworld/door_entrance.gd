@@ -14,8 +14,10 @@ extends Area3D
 ##
 ## La secuencia empieza cuando Cynthia, con su centro dentro de la caja, empuja
 ## hacia la puerta. El paso lo bloquea la colisión del edificio (que NO se toca)
-## y el jugador avisa con `step_blocked`. Cynthia entra con un movimiento
-## guionado (`walk_scripted`), que no pasa por la física y atraviesa la caja.
+## y el jugador avisa con `StepBlocked`. Cynthia entra con un movimiento
+## guionado (`WalkScripted`), que no pasa por la física y atraviesa la caja.
+## El jugador es C# (Source/World/Movement/OverworldPlayer3D.cs): se le habla
+## con nombres C# por connect/call/get.
 ## El Area3D no usa la física: se desactiva su monitoreo y solo se lee la forma.
 ##
 ## Mientras no exista el mapa del interior (`interior_scene_id` vacío) se usa la
@@ -32,10 +34,17 @@ const DOOR_LIBRARY_OPEN := &"door_entrance/open"
 const DOOR_LIBRARY_CLOSE := &"door_entrance/close"
 const DOOR_NODE_NAME := "Door"
 const FALLBACK_WALK_DISTANCE := 1.6
+# Miembros C# de OverworldPlayer3D.
+const PLAYER_SIGNAL_STEP_BLOCKED := &"StepBlocked"
+const PLAYER_SIGNAL_WALK_FINISHED := &"ScriptedWalkFinished"
+const PLAYER_SET_CONTROL_ENABLED := &"SetControlEnabled"
+const PLAYER_WALK_SCRIPTED := &"WalkScripted"
+const PLAYER_SET_SPRITE_VISIBLE := &"SetSpriteVisible"
+const PLAYER_WALK_SPEED := &"WalkSpeed"
 
 ## Cabaña (instancia del GLB) cuya puerta se anima.
 @export_node_path("Node3D") var house_path: NodePath
-@export_node_path("OverworldPlayer3D") var player_path: NodePath
+@export_node_path("CharacterBody3D") var player_path: NodePath
 ## Dirección en la que se entra. +X es el «norte» de este mapa.
 @export var enter_direction := Vector3.RIGHT
 ## Metros que camina Cynthia desde la caja hasta la puerta. 0 = automático:
@@ -48,7 +57,7 @@ const FALLBACK_WALK_DISTANCE := 1.6
 @export var debug_log := false
 
 var _house: Node3D
-var _player: OverworldPlayer3D
+var _player: CharacterBody3D
 var _animation_player: AnimationPlayer
 var _trigger_shape: CollisionShape3D
 var _busy := false
@@ -62,9 +71,15 @@ func _ready() -> void:
 	collision_mask = 0
 
 	_house = get_node_or_null(house_path) as Node3D
-	_player = get_node_or_null(player_path) as OverworldPlayer3D
+	_player = get_node_or_null(player_path) as CharacterBody3D
 	if _house == null or _player == null:
 		push_warning("DoorEntrance '%s': revisa house_path y player_path." % name)
+		return
+	if not _player.has_signal(PLAYER_SIGNAL_STEP_BLOCKED):
+		push_warning("DoorEntrance '%s': el jugador no es OverworldPlayer3D (falta la señal %s)." % [
+			name, PLAYER_SIGNAL_STEP_BLOCKED
+		])
+		_player = null
 		return
 
 	for child: Node in get_children():
@@ -85,7 +100,7 @@ func _ready() -> void:
 		push_warning("DoorEntrance '%s': '%s' no tiene animaciones *Door_Open/*Door_Close." % [name, _house.name])
 		return
 
-	_player.step_blocked.connect(_on_step_blocked)
+	_player.connect(PLAYER_SIGNAL_STEP_BLOCKED, _on_step_blocked)
 	_debug("lista. AnimationPlayer: %s, animaciones: %s" % [
 		_animation_player.get_path(), _animation_player.get_animation_list()
 	])
@@ -123,7 +138,7 @@ func _is_player_in_trigger() -> bool:
 func _enter() -> void:
 	_busy = true
 	entry_started.emit()
-	_player.set_control_enabled(false)
+	_player.call(PLAYER_SET_CONTROL_ENABLED, false)
 
 	# Las animaciones y la distancia se preparan ahora, con la puerta aún cerrada.
 	var door_nodes := prepare_door_animations()
@@ -136,9 +151,10 @@ func _enter() -> void:
 	_animation_player.play(DOOR_LIBRARY_OPEN)
 	await _animation_player.animation_finished
 
-	var walk_time := distance / maxf(_player.walk_speed, 0.1)
-	await _player.walk_scripted(_player.global_position + direction * distance, walk_time)
-	_player.animated_sprite.visible = false
+	var walk_time := distance / maxf(float(_player.get(PLAYER_WALK_SPEED)), 0.1)
+	_player.call(PLAYER_WALK_SCRIPTED, _player.global_position + direction * distance, walk_time)
+	await Signal(_player, PLAYER_SIGNAL_WALK_FINISHED)
+	_player.call(PLAYER_SET_SPRITE_VISIBLE, false)
 
 	_animation_player.play(DOOR_LIBRARY_CLOSE)
 	await _animation_player.animation_finished

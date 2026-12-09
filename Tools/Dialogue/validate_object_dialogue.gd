@@ -3,8 +3,8 @@ extends SceneTree
 const MAP_SCENE := preload("res://Maps/map_001_leaftown_201_sandtown_202.tscn")
 const SOURCE_PATH := "res://Dialogues/0001_Carteles_Leaftown201SandTown202.json"
 const OBJECT_ROOT := "Mapa/Piso/fondo_casa/Colisiones_fondo/"
-const TEST_SAVE := "res://.godot/object_dialogue_validation_save.json"
-const TEST_PRE_SAVE := "res://.godot/object_dialogue_validation_pre_save.json"
+## Carpeta temporal de Partida durante la prueba (se borra al terminar).
+const TEST_DIR := "user://ObjectDialogueTest"
 
 var _failures: Array[String] = []
 
@@ -14,10 +14,12 @@ func _init() -> void:
 
 
 func _run_validation() -> void:
-	var save_manager := root.get_node("SaveManager")
-	save_manager.set("_save_path", TEST_SAVE)
-	save_manager.set("_pre_save_path", TEST_PRE_SAVE)
-	save_manager.set("_active_save_data", {})
+	var partida := root.get_node("Partida")
+	var real_save_dir: String = partida.call(&"GetSaveDirectory")
+	partida.call(&"SetSaveDirectory", TEST_DIR)
+	partida.call(&"DeleteSaveFiles")
+	partida.call(&"LoadOrCreate")
+	var dialogues_before: Dictionary = partida.call(&"GetStoryDialogues")
 	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SOURCE_PATH))
 	var map := MAP_SCENE.instantiate() as Node2D
 	root.add_child(map)
@@ -68,8 +70,12 @@ func _run_validation() -> void:
 		player.set("last_cardinal_direction", Vector2.UP)
 		_check(map.call("get_interactable_in_front") != sign, "No debe leerse un cartel a tres celdas.")
 
-	_check((save_manager.get("_pre_save_data") as Dictionary).is_empty(), "Leer objetos no debe registrar contacto ni progreso de NPC.")
-	_check(not FileAccess.file_exists(TEST_PRE_SAVE), "Leer objetos no debe escribir un pre-save.")
+	_check(partida.call(&"GetStoryDialogues") == dialogues_before, "Leer objetos no debe registrar contacto ni progreso de NPC.")
+	_check(DirAccess.get_files_at(ProjectSettings.globalize_path(TEST_DIR)) == PackedStringArray(["partida.dat"]), "Leer objetos no debe escribir archivos.")
+	partida.call(&"DeleteSaveFiles")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DIR))
+	partida.call(&"SetSaveDirectory", real_save_dir)
+	partida.call(&"LoadOrCreate")
 	# El encabezado vuelve a mostrarse al hablar otra vez con un personaje.
 	panel.call("set_speaker", "Harry", Color("65584a"))
 	_check((panel.get_node("MainDialogue/ContentMargin/DialogueContent/SpeakerName") as Control).visible, "El nombre del NPC debe reaparecer tras leer un cartel.")

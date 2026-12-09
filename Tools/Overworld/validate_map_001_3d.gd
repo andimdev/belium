@@ -14,10 +14,10 @@ func _init() -> void:
 func _validate() -> void:
 	var map := load("res://Maps/map_001_3d.tscn").instantiate() as Node3D
 	root.add_child(map)
-	_actor = map.get_node("World/CynthiaPlayer3D")
+	_actor = map.get_node("World/Player3D")
 	_camera = map.get_node("CameraRig/Camera3D")
 	_rig = map.get_node("CameraRig")
-	_actor.grid_step_completed.connect(func(_position: Vector3, _direction: Vector3): _completed_steps += 1)
+	_actor.connect(&"GridStepCompleted", func(_position: Vector3, _direction: Vector3): _completed_steps += 1)
 	await _frames(5)
 	var terrain := map.get_node("Terrain") as Terrain3D
 	var south: Vector3 = _rig.get_meta(&"map_south")
@@ -29,11 +29,11 @@ func _validate() -> void:
 			var front := (door.global_transform * door.get_aabb()).get_center()
 			var center := (floor_mesh.global_transform * floor_mesh.get_aabb()).get_center()
 			_check((front - center).dot(south) > 0.5, "La puerta mira al sur: %s" % house.name)
-	_check(_rig.get_node(_rig.target_path) == _actor, "La cámara tiene asignada a Cynthia.")
+	_check(_rig.get_node(_rig.get(&"TargetPath")) == _actor, "La cámara tiene asignada a Cynthia.")
 	_check(_camera.current, "La cámara de seguimiento está activa.")
 	_check(absf(_camera.global_basis.x.y) < 0.0001, "La cámara no tiene inclinación lateral.")
 	_check((_camera.global_position - _rig.global_position).dot(south) > 0.0, "La cámara mira las fachadas desde el sur.")
-	_check(is_equal_approx(_actor.global_position.y, terrain.data.get_surface_height(_actor.global_position) + _actor.ground_clearance), "Cynthia comienza encima del terreno.")
+	_check(is_equal_approx(_actor.global_position.y, terrain.data.get_surface_height(_actor.global_position) + float(_actor.get(&"GroundClearance"))), "Cynthia comienza encima del terreno.")
 	var initial_position := _actor.global_position
 	var camera_basis := _camera.global_basis
 	await _tap(&"move_up", Vector3.RIGHT, &"up")
@@ -53,9 +53,9 @@ func _validate() -> void:
 	_check(_completed_steps - steps_before >= 3, "Mantener una tecla encadena pasos completos.")
 	_check(_actor.global_position.x < held_start.x - 2.0, "El movimiento sostenido avanza hacia el sur.")
 	await _frames(45)
-	_check(_rig.global_position.distance_to(_actor.global_position + _rig.focus_offset) < 0.02, "La cámara alcanza suavemente la posición de Cynthia.")
+	_check(_rig.global_position.distance_to(_actor.global_position + _focus_offset()) < 0.02, "La cámara alcanza suavemente la posición de Cynthia.")
 	_check(_camera.global_basis.is_equal_approx(camera_basis), "Seguir a Cynthia no gira la cámara.")
-	_check(not _actor.call("_can_traverse_step", _actor.global_position, Vector3(10000, 0, 10000)), "No permite caminar fuera del terreno.")
+	_check(not _actor.call(&"CanTraverseStep", _actor.global_position, Vector3(10000, 0, 10000)), "No permite caminar fuera del terreno.")
 	var blocker := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -97,15 +97,19 @@ func _tap(action: StringName, expected: Vector3, facing: StringName, running: bo
 	var sprite := _actor.get_node("AnimatedSprite3D") as AnimatedSprite3D
 	_check(sprite.is_playing() and sprite.animation == StringName(("run_" if running else "walk_") + String(facing)), "Un toque inicia la animación: %s" % action)
 	await _wait_for_step()
-	_check((_actor.global_position - start).is_equal_approx(expected * _actor.fallback_cell_size), "Un toque mueve exactamente una celda: %s" % action)
+	_check((_actor.global_position - start).is_equal_approx(expected * float(_actor.get(&"FallbackCellSize"))), "Un toque mueve exactamente una celda: %s" % action)
 	_check(_completed_steps == previous_steps + 1, "Un toque completa un único paso: %s" % action)
-	_check(_actor.facing_direction == facing, "El sprite mira en la dirección visible: %s" % action)
+	_check(_actor.get(&"FacingDirection") == facing, "El sprite mira en la dirección visible: %s" % action)
+
+
+func _focus_offset() -> Vector3:
+	return _rig.get(&"FocusOffset")
 
 
 func _wait_for_step() -> void:
 	for _index in range(120):
 		await _frames(1)
-		if not _actor.get("_is_stepping"):
+		if not _actor.get(&"IsStepping"):
 			return
 	_check(false, "El paso debe terminar sin quedar bloqueado.")
 

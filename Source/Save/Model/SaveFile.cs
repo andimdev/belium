@@ -1,0 +1,129 @@
+using System.Collections.Generic;
+using System.Text.Json.Nodes;
+
+namespace Belium.Save.Model;
+
+/// <summary>
+/// La partida activa (<c>user://Saved/partida.dat</c>). Estructura descrita en Docs/sistema_guardado.md §3.
+/// Solo IDs y estado que cambia; lo fijo (especies, objetos, eventos) se lee de los datos del juego.
+/// En JSON las propiedades van en snake_case (<see cref="SaveJson"/>).
+/// </summary>
+public sealed class SaveFile
+{
+	public const int CurrentFormatVersion = 1;
+	public const int BoxCount = 36;
+	public const int BoxSlots = 30;
+	public const int MaxMoney = 999_999_999;
+
+	public int FormatVersion { get; set; } = CurrentFormatVersion;
+	public string GameVersion { get; set; } = "";
+	public string CreatedAtUtc { get; set; } = "";
+	public string UpdatedAtUtc { get; set; } = "";
+	public long PlayTimeSeconds { get; set; }
+	/// <summary>Uno de los 6 de <see cref="PlayableCharacters"/>; cambia con un time lapse, siempre dentro de su historia.</summary>
+	public string PlayerCharacter { get; set; } = "";
+	/// <summary><c>cynthia</c>, <c>belium</c> o <c>lucas_dawn</c>; fijo durante toda la partida.</summary>
+	public string StoryId { get; set; } = "";
+	public WorldState World { get; set; } = new();
+	public CharacterState Character { get; set; } = new();
+	public StoryProgress Story { get; set; } = new();
+}
+
+public sealed class WorldState
+{
+	public CalendarState Calendar { get; set; } = new();
+	public Dictionary<string, ZoneWeather> WeatherByZone { get; set; } = new();
+}
+
+/// <summary>Semanas de 7 días sin meses; estaciones de 28 días (§6). El día de la semana se calcula, no se guarda.</summary>
+public sealed class CalendarState
+{
+	public int Year { get; set; } = 1;
+	public string Season { get; set; } = "spring";
+	public int Day { get; set; } = 1;
+	public int Minute { get; set; } = 480;
+}
+
+public sealed class ZoneWeather
+{
+	public string Weather { get; set; } = "";
+	public int MinutesLeft { get; set; }
+}
+
+public sealed class CharacterState
+{
+	/// <summary>8 dígitos (<see cref="TrainerIds"/>), generado al crear la partida.</summary>
+	public int TrainerId { get; set; }
+	/// <summary>256 bits en hex (64 caracteres en minúscula), generado al crear la partida.</summary>
+	public string SecretTrainerId { get; set; } = "";
+	public Location Location { get; set; } = new();
+	public string HealPoint { get; set; } = "";
+	public int Money { get; set; }
+	public List<PokemonInstance> Party { get; set; } = new();
+	public List<PcBox> Boxes { get; set; } = new();
+	public DaycareState Daycare { get; set; } = new();
+	public BagState Bag { get; set; } = new();
+	public PokedexState Pokedex { get; set; } = new();
+	public List<string> Badges { get; set; } = new();
+}
+
+/// <summary>
+/// Dónde está el jugador. <c>position</c> es la posición de mundo en metros (x, y, z) sobre la cuadrícula de
+/// 1 m de MovementGrid3D; al cargar, x/z se ajustan a la casilla y la altura se recalcula con el suelo.
+/// </summary>
+public sealed class Location
+{
+	public string MapId { get; set; } = "";
+	public string ZoneId { get; set; } = "";
+	public string SubregionId { get; set; } = "";
+	public double[] Position { get; set; } = { 0, 0, 0 };
+	public string Facing { get; set; } = "down";
+}
+
+public sealed class PcBox
+{
+	public string Name { get; set; } = "";
+	/// <summary>30 plazas; una vacía es <c>null</c> para que cada Pokémon conserve su sitio.</summary>
+	public List<PokemonInstance> Slots { get; set; } = new();
+}
+
+public sealed class DaycareState
+{
+	public List<PokemonInstance> Slots { get; set; } = new();
+	public bool EggReady { get; set; }
+	public int Steps { get; set; }
+}
+
+public sealed class BagState
+{
+	public List<ItemStack> Medicine { get; set; } = new();
+	public List<ItemStack> KeyItems { get; set; } = new();
+	public List<ItemStack> Consumables { get; set; } = new();
+}
+
+public sealed class ItemStack
+{
+	public string Id { get; set; } = "";
+	public int Qty { get; set; }
+}
+
+public sealed class PokedexState
+{
+	public List<string> Seen { get; set; } = new();
+	public List<string> Caught { get; set; } = new();
+}
+
+public sealed class StoryProgress
+{
+	public string ChapterId { get; set; } = "";
+	public Dictionary<string, EventState> Events { get; set; } = new();
+	public JsonObject Flags { get; set; } = new();
+	public List<string> VisitedZones { get; set; } = new();
+	public JsonObject Dialogues { get; set; } = new();
+}
+
+public sealed class EventState
+{
+	public string State { get; set; } = "";
+	public string Choice { get; set; }
+}

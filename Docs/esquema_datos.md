@@ -131,7 +131,7 @@ No quedan dudas abiertas.
 
 - **Separar definición y estado.** Lo global y fijo (Pokédex, Items, Historia) se leería como datos de solo
   lectura (`Resource`/`.tres` o JSON); lo que cambia en partida (Personaje: Pokémon, Mochila, Datos) es lo que
-  se guarda en `user://Saved/save_slot_1.json` (existe, `SaveManager` en GDScript; ver `Docs/save_system.md`).
+  se guarda; ver `Docs/sistema_guardado.md`.
 - **Pokédex ↔ `Resources/Pokemon/3D/pmXXXX/data.json`** (existe, lo lee `Source/Pokemon/PokemonDataFile.cs`).
   Hoy ese archivo cubre la parte visual/animaciones del modelo 3D; la información de especie de la Pokédex
   podría vivir junto a él o en un archivo aparte por especie.

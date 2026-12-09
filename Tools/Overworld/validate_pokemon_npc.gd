@@ -4,7 +4,10 @@ const MAP_SCENE := preload("res://Maps/map_001_leaftown_201_sandtown_202.tscn")
 const POKEMON_SCRIPT := preload("res://Scripts/NPC/pokemon_walking_npc.gd")
 
 var _failures: Array[String] = []
-var _test_paths: Array[String] = []
+## Carpeta temporal de Partida durante la prueba (se borra al terminar).
+const TEST_DIR := "user://PokemonNpcTest"
+
+var _real_save_dir := ""
 
 
 func _init() -> void:
@@ -12,13 +15,12 @@ func _init() -> void:
 
 
 func _run_validation() -> void:
-	# Nunca cargar, borrar ni modificar el save/pre-save real durante la prueba.
-	var saves := root.get_node("SaveManager")
-	var prefix := "res://.godot/pokemon_validation_%s" % Time.get_ticks_usec()
-	for property in ["_save_path", "_pre_save_path", "_identity_path"]:
-		var path: String = prefix + property + ".json"
-		saves.set(property, path)
-		_test_paths.append(path)
+	# Nunca cargar, borrar ni modificar la partida real durante la prueba.
+	var partida := root.get_node("Partida")
+	_real_save_dir = partida.call(&"GetSaveDirectory")
+	partida.call(&"SetSaveDirectory", TEST_DIR)
+	partida.call(&"DeleteSaveFiles")
+	partida.call(&"LoadOrCreate")
 
 	var map := MAP_SCENE.instantiate() as Node2D
 	map.get_node("MovementGridGuide").set("show_grid", false)
@@ -191,10 +193,11 @@ func _run_validation() -> void:
 func _finish_validation(map: Node) -> void:
 	map.queue_free()
 	await process_frame
-	for path in _test_paths:
-		for suffix in ["", ".tmp", ".backup"]:
-			if FileAccess.file_exists(path + suffix):
-				DirAccess.remove_absolute(ProjectSettings.globalize_path(path + suffix))
+	var partida := root.get_node("Partida")
+	partida.call(&"DeleteSaveFiles")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DIR))
+	partida.call(&"SetSaveDirectory", _real_save_dir)
+	partida.call(&"LoadOrCreate")
 	if _failures.is_empty():
 		print("POKEMON_NPC_VALIDATED: grid, collision, movement, Enter/F, configured one-shot cry, Map_Sound, human dialogue.")
 	quit(0 if _failures.is_empty() else 1)

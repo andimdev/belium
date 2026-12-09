@@ -14,6 +14,7 @@ public sealed class Terrain3DGateway : ITerrainHeightProvider
 {
 	private static readonly StringName PropData = "data";
 	private static readonly StringName MethodGetHeight = "get_height";
+	private static readonly StringName MethodGetSurfaceHeight = "get_surface_height";
 	private static readonly StringName MethodGetRegionsActive = "get_regions_active";
 	private static readonly StringName PropVertexSpacing = "vertex_spacing";
 	private static readonly StringName PropLocation = "location";
@@ -50,6 +51,18 @@ public sealed class Terrain3DGateway : ITerrainHeightProvider
 			return false;
 		height = (float)data.Call(MethodGetHeight, new Vector3(worldPosition.X, 0f, worldPosition.Z)).AsDouble();
 		return !float.IsNaN(height) && Mathf.Abs(height) < 1e6f;
+	}
+
+	/// <summary>
+	/// Altura de la superficie con <c>Terrain3DData.get_surface_height</c> (la que usa el jugador para apoyarse).
+	/// Devuelve NaN en un hueco o si no hay datos: comprobar con <see cref="float.IsFinite"/>.
+	/// </summary>
+	public float GetSurfaceHeight(Vector3 worldPosition)
+	{
+		var data = Data;
+		if (data == null)
+			return float.NaN;
+		return (float)data.Call(MethodGetSurfaceHeight, worldPosition).AsDouble();
 	}
 
 	/// <summary>Posiciones XZ en el mundo de todas las instancias de los mesh assets indicados.</summary>

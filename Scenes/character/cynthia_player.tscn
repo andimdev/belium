@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cpaj8d8jl541f"]
 
-[ext_resource type="SpriteFrames" uid="uid://b2ic1fahsvk65" path="res://Resources/Trainer/cynthia_grown_frames.tres" id="1_frames"]
+[ext_resource type="SpriteFrames" uid="uid://b2ic1fahsvk65" path="res://Resources/Character/cynthia_grown/cynthia_grown_frames.tres" id="1_frames"]
 [ext_resource type="Script" uid="uid://cccvg7af2vv45" path="res://Scripts/Overworld/player_character.gd" id="1_vexn7"]
 [ext_resource type="Script" uid="uid://b0thxmpxm2gx4" path="res://Scripts/Overworld/player_movement_state_machine.gd" id="2_roc7d"]
 

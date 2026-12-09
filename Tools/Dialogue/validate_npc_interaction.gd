@@ -3,8 +3,10 @@ extends SceneTree
 const MAP_SCENE := preload(
 	"res://Maps/map_001_leaftown_201_sandtown_202.tscn"
 )
-const TEST_SAVE_PATH := "res://codex_npc_interaction_save.json"
-const TEST_PRE_SAVE_PATH := "res://codex_npc_interaction_pre_save.json"
+## Carpeta temporal de Partida durante la prueba (se borra al terminar).
+const TEST_DIR := "user://NpcInteractionTest"
+
+var _real_save_dir := ""
 
 
 func _init() -> void:
@@ -12,25 +14,16 @@ func _init() -> void:
 
 
 func _run_validation() -> void:
-	var save_manager := root.get_node_or_null("SaveManager")
-	if save_manager == null:
-		push_error("NpcInteractionValidation: no existe SaveManager.")
+	var partida := root.get_node_or_null("Partida")
+	if partida == null or root.get_node_or_null("SaveManager") == null:
+		push_error("NpcInteractionValidation: faltan los autoloads Partida o SaveManager.")
 		quit(1)
 		return
-	save_manager._save_path = TEST_SAVE_PATH
-	save_manager._pre_save_path = TEST_PRE_SAVE_PATH
-	save_manager._active_save_data = {
-		"save_version": 2,
-		"player_id": "00000000-0000-4000-8000-000000000000",
-		"progress": {
-			"chapter": "Prólogo",
-			"chapter_id": "ChapterI",
-			"play_time_seconds": 0,
-			"medals": 0,
-			"pokedex_seen": 0,
-			"dialogue_progress": {"areas": {}},
-		},
-	}
+	# El progreso de NPC va a la partida en memoria (SaveManager → Partida); nunca a la partida real.
+	_real_save_dir = partida.call(&"GetSaveDirectory")
+	partida.call(&"SetSaveDirectory", TEST_DIR)
+	partida.call(&"DeleteSaveFiles")
+	partida.call(&"LoadOrCreate")
 	var map := MAP_SCENE.instantiate() as Node2D
 	root.add_child(map)
 	await process_frame
@@ -83,13 +76,10 @@ func _fail(map: Node2D, reason: String) -> void:
 
 
 func _cleanup_test_files() -> void:
-	for path in [
-		TEST_SAVE_PATH,
-		TEST_SAVE_PATH + ".tmp",
-		TEST_SAVE_PATH + ".backup",
-		TEST_PRE_SAVE_PATH,
-		TEST_PRE_SAVE_PATH + ".tmp",
-		TEST_PRE_SAVE_PATH + ".backup",
-	]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	var partida := root.get_node_or_null("Partida")
+	if partida == null or _real_save_dir.is_empty():
+		return
+	partida.call(&"DeleteSaveFiles")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DIR))
+	partida.call(&"SetSaveDirectory", _real_save_dir)
+	partida.call(&"LoadOrCreate")

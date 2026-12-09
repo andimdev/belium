@@ -24,7 +24,7 @@ signal location_name_changed(display_name: String)
 const ZONES_GROUP := &"camera_regions"
 const SUBREGIONS_GROUP := &"camera_subregions"
 
-@export var map_id: StringName = &"map_001_3d"
+@export var map_id: StringName = &"map_001_leaftown_201_verity_sandgem_town_202"
 @export_node_path("Node3D") var player_path: NodePath
 ## Al salir de una subregión a su zona, volver a mostrar el nombre de la zona.
 @export var show_zone_name_on_subregion_exit := true

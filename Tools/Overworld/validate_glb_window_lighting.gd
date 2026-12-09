@@ -100,7 +100,7 @@ func _validate() -> void:
 
 	if "--capture" in OS.get_cmdline_user_args():
 		var preview := _new_map(packed, 21.0)
-		var actor := preview.get_node("World/CynthiaPlayer3D") as Node3D
+		var actor := preview.get_node("World/Player3D") as Node3D
 		actor.global_position = Vector3(-2, 0.025, 18)
 		for _frame in range(60):
 			await process_frame

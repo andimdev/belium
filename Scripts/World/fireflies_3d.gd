@@ -30,7 +30,7 @@ const FIREFLY_GLOW_LAYER := 1 << 18 # capa 19 "Firefly Glow": recibe solo el bri
 ## WorldEnvironment con el script Sky3D (hora, sol y luna).
 @export_node_path("WorldEnvironment") var sky_path: NodePath = NodePath("../Sky")
 ## Centro de la nube de luciernagas (normalmente Cynthia).
-@export_node_path("Node3D") var player_path: NodePath = NodePath("../World/CynthiaPlayer3D")
+@export_node_path("Node3D") var player_path: NodePath = NodePath("../World/Player3D")
 @export_node_path("Terrain3D") var terrain_path: NodePath = NodePath("../Terrain")
 ## Formas de colision donde NO deben aparecer (interior de las casas).
 @export var avoid_shapes: Array[NodePath] = []

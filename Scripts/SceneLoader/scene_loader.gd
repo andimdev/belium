@@ -50,7 +50,7 @@ const INITIAL_SCENES: Dictionary = {
 		"transition": &"fade",
 		"threaded": false,
 	},
-	&"map_001_3d": {
+	&"map_001_leaftown_201_verity_sandgem_town_202": {
 		"path": "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn",
 		"category": SceneCategory.MAP,
 		"transition": &"fade",

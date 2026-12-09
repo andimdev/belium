@@ -8,7 +8,7 @@ signal new_game_created(save_data: Dictionary)
 ## todavía no exista una partida. Por ahora debe permanecer desactivado.
 @export var auto_start_story_without_menu := false
 
-const DEFAULT_MAP_ID: StringName = &"map_001_3d"
+const DEFAULT_MAP_ID: StringName = &"map_001_leaftown_201_verity_sandgem_town_202"
 const GUI_CLICK_ACTION_GRACE_SECONDS := 0.15
 
 @onready var continue_button: Button = $MenuCenter/Menu/ContinueButton
@@ -22,14 +22,15 @@ const GUI_CLICK_ACTION_GRACE_SECONDS := 0.15
 @onready var status_label: Label = $StatusLabel
 @onready var gui_click: AudioStreamPlayer = $GUI_Click
 
-var _save_manager: Node
+## Partida (C#, autoload Partida): personaje, equipo, posición y progreso de diálogos/NPC. Docs/sistema_guardado.md.
+var _partida: Node
 var _save_data: Dictionary = {}
 var _menu_buttons: Array[Button] = []
 var _action_in_progress := false
 
 
 func _ready() -> void:
-	_save_manager = get_node_or_null("/root/SaveManager")
+	_partida = get_node_or_null("/root/Partida")
 	_connect_actions()
 	_refresh_save_state()
 	_rebuild_focus_navigation()
@@ -64,10 +65,9 @@ func _connect_actions() -> void:
 
 func _refresh_save_state() -> void:
 	_save_data = {}
-	if _save_manager != null:
-		var loaded_data: Variant = _save_manager.call("load_save", false)
-		if loaded_data is Dictionary:
-			_save_data = loaded_data
+	# El autoload Partida ya cargó (o creó desde la semilla) user://Saved/partida.dat al arrancar.
+	if _partida != null and bool(_partida.call(&"HasActiveGame")):
+		_save_data = _partida.call(&"GetContinueSummary")
 
 	continue_button.visible = not _save_data.is_empty()
 	if continue_button.visible:
@@ -75,11 +75,11 @@ func _refresh_save_state() -> void:
 
 
 func _populate_continue_card() -> void:
-	var progress: Dictionary = _save_data.get("progress", {})
-	chapter_value.text = str(progress.get("chapter", "—"))
-	play_time_value.text = _format_play_time(int(progress.get("play_time_seconds", 0)))
-	medals_value.text = str(maxi(int(progress.get("medals", 0)), 0))
-	pokedex_value.text = str(maxi(int(progress.get("pokedex_seen", 0)), 0))
+	var chapter := str(_save_data.get("chapter_id", ""))
+	chapter_value.text = chapter if not chapter.is_empty() else "—"
+	play_time_value.text = _format_play_time(int(_save_data.get("play_time_seconds", 0)))
+	medals_value.text = str(maxi(int(_save_data.get("badges", 0)), 0))
+	pokedex_value.text = str(maxi(int(_save_data.get("pokedex_seen", 0)), 0))
 
 
 func _format_play_time(total_seconds: int) -> String:
@@ -129,20 +129,21 @@ func _start_new_game() -> void:
 	_set_buttons_disabled(true)
 	status_label.visible = false
 
-	if _save_manager == null:
+	if _partida == null:
 		_show_error("El servicio de guardado no está disponible.")
 		return
 
-	var result: Variant = _save_manager.call("create_new_game")
-	if result is not Dictionary or result.is_empty():
+	# TODO(guardado v1): elección de personaje y confirmación de borrado. Por ahora la partida nueva sale de
+	# la semilla y solo vive en memoria: el partida.dat actual no se toca hasta que el jugador guarde.
+	if not bool(_partida.call(&"StartNewGameFromSeed")):
 		_show_error("No se pudo crear la partida. Revisa los permisos de guardado.")
 		return
 
-	var created_save: Dictionary = result
+	var created_save: Dictionary = _partida.call(&"GetContinueSummary")
 	new_game_created.emit(created_save.duplicate(true))
 
 	await _wait_for_gui_click_before_scene_change()
-	await _load_game_map(created_save)
+	await _load_game_map()
 
 
 func _on_continue_pressed() -> void:
@@ -154,7 +155,7 @@ func _on_continue_pressed() -> void:
 	status_label.visible = false
 	continue_requested.emit(_save_data.duplicate(true))
 	await _wait_for_gui_click_before_scene_change()
-	await _load_game_map(_save_data)
+	await _load_game_map()
 
 
 func _on_options_pressed() -> void:
@@ -186,24 +187,21 @@ func _wait_for_gui_click_before_scene_change() -> void:
 	await get_tree().create_timer(grace_seconds).timeout
 
 
-func _load_game_map(save_data: Dictionary) -> void:
+## Abre el mapa de la partida. Al entrar, el autoload Partida coloca a Cynthia en la posición, orientación y
+## CameraZone guardadas (no hace falta spawn_point).
+func _load_game_map() -> void:
 	var scene_loader := get_node_or_null("/root/SceneLoader")
 	if scene_loader == null:
 		_show_error("El cargador de escenas no está disponible.")
 		return
 
-	var progress: Dictionary = save_data.get("progress", {})
-	var map_id := StringName(str(progress.get("current_map", "")))
-	var spawn_point := StringName(str(progress.get("spawn_point", "")))
+	var location: Dictionary = _partida.call(&"GetLocationSummary")
+	var map_id := StringName(str(location.get("map_id", "")))
 	if map_id.is_empty() or not bool(scene_loader.call("has_scene", map_id)):
-		# Partidas guardadas en un mapa que ya no está registrado (p. ej. el 2D):
-		# se cargan en el mapa por defecto y en su punto de aparición inicial.
+		push_warning("LoadNewPlay: el mapa guardado «%s» no está registrado; se usa %s." % [map_id, DEFAULT_MAP_ID])
 		map_id = DEFAULT_MAP_ID
-		spawn_point = &""
 
-	var loaded: Variant = await scene_loader.call("load_map", map_id, spawn_point, {
-		"save_data": save_data.duplicate(true),
-	}, {
+	var loaded: Variant = await scene_loader.call("load_map", map_id, &"", {}, {
 		"transition": &"fade",
 		"duration": 0.45,
 	})

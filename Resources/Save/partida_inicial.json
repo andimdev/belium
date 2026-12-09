@@ -1,0 +1,71 @@
+{
+  "format_version": 1,
+  "game_version": "0.3.0",
+  "created_at_utc": "",
+  "updated_at_utc": "",
+  "play_time_seconds": 0,
+  "player_character": "cynthia_grown",
+  "story_id": "cynthia",
+  "world": {
+	"calendar": { "year": 1, "season": "spring", "day": 1, "minute": 480 },
+	"weather_by_zone": {}
+  },
+  "character": {
+	"location": {
+	  "map_id": "map_001_leaftown_201_verity_sandgem_town_202",
+	  "zone_id": "sandgem_town",
+	  "subregion_id": "",
+	  "position": [64.0, 10.5, 71.0],
+	  "facing": "down"
+	},
+	"heal_point": "",
+	"money": 0,
+	"party": [
+	  {
+		"uid": "c0350001",
+		"species": "pm0350",
+		"form": 0,
+		"nickname": "",
+		"gender": "f",
+		"shiny": false,
+		"nature": "calm",
+		"ability": "marvel_scale",
+		"ability_slot": 0,
+		"level": 35,
+		"exp": 55737,
+		"ivs": [31, 31, 31, 31, 31, 31],
+		"evs": [0, 0, 0, 0, 0, 0],
+		"moves": [
+		  { "id": "surf", "pp": 15, "pp_ups": 0 },
+		  { "id": "recover", "pp": 5, "pp_ups": 0 },
+		  { "id": "ice_beam", "pp": 10, "pp_ups": 0 },
+		  { "id": "aqua_ring", "pp": 20, "pp_ups": 0 }
+		],
+		"hp": 122,
+		"status": "",
+		"held_item": "",
+		"friendship": 70,
+		"ball": "poke_ball",
+		"met": { "zone_id": "", "level": 35, "day": 1 },
+		"original_trainer": {},
+		"emblems": [],
+		"markings": 0,
+		"is_egg": false,
+		"egg_steps": 0,
+		"pokerus": null
+	  }
+	],
+	"boxes": [],
+	"daycare": { "slots": [], "egg_ready": false, "steps": 0 },
+	"bag": { "medicine": [], "key_items": [], "consumables": [] },
+	"pokedex": { "seen": [], "caught": [] },
+	"badges": []
+  },
+  "story": {
+	"chapter_id": "",
+	"events": {},
+	"flags": {},
+	"visited_zones": [],
+	"dialogues": {}
+  }
+}

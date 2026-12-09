@@ -13,10 +13,25 @@ Source/
 │   ├── Sky3D/            Sky3DSkyReader → ISkyStateProvider (hora y luz de luna)
 │   ├── Terrain3D/        Terrain3DGateway → ITerrainHeightProvider + instancias de hierba
 │   └── Wind/             WindAutoloadReader → IWindProvider (autoload Viento)
+├── Save/                 Partida: SaveService (autoload «Partida»), SaveCodec (.dat AES-GCM), SaveStore (escritura
+│                         atómica), SaveJson, SaveFactory, MapLocationBinder, PlayableCharacters (tabla única
+│                         historia ↔ personaje), TrainerIds (IDs de entrenador); Model/ = clases del archivo
+│                         (Docs/sistema_guardado.md §11). Escribe user://Saved/partida.dat y, solo con el binario del
+│                         editor (OS.HasFeature("editor")), su espejo legible partida.json; la build, solo el .dat.
+│                         Diálogos/NPC entran por la fachada GDScript SaveManager → story.flags/dialogues (memoria
+│                         hasta Guardar).
+├── Characters/           CharacterCatalog (characters.json: personaje → hoja, validado contra PlayableCharacters),
+│                         CharacterLibrary (SpriteFrames por personaje, en caché), CharacterVisual3D (nodo: aspecto
+│                         del jugador o de un NPC). Docs/personajes.md
 ├── Pokemon/              Pokemon3D (nodo padre de cada Pokémon 3D), datos, formas; Appearance/ = paletas shiny
 └── World/                Sistemas del mundo (overworld).
+    ├── Movement/         OverworldPlayer3D (jugador Player3D: paso por casillas, interpolación visual), MovementGrid3D,
+    │                     OverworldInput (acciones y teclas), IVisualPositionSource
+    ├── Camera/           FixedFollowCamera3D (CameraRig: sigue la posición visual en _Process)
     ├── Actors/           ActorTracker: personajes con colisión (CharacterBody3D + grupo "ambient_actors")
     ├── Environment/      Interfaces que consumen los sistemas: cielo, terreno, viento.
+    ├── Streaming/        ZoneStreamer3D (nodo): carga/descarga las zonas de Maps/WorldMaps por distancia;
+    │                     ZoneBounds (distancia a las cajas de una CameraZone), StreamedZone (estado)
     ├── Vegetation/       GrassInteraction3D (nodo), GrassLookup, GrassShaderGlobals, StepLeafBurst,
     │                     TreeMultiMesh3D (árboles en MultiMesh, sombra solo en el borde) + TreeEdgeClassifier
     └── Fauna/Fireflies/  Fireflies3D (nodo), FireflySwarm (simulación), renderers, NightSchedule
@@ -28,7 +43,6 @@ Carpetas previstas (se crean cuando haya código, no antes):
 |---|---|---|
 | `Core/` | Utilidades sin dependencias de juego: eventos, RNG con semilla, máquina de estados genérica, servicios. | Solo lo que usen dos o más sistemas. |
 | `Battle/` | Reglas de combate: turnos, daño, tipos, estados, IA rival. `Battle/Presentation/` para animaciones de combate. | Reglas en C# puro (testeables sin nodos); la presentación escucha eventos de la batalla. |
-| `Save/` | Datos guardables, slots, migraciones de versión. | Hoy existe `SaveManager` en GDScript; migrar con un adaptador, no de golpe. |
 | `Weather/` | Estados de clima y transiciones. | La lógica aquí; lo visual en shaders vía uniforms globales (igual que `GrassShaderGlobals`). |
 | `Inventory/` | Objetos, bolsa, efectos de uso. | Datos en `Resource` (`.tres`), lógica aquí. |
 | `AI/` | Comportamiento de NPC y rivales (FSM / utility / behavior tree). | |
@@ -50,3 +64,6 @@ Carpetas previstas (se crean cuando haya código, no antes):
 6. **Interop con GDScript:** las llamadas a nodos GDScript van por `Get`/`Call` con `StringName` estáticos.
    Los `[Export]` se guardan en la escena con su nombre C# (`PlayerPath`, no `player_path`).
 7. No usar los envoltorios de `addons/terrain_3d/csharp`: le adjuntan un script al nodo Terrain3D.
+8. **Nada de NodePath a nodos de una zona** (Maps/WorldMaps): las zonas se cargan y descargan. Usar grupos
+   (`firefly_obstacles`, `firefly_water`, `firefly_glow_receivers`...) o las señales `ZoneLoaded`/`ZoneUnloaded`
+   de `ZoneStreamer3D`. Las rutas desde una zona hacia la raíz del mapa (Sky, Player3D) sí valen.

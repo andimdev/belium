@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://dq245i80wqigs"]
+
+[ext_resource type="Script" uid="uid://cpqostmhpqqhr" path="res://Source/World/Movement/OverworldPlayer3D.cs" id="1_player"]
+[ext_resource type="Script" uid="uid://cuo7snvbuw566" path="res://Source/Characters/CharacterVisual3D.cs" id="2_visual"]
+[ext_resource type="Shader" uid="uid://b2i6gr5ssfbd2" path="res://Shaders/character_sprite_lit.gdshader" id="3_sprite_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lit_sprite"]
+resource_local_to_scene = true
+resource_name = "Personaje - sprite iluminado (faroles)"
+render_priority = 0
+shader = ExtResource("3_sprite_shader")
+shader_parameter/alpha_scissor = 0.5
+shader_parameter/top_light_response = 0.2
+shader_parameter/backlight_color = Color(0.35, 0.35, 0.35, 1)
+
+[node name="Player3D" type="CharacterBody3D" unique_id=1288404417]
+script = ExtResource("1_player")
+
+[node name="AnimatedSprite3D" type="AnimatedSprite3D" parent="." unique_id=1724006351]
+material_override = SubResource("ShaderMaterial_lit_sprite")
+pixel_size = 0.026
+billboard = 2
+shaded = true
+alpha_cut = 1
+texture_filter = 1
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1395566120]
+
+[node name="CharacterVisual" type="Node" parent="." unique_id=1906233590]
+editor_description = "Pone sprites, material, pixel_size y colisión del personaje de la partida (player_character) según Resources/Character/characters.json. CharacterId = el que se ve si no hay partida. Source/Characters/CharacterVisual3D.cs, guía en Docs/personajes.md."
+script = ExtResource("2_visual")
+CharacterId = "cynthia_grown"
+UseSavedPlayerCharacter = true

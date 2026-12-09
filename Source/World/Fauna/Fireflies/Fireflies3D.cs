@@ -35,13 +35,18 @@ public partial class Fireflies3D : Node3D
 	/// <summary>WorldEnvironment con el script Sky3D (hora, sol y luna).</summary>
 	[Export(PropertyHint.NodePathValidTypes, "WorldEnvironment")] public NodePath SkyPath { get; set; } = new("../Sky");
 	/// <summary>Centro de la nube de luciérnagas (normalmente Cynthia).</summary>
-	[Export(PropertyHint.NodePathValidTypes, "Node3D")] public NodePath PlayerPath { get; set; } = new("../World/CynthiaPlayer3D");
+	[Export(PropertyHint.NodePathValidTypes, "Node3D")] public NodePath PlayerPath { get; set; } = new("../World/Player3D");
 	[Export(PropertyHint.NodePathValidTypes, "Terrain3D")] public NodePath TerrainPath { get; set; } = new("../Terrain");
 	/// <summary>
 	/// Nodos bajo los que se buscan colisiones sólidas (CollisionShape3D de un StaticBody3D): edificios, farolas,
 	/// buzones... Las luciérnagas no las atraviesan. Por defecto, todas las colisiones del mapa.
 	/// </summary>
-	[Export] public Array<NodePath> ObstacleRoots { get; set; } = new() { new NodePath("../../Leaftown/Collisions") };
+	[Export] public Array<NodePath> ObstacleRoots { get; set; } = new();
+	/// <summary>
+	/// Grupo con más raíces de colisiones (las carpetas Collisions de cada zona). Como las zonas se cargan y
+	/// descargan, se usa el grupo en vez de NodePath: al entrar o salir un nodo del grupo se vuelve a leer.
+	/// </summary>
+	[Export] public StringName ObstacleGroup { get; set; } = "firefly_obstacles";
 	/// <summary>Formas de esos cuerpos que SÍ se atraviesan, por prefijo de nombre (los árboles).</summary>
 	[Export] public string[] PassThroughPrefixes { get; set; } = { "Trees" };
 	/// <summary>Formas sueltas extra que tampoco pueden atravesar.</summary>
@@ -50,8 +55,12 @@ public partial class Fireflies3D : Node3D
 	[Export(PropertyHint.Range, "0.0,2.0,0.05,suffix:m")] public float ObstacleMargin { get; set; } = 0.4f;
 	/// <summary>Modelos de suelo que no son Terrain3D: al jugar se les añade la capa 19 «Firefly Glow». No cambia los .glb.</summary>
 	[Export] public Array<NodePath> GlowReceivers { get; set; } = new();
+	/// <summary>Grupo con más modelos que reciben el brillo (estanque, lago), además de GlowReceivers.</summary>
+	[Export] public StringName GlowReceiverGroup { get; set; } = "firefly_glow_receivers";
 	/// <summary>Superficies de agua: sobre ellas vuelan por encima del agua y no del fondo. Solo se leen.</summary>
 	[Export] public Array<NodePath> WaterSurfaces { get; set; } = new();
+	/// <summary>Grupo con más superficies de agua, además de WaterSurfaces.</summary>
+	[Export] public StringName WaterGroup { get; set; } = "firefly_water";
 
 	[ExportGroup("Horario")]
 	[Export(PropertyHint.Range, "0.0,23.99,0.01")] public float StartHour { get; set; } = 19f;
@@ -143,6 +152,7 @@ public partial class Fireflies3D : Node3D
 	private Node3D _player;
 	private bool _needsRebuild = true;
 	private bool _needsTextures = true;
+	private bool _worldDirty;
 	private float _hour;
 
 	public override void _Ready()
@@ -152,9 +162,7 @@ public partial class Fireflies3D : Node3D
 		_wind = new WindAutoloadReader(this);
 		_terrain = new Terrain3DGateway(this, TerrainPath ?? new NodePath());
 		_probe = new FireflyWorldProbe(_terrain);
-		_probe.SetAvoidAreas(CollectAvoidAreas());
-		_probe.SetWaterAreas(CollectWaterAreas());
-		SetupGlowReceivers();
+		RefreshWorld();
 		Rebuild();
 		ApplyVisibility();
 	}
@@ -162,13 +170,61 @@ public partial class Fireflies3D : Node3D
 	public override void _EnterTree()
 	{
 		if (!Engine.IsEditorHint())
+		{
 			_actors.Attach(this);
+			var tree = GetTree();
+			tree.NodeAdded += OnTreeNodeChanged;
+			tree.NodeRemoved += OnTreeNodeChanged;
+		}
 	}
 
 	public override void _ExitTree()
 	{
 		_needsRebuild = true;
 		_actors.Detach();
+		if (!Engine.IsEditorHint())
+		{
+			var tree = GetTree();
+			tree.NodeAdded -= OnTreeNodeChanged;
+			tree.NodeRemoved -= OnTreeNodeChanged;
+		}
+	}
+
+	/// <summary>Una zona se cargó o descargó: si trae colisiones, agua o suelo con brillo, se relee el mundo.</summary>
+	private void OnTreeNodeChanged(Node node)
+	{
+		if (_worldDirty)
+			return;
+		if (IsInGroup(node, ObstacleGroup) || IsInGroup(node, WaterGroup) || IsInGroup(node, GlowReceiverGroup))
+			_worldDirty = true;
+	}
+
+	private static bool IsInGroup(Node node, StringName group) =>
+		group != null && !group.IsEmpty && node.IsInGroup(group);
+
+	/// <summary>Vuelve a leer obstáculos, agua y receptores del brillo (rutas fijas + grupos).</summary>
+	private void RefreshWorld()
+	{
+		_worldDirty = false;
+		_probe ??= new FireflyWorldProbe(_terrain);
+		_probe.SetAvoidAreas(CollectAvoidAreas());
+		_probe.SetWaterAreas(CollectWaterAreas());
+		SetupGlowReceivers();
+	}
+
+	/// <summary>Nodos de las rutas fijas más los del grupo, sin repetir y solo si están en el árbol.</summary>
+	private IEnumerable<T> ResolveNodes<T>(Array<NodePath> paths, StringName group) where T : Node
+	{
+		var seen = new HashSet<ulong>();
+		if (paths != null)
+			foreach (var path in paths)
+				if (GetNodeOrNull(path) is T n && seen.Add(n.GetInstanceId()))
+					yield return n;
+		if (group == null || group.IsEmpty || !IsInsideTree())
+			yield break;
+		foreach (var node in GetTree().GetNodesInGroup(group))
+			if (node is T n && !n.IsQueuedForDeletion() && seen.Add(n.GetInstanceId()))
+				yield return n;
 	}
 
 	private bool IsActive() => _enabled && (!Engine.IsEditorHint() || _previewInEditor);
@@ -243,12 +299,8 @@ public partial class Fireflies3D : Node3D
 	private IEnumerable<Aabb> CollectAvoidAreas()
 	{
 		var shapes = new List<CollisionShape3D>();
-		foreach (var path in ObstacleRoots)
-		{
-			var root = GetNodeOrNull(path);
-			if (root != null)
-				CollectSolidShapes(root, shapes);
-		}
+		foreach (var root in ResolveNodes<Node>(ObstacleRoots, ObstacleGroup))
+			CollectSolidShapes(root, shapes);
 		foreach (var path in AvoidShapes)
 			if (GetNodeOrNull<CollisionShape3D>(path) is { } cs && !shapes.Contains(cs))
 				shapes.Add(cs);
@@ -300,12 +352,8 @@ public partial class Fireflies3D : Node3D
 
 	private IEnumerable<Aabb> CollectWaterAreas()
 	{
-		foreach (var path in WaterSurfaces)
-		{
-			var w = GetNodeOrNull<VisualInstance3D>(path);
-			if (w != null)
-				yield return w.GlobalTransform * w.GetAabb();
-		}
+		foreach (var w in ResolveNodes<VisualInstance3D>(WaterSurfaces, WaterGroup))
+			yield return w.GlobalTransform * w.GetAabb();
 	}
 
 	private void SetupGlowReceivers()
@@ -313,12 +361,8 @@ public partial class Fireflies3D : Node3D
 		// Solo en juego: en el editor no se toca nada que pueda acabar guardado en la escena.
 		if (Engine.IsEditorHint())
 			return;
-		foreach (var path in GlowReceivers)
-		{
-			var n = GetNodeOrNull(path);
-			if (n != null)
-				AddGlowLayer(n);
-		}
+		foreach (var n in ResolveNodes<Node>(GlowReceivers, GlowReceiverGroup))
+			AddGlowLayer(n);
 	}
 
 	private static void AddGlowLayer(Node n)
@@ -344,6 +388,8 @@ public partial class Fireflies3D : Node3D
 			Rebuild();
 		if (_needsTextures)
 			MakeTextures();
+		if (_worldDirty)
+			RefreshWorld();
 		if (!IsActive())
 			return;
 		float dt = Mathf.Min((float)delta, 0.1f);

@@ -1,0 +1,66 @@
+{
+  "format_version": 1,
+  "fallback_character": "cynthia_grown",
+  "base_animations": {
+    "direction_rows": { "down": 0, "left": 1, "right": 2, "up": 3 },
+    "animations": {
+      "idle": { "columns": [0], "speed": 1.0, "loop": true },
+      "walk": { "columns": [0, 1, 2, 3], "speed": 5.0, "loop": true },
+      "run": { "columns": [0, 1, 2, 3], "speed": 8.0, "loop": true }
+    }
+  },
+  "characters": {
+    "cynthia_young": {
+      "note": "Sin sprites todavía: usa el respaldo (cynthia_grown). Será más pequeña: ajustar frame_size y feet_pixel.",
+      "spritesheet": "",
+      "frame_size": [48, 64],
+      "feet_pixel": 60,
+      "pixel_size": 0.026,
+      "collision": { "radius": 0.3413086, "height": 1.4854492 },
+      "extra_animations": {}
+    },
+    "cynthia_grown": {
+      "spritesheet": "cynthia_grown/Cynthia-Grown.png",
+      "frame_size": [48, 64],
+      "feet_pixel": 60,
+      "pixel_size": 0.026,
+      "collision": { "radius": 0.3413086, "height": 1.4854492 },
+      "extra_animations": {}
+    },
+    "belium": {
+      "note": "Sin sprites todavía: usa el respaldo (cynthia_grown). Será más pequeño: ajustar frame_size y feet_pixel.",
+      "spritesheet": "",
+      "frame_size": [48, 64],
+      "feet_pixel": 60,
+      "pixel_size": 0.026,
+      "collision": { "radius": 0.3413086, "height": 1.4854492 },
+      "extra_animations": {}
+    },
+    "cyrus": {
+      "spritesheet": "cyrus/Cyrus.png",
+      "frame_size": [48, 64],
+      "feet_pixel": 62,
+      "pixel_size": 0.026,
+      "collision": { "radius": 0.3413086, "height": 1.4854492 },
+      "extra_animations": {}
+    },
+    "lucas": {
+      "note": "Sin sprites todavía: usa el respaldo (cynthia_grown).",
+      "spritesheet": "",
+      "frame_size": [48, 64],
+      "feet_pixel": 60,
+      "pixel_size": 0.026,
+      "collision": { "radius": 0.3413086, "height": 1.4854492 },
+      "extra_animations": {}
+    },
+    "dawn": {
+      "note": "Sin sprites todavía: usa el respaldo (cynthia_grown).",
+      "spritesheet": "",
+      "frame_size": [48, 64],
+      "feet_pixel": 60,
+      "pixel_size": 0.026,
+      "collision": { "radius": 0.3413086, "height": 1.4854492 },
+      "extra_animations": {}
+    }
+  }
+}

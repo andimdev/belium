@@ -66,7 +66,7 @@ func _test_presentation() -> bool:
 	_check_legacy(false, "Reloj y reanudación 3D")
 
 	# La señal del cargador debe aplicar el mismo criterio que la ejecución directa.
-	_environment._on_scene_changed(&"map_001_3d", map_3d, {})
+	_environment._on_scene_changed(&"map_001_leaftown_201_verity_sandgem_town_202", map_3d, {})
 	_check_legacy(false, "Entrada por SceneLoader")
 	current_scene = map_2d
 	_environment._sync_current_scene()
@@ -104,7 +104,7 @@ func _test_real_map() -> bool:
 	_check(lines.multimesh.instance_count > 0, "Las líneas 3D conservan sus instancias.")
 	_check((lines.material_override as ShaderMaterial).shader.resource_path == "res://Shaders/wind_lines.gdshader", "Se mantiene el shader nuevo.")
 	_check(map.has_node("Sky") and map.has_node("World/Shaders/CloudShadows"), "Sky3D y sombras de nubes 3D se conservan.")
-	_environment._on_scene_changed(&"map_001_3d", map, {})
+	_environment._on_scene_changed(&"map_001_leaftown_201_verity_sandgem_town_202", map, {})
 	_environment._on_active_camera_zone_changed(&"sandgemtown", "Pueblo Arena")
 	_environment.refresh_from_system_time(true, true)
 	_check_legacy(false, "Mapa real tras SceneLoader/zona/reloj")

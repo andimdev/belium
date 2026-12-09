@@ -23,6 +23,8 @@ SaveManager="*res://Scripts/Save/save_manager.gd"
 Ambiente="*res://Scenes/Overworld/world_environment.tscn"
 Viento="*res://Scripts/World/wind_manager.gd"
 Rendimiento="*res://Scripts/Debug/performance_overlay.gd"
+Partida="*res://Source/Save/SaveService.cs"
+ControlJugador="*res://Source/World/Movement/PlayerControlService.cs"
 
 [display]
 

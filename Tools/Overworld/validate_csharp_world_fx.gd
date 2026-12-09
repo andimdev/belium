@@ -52,7 +52,7 @@ func _run() -> void:
 	var flies := map.get_node_or_null("World/Shaders/Fireflies")
 	_check(grass != null and String(grass.get_script().resource_path).ends_with("GrassInteraction3D.cs"), "GrassInteraction usa C#")
 	_check(flies != null and String(flies.get_script().resource_path).ends_with("Fireflies3D.cs"), "Fireflies usa C#")
-	_check(grass.get("PlayerPath") == NodePath("../../CynthiaPlayer3D"), "GrassInteraction.PlayerPath leído de la escena")
+	_check(grass.get("PlayerPath") == NodePath("../../Player3D"), "GrassInteraction.PlayerPath leído de la escena")
 	_check((flies.get("AvoidShapes") as Array).size() == 4, "Fireflies.AvoidShapes leído de la escena")
 	_check((flies.get("WaterSurfaces") as Array).size() == 2, "Fireflies.WaterSurfaces leído de la escena")
 
@@ -79,9 +79,9 @@ func _run() -> void:
 		_check(grass.call("IsOnGrass", tuft), "IsOnGrass true sobre un mechón %s" % tuft)
 	_check(not grass.call("IsOnGrass", Vector3(5000, 0, 5000)), "IsOnGrass false lejos de la hierba")
 	# Pisada simulada sobre el mechón: debe escribir global_grass_step_0.
-	var player := map.get_node("World/CynthiaPlayer3D")
+	var player := map.get_node("World/Player3D")
 	if tuft != Vector3.INF:
-		player.emit_signal(&"grid_step_started", tuft - Vector3(0.5, 0, 0), tuft + Vector3(0.5, 0, 0), Vector3(1, 0, 0))
+		player.emit_signal(&"GridStepStarted", tuft - Vector3(0.5, 0, 0), tuft + Vector3(0.5, 0, 0), Vector3(1, 0, 0))
 		await _frames(20)
 		var leaves := int(grass.get("ActiveLeaves"))
 		_check(leaves >= 2, "la pisada lanza mini hojas (%d vivas)" % leaves)

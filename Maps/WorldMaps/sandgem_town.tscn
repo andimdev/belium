@@ -1,0 +1,982 @@
+[gd_scene format=3 uid="uid://d3jjelnaw25wk"]
+
+[ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
+[ext_resource type="PackedScene" uid="uid://bf7dka327y3og" path="res://Resources/Materials/3D/Models/Buildings/SandgemTown/prof_rowan_lab.glb" id="17_don25"]
+[ext_resource type="PackedScene" uid="uid://k18l32g2ay68" path="res://Resources/Materials/3D/Models/Buildings/SandgemTown/blue_roof_house.glb" id="19_w6rei"]
+[ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
+[ext_resource type="PackedScene" uid="uid://b36cqm82o0rrn" path="res://Resources/Materials/3D/Models/Props/lampara_calle.glb" id="23_0spbe"]
+[ext_resource type="Script" uid="uid://ixi2vpntv678" path="res://Scripts/Overworld/door_entrance.gd" id="31_door_entrance"]
+[ext_resource type="PackedScene" uid="uid://biqxiym7xla2c" path="res://Resources/Materials/3D/Models/Buildings/SandgemTown/pokemon_center_sandgem_town.glb" id="39_ernal"]
+[ext_resource type="PackedScene" uid="uid://bux7mxkpwe1vj" path="res://Resources/Materials/3D/Models/Buildings/SandgemTown/poke_mart.glb" id="49_4si7b"]
+[ext_resource type="Script" uid="uid://c7x4u8psbxy5h" path="res://Scripts/World/glb_loop_animation.gd" id="61_glb_loop_animation"]
+[ext_resource type="Script" uid="uid://dtaq3aoi62r7g" path="res://Source/World/Ground/EntranceSteps3D.cs" id="71_entrance_steps"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_sandgem"]
+size = Vector3(1, 1.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_pokemart"]
+size = Vector3(1, 1.5, 2)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sandgem_0"]
+size = Vector3(6, 4.6, 6.8769836)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cqxvp"]
+size = Vector3(4.7802124, 5.373535, 4.1726074)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sandgem_1"]
+size = Vector3(7.025, 6.66, 8.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sandgem_2"]
+size = Vector3(6.02, 4.3, 7.25)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sandgem_3"]
+size = Vector3(0.88, 1.48, 1.65)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sandgem_4"]
+size = Vector3(0.57, 4.65, 0.55)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_sandgem_5"]
+size = Vector3(4.56, 5.25, 5.35)
+
+[node name="SandGem Town" type="Node3D" unique_id=1737519846]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.47157, 0, 94.203575)
+
+[node name="Buildings" type="Node3D" parent="." unique_id=371346331]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1568832, 0, -14.274391)
+
+[node name="prof_rowan_lab" parent="Buildings" unique_id=2125662432 instance=ExtResource("17_don25")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 8.315308, 10.5, -12.690186)
+script = ExtResource("16_cv4p5")
+layers = {
+"night_lights": ["Window Light", "BRH Window Light", "BRHO Window Light", "PC Window Glow", "PC Door Left Glow", "PC Door Right Glow", "PC Logo Glow", "Logo Glow", "Interior Glow"],
+"snow": ["Snow", "BRH Snow", "BRHO Snow"]
+}
+automatic_window_lights = true
+time_of_day_path = NodePath("../../../../Sky/TimeOfDay")
+night_light_paths = Array[NodePath]([NodePath("../../Lights")])
+
+[node name="ChimneySmokeLoop" type="Node" parent="Buildings/prof_rowan_lab" unique_id=1790020012]
+script = ExtResource("61_glb_loop_animation")
+
+[node name="pokemon_center_sandgem_town" parent="Buildings" unique_id=535452701 instance=ExtResource("39_ernal")]
+transform = Transform3D(-5.4639237e-08, 0, -1.25, 0, 1.25, 0, 1.25, 0, -5.4639237e-08, 7.886154, 10.5, -0.92918396)
+
+[node name="blue_roof_house" parent="Buildings" unique_id=555008620 instance=ExtResource("19_w6rei")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -8.31469, 10.5, 0.5630646)
+
+[node name="GlbLayerController" type="Node" parent="Buildings/blue_roof_house" unique_id=1790081201]
+editor_description = "Versión de la casa según la historia: variante 'version' = 'new' (Blue Roof House) u 'old' (Blue Roof House Old). Al iniciar deja solo la nueva. Cambiar con set_variant(\"version\", \"old\")."
+script = ExtResource("16_cv4p5")
+variant_groups = {
+"version": {
+"new": ["Blue Roof House"],
+"old": ["Blue Roof House Old"]
+}
+}
+initial_layers = {
+"snow": false
+}
+initial_variants = {
+"version": "new"
+}
+
+[node name="poke_mart" parent="Buildings" unique_id=2035307003 instance=ExtResource("49_4si7b")]
+transform = Transform3D(1.4906101e-08, 0, -1.25, 0, 1.25, 0, 1.25, 0, 1.4906101e-08, 7.886154, 10.5, 16.191376)
+
+[node name="SignSpinLoop" type="Node" parent="Buildings/poke_mart" unique_id=1790030131]
+script = ExtResource("61_glb_loop_animation")
+animation_name = &"Sign_Spin"
+
+[node name="Doors" type="Node3D" parent="." unique_id=775177590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8204727, 0, -15.824989)
+
+[node name="DoorProfRowanLab" type="Area3D" parent="Doors" unique_id=1790020008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3489, 10, -7.378586)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/prof_rowan_lab")
+player_path = NodePath("../../../Player3D")
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorProfRowanLab" unique_id=1790020108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_door_sandgem")
+
+[node name="DoorPokemonCenter" type="Area3D" parent="Doors" unique_id=1790020009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3489, 10, 0.6214142)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/pokemon_center_sandgem_town")
+player_path = NodePath("../../../Player3D")
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorPokemonCenter" unique_id=1790020109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.0991592, 0.75, 0)
+shape = SubResource("BoxShape3D_door_sandgem")
+
+[node name="DoorPokeMart" type="Area3D" parent="Doors" unique_id=1790020010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3489, 10, 15.621414)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/poke_mart")
+player_path = NodePath("../../../Player3D")
+debug_log = true
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorPokeMart" unique_id=1790020110]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.629509, 0.75, 1.0161514)
+shape = SubResource("BoxShape3D_door_pokemart")
+
+[node name="DoorBlueRoofHouse" type="Area3D" parent="Doors" unique_id=1790020011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.6511, 10, 0.6214142)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/blue_roof_house")
+player_path = NodePath("../../../Player3D")
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorBlueRoofHouse" unique_id=1790020111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_door_sandgem")
+
+[node name="EntranceSteps" type="Node3D" parent="." unique_id=486177226]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.309765, 0, -8.339279)
+
+[node name="StepsProfRowanLab" type="Node3D" parent="EntranceSteps" unique_id=1790040003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.338192, 10.5, -14.864296)
+script = ExtResource("71_entrance_steps")
+Width = 1.4
+RampLength = 0.35
+TopLength = 1.8
+TopHeight = 0.31
+
+[node name="StepsPokeMart" type="Node3D" parent="EntranceSteps" unique_id=1790040004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.138195, 10.5, 9.135704)
+script = ExtResource("71_entrance_steps")
+Width = 1.9
+RampLength = 0.25
+TopLength = 1.2
+TopHeight = 0.15
+
+[node name="StepsBlueRoofHouse" type="Node3D" parent="EntranceSteps" unique_id=1790040005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.601807, 10.5, -6.864296)
+script = ExtResource("71_entrance_steps")
+Width = 1.3
+TopLength = 1.6
+TopHeight = 0.254
+
+[node name="Lights" type="Node3D" parent="." unique_id=1939903568]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.923935, 0, -13.830925)
+
+[node name="PokemonCenterRoofLine" type="Node3D" parent="Lights" unique_id=1790030002]
+editor_description = "Luz lineal de la franja LED del techo del Centro Pokémon: OmniLight3D cortas sin sombra repartidas por la franja. Se encienden de noche con el resto de World/Leaftown/Lights."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.07584, 5, 76.375)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light2" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.07584, 5, 77.75)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light3" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.07584, 5, 80.25)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light4" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.07584, 5, 81.625)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light5" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030007]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.61334, 5, 76.875)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light6" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030008]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.61334, 5, 78.3125)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light7" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030009]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.61334, 5, 79.6875)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light8" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030010]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.61334, 5, 81.125)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light9" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030011]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.70084, 5, 75)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light10" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.32584, 5, 75)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light11" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.95084, 5, 75)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light12" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.70084, 5, 83)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light13" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.32584, 5, 83)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="Light14" type="OmniLight3D" parent="Lights/PokemonCenterRoofLine" unique_id=1790030016]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.95084, 5, 83)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.6
+omni_attenuation = 1.4
+
+[node name="PokeMartRoofLine" type="Node3D" parent="Lights" unique_id=1790030101]
+editor_description = "Luz lineal de la franja LED del techo del Poké Mart (OmniLight3D cortas, sin sombra). Se encienden de noche con el resto de World/Leaftown/Lights."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030102]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.35084, 4.325, 93.68306)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light2" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.35084, 4.325, 94.93306)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light3" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030104]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.35084, 4.325, 97.30806)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light4" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030105]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.35084, 4.325, 98.55806)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light5" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.05084, 4.325, 93.80806)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light6" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030107]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.05084, 4.325, 95.34556)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light7" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030108]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.05084, 4.325, 96.89555)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light8" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030109]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.05084, 4.325, 98.43306)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light9" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030110]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.95084, 4.325, 92.45805)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light10" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.20084, 4.325, 92.45805)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light11" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030112]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.45084, 4.325, 92.45805)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light12" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030113]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.95084, 4.325, 99.78306)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light13" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.20084, 4.325, 99.78306)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="Light14" type="OmniLight3D" parent="Lights/PokeMartRoofLine" unique_id=1790030115]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.45084, 4.325, 99.78306)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 0.6
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 2.4
+omni_attenuation = 1.4
+
+[node name="BlueRoofHouse" type="Node3D" parent="Lights" unique_id=1098399816]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/BlueRoofHouse" unique_id=1339412768]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 54.219505, 2.5325327, 80.281876)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.0372243
+spot_attenuation = -3.0
+spot_angle = 63.94818
+spot_angle_attenuation = 3.8637445
+
+[node name="Light2" type="SpotLight3D" parent="Lights/BlueRoofHouse" unique_id=1668726211]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 54.215523, 2.5325327, 80.3847)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.101523
+spot_attenuation = -3.0
+spot_angle = 68.3046
+spot_angle_attenuation = 3.8637445
+
+[node name="ProfRowanLab" type="Node3D" parent="Lights" unique_id=1401665232]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/ProfRowanLab" unique_id=633673074]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 70.59637, 2.5325327, 67.84459)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.0372243
+spot_attenuation = -3.0
+spot_angle = 63.94818
+spot_angle_attenuation = 3.8637445
+
+[node name="Light2" type="SpotLight3D" parent="Lights/ProfRowanLab" unique_id=1213911065]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 70.592384, 2.5325327, 67.94741)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.101523
+spot_attenuation = -3.0
+spot_angle = 68.3046
+spot_angle_attenuation = 3.8637445
+
+[node name="Light3" type="SpotLight3D" parent="Lights/ProfRowanLab" unique_id=1445965660]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 71.595924, 2.5325327, 64.20904)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.0372243
+spot_attenuation = -3.0
+spot_angle = 63.94818
+spot_angle_attenuation = 3.8637445
+
+[node name="Light4" type="SpotLight3D" parent="Lights/ProfRowanLab" unique_id=140465518]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 71.59194, 2.5325327, 64.31186)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.101523
+spot_attenuation = -3.0
+spot_angle = 68.3046
+spot_angle_attenuation = 3.8637445
+
+[node name="PokeMartLogoLight" type="OmniLight3D" parent="Lights" unique_id=1790030130]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.215706, 14.735729, 15.650925)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 1.2
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 3.5
+omni_attenuation = 1.4
+
+[node name="PokeCenterLogoLight" type="OmniLight3D" parent="Lights" unique_id=815603091]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.215706, 14.867742, -1.3759995)
+light_color = Color(0.86, 0.93, 1, 1)
+light_energy = 1.2
+light_specular = 0.2
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+omni_range = 3.5
+omni_attenuation = 1.4
+
+[node name="Lamp1" type="Node3D" parent="Lights" unique_id=1516477291]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp1" unique_id=826555333]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 56.9905, 6.1598816, 54.28367)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp1" unique_id=1930815787]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 56.9905, 6.1598816, 54.28367)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light3" type="SpotLight3D" parent="Lights/Lamp1" unique_id=1623001176]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 56.9905, 6.1598816, 54.28367)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Lamp2" type="Node3D" parent="Lights" unique_id=1869223839]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp2" unique_id=7405156]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 57.68256, 6.1598816, 72.963745)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp2" unique_id=524491021]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 57.68256, 6.1598816, 72.963745)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light3" type="SpotLight3D" parent="Lights/Lamp2" unique_id=589979169]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 57.68256, 6.1598816, 72.963745)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Lamp3" type="Node3D" parent="Lights" unique_id=11939194]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp3" unique_id=1190931065]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 68.26139, 6.1598816, 61.937748)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp3" unique_id=1523904051]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 68.26139, 6.1598816, 61.937748)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light3" type="SpotLight3D" parent="Lights/Lamp3" unique_id=849136747]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 68.26139, 6.1598816, 61.937748)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Lamp4" type="Node3D" parent="Lights" unique_id=927559626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp4" unique_id=108300155]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 73.52323, 6.1598816, 84.45296)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp4" unique_id=1637575603]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 73.52323, 6.1598816, 84.45296)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light3" type="SpotLight3D" parent="Lights/Lamp4" unique_id=453445514]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 73.52323, 6.1598816, 84.45296)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Lamp5" type="Node3D" parent="Lights" unique_id=834116578]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp5" unique_id=1662185369]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 73.474396, 6.1598816, 91.44543)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp5" unique_id=2130198081]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 73.474396, 6.1598816, 91.44543)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light3" type="SpotLight3D" parent="Lights/Lamp5" unique_id=911606562]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 73.474396, 6.1598816, 91.44543)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="PokeMart" type="Node3D" parent="Lights" unique_id=1351463776]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/PokeMart" unique_id=1802656958]
+transform = Transform3D(0.27515218, -0.2751522, 0.92118543, -0.6513765, 0.6513764, 0.38912398, -0.7071068, -0.70710677, -4.2146848e-08, 69, 2, 94.5)
+light_color = Color(0.9710234, 0.9418879, 0.9649499, 1)
+light_energy = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 5.0134454
+spot_angle = 65.80178
+
+[node name="Light2" type="SpotLight3D" parent="Lights/PokeMart" unique_id=908513553]
+transform = Transform3D(0.27515218, -0.2751522, 0.92118543, -0.6513765, 0.6513764, 0.38912398, -0.7071068, -0.70710677, -4.2146848e-08, 69, 2, 95.5)
+light_color = Color(0.9710234, 0.9418879, 0.9649499, 1)
+light_energy = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 5.0134454
+spot_angle = 65.80178
+
+[node name="Light3" type="SpotLight3D" parent="Lights/PokeMart" unique_id=1821003765]
+transform = Transform3D(0.27515218, -0.2751522, 0.92118543, -0.6513765, 0.6513764, 0.38912398, -0.7071068, -0.70710677, -4.2146848e-08, 69, 2, 97.5)
+light_color = Color(0.9710234, 0.9418879, 0.9649499, 1)
+light_energy = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 5.0134454
+spot_angle = 65.80178
+
+[node name="Light4" type="SpotLight3D" parent="Lights/PokeMart" unique_id=1471545941]
+transform = Transform3D(0.27515218, -0.2751522, 0.92118543, -0.6513765, 0.6513764, 0.38912398, -0.7071068, -0.70710677, -4.2146848e-08, 69, 2, 98.75)
+light_color = Color(0.9710234, 0.9418879, 0.9649499, 1)
+light_energy = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 5.0134454
+spot_angle = 65.80178
+
+[node name="PokeCenter" type="Node3D" parent="Lights" unique_id=692431402]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -61.547638, 10, -80.37265)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/PokeCenter" unique_id=1998594249]
+transform = Transform3D(0.27515218, -0.2751522, 0.92118543, -0.6513765, 0.6513764, 0.38912398, -0.7071068, -0.70710677, -4.2146848e-08, 69, 2, 78.5)
+light_color = Color(0.9710234, 0.9418879, 0.9649499, 1)
+light_energy = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 5.5891576
+spot_angle = 36.788925
+
+[node name="Light2" type="SpotLight3D" parent="Lights/PokeCenter" unique_id=784612807]
+transform = Transform3D(0.27515218, -0.2751522, 0.92118543, -0.6513765, 0.6513764, 0.38912398, -0.7071068, -0.70710677, -4.2146848e-08, 69, 2, 79.5)
+light_color = Color(0.9710234, 0.9418879, 0.9649499, 1)
+light_energy = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 5.5891576
+spot_angle = 36.788925
+
+[node name="Props" type="Node3D" parent="." unique_id=1786532584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.379093, 0, -17.595978)
+
+[node name="Lamp1" parent="Props" unique_id=1329526150 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0924797, 10.5, -22.362598)
+
+[node name="Lamp5" parent="Props" unique_id=516622102 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.340481, 10.5, -3.6075974)
+
+[node name="Lamp2" parent="Props" unique_id=1258537355 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.264721, 10.5, -14.704269)
+
+[node name="Lamp3" parent="Props" unique_id=1985311492 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.40752, 10.5, 7.8268967)
+
+[node name="Lamp4" parent="Props" unique_id=1134688682 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.40752, 10.5, 14.787415)
+
+[node name="Vegetation" type="Node3D" parent="." unique_id=2063143136]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.603756, 0, -14.053871)
+
+[node name="Trees" type="Node3D" parent="Vegetation" unique_id=268839315]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2555008, 10, -0.49611664)
+
+[node name="GlbLayerController" type="Node" parent="Vegetation/Trees" unique_id=721778798]
+editor_description = "Oculta nieve y estaciones de los árboles sueltos de esta carpeta al iniciar el juego (snow off, season default)."
+script = ExtResource("16_cv4p5")
+
+[node name="tree_573" parent="Vegetation/Trees" unique_id=1000087912 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.768617, 0.5, -16.857094)
+
+[node name="tree_574" parent="Vegetation/Trees" unique_id=1589318760 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.768617, 0.5, -12.886827)
+
+[node name="tree_575" parent="Vegetation/Trees" unique_id=171762326 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.768617, 0.5, -8.921328)
+
+[node name="tree_576" parent="Vegetation/Trees" unique_id=212016297 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.768617, 0.5, -5.073407)
+
+[node name="tree_577" parent="Vegetation/Trees" unique_id=2130087647 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.768617, 0.5, -1.1031414)
+
+[node name="tree_578" parent="Vegetation/Trees" unique_id=1630678998 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.768617, 0.5, 2.8623576)
+
+[node name="tree_579" parent="Vegetation/Trees" unique_id=381017971 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.569178, 0.5, -16.857094)
+
+[node name="tree_580" parent="Vegetation/Trees" unique_id=254213031 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.569178, 0.5, -12.886827)
+
+[node name="tree_824" parent="Vegetation/Trees" unique_id=1255788923 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.287497, 0.5, -24.36451)
+
+[node name="tree_825" parent="Vegetation/Trees" unique_id=562611382 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.287497, 0.5, -20.52111)
+
+[node name="tree_581" parent="Vegetation/Trees" unique_id=496792095 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.569178, 0.5, -8.921328)
+
+[node name="tree_582" parent="Vegetation/Trees" unique_id=852198044 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.569178, 0.5, -5.073407)
+
+[node name="tree_798" parent="Vegetation/Trees" unique_id=791487947 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.569178, 0.5, -1.1031414)
+
+[node name="tree_799" parent="Vegetation/Trees" unique_id=834559453 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 17.569178, 0.5, 2.8623576)
+
+[node name="tree_567" parent="Vegetation/Trees" unique_id=1420837784 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, -14.84308, 0, 3.9492126)
+
+[node name="tree_570" parent="Vegetation/Trees" unique_id=585297395 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, -14.84308, 0, 7.8155227)
+
+[node name="tree_591" parent="Vegetation/Trees" unique_id=491438342 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, -14.84308, 0, 19.692722)
+
+[node name="tree_792" parent="Vegetation/Trees" unique_id=717421888 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.290537, 0.5, 12.699002)
+
+[node name="tree_793" parent="Vegetation/Trees" unique_id=343303958 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 16.914698, 0.5, 12.563453)
+
+[node name="tree_794" parent="Vegetation/Trees" unique_id=1055587753 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.290537, 0.5, 16.398369)
+
+[node name="tree_795" parent="Vegetation/Trees" unique_id=2093292014 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 16.914698, 0.5, 16.262817)
+
+[node name="tree_796" parent="Vegetation/Trees" unique_id=1582396352 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 13.290537, 0.5, 20.040932)
+
+[node name="tree_797" parent="Vegetation/Trees" unique_id=2080065712 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 16.914698, 0.5, 19.905382)
+
+[node name="Collisions" type="Node3D" parent="." unique_id=847010538 groups=["firefly_obstacles"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.159813, 0, -14.653442)
+
+[node name="SandGem Town" type="StaticBody3D" parent="Collisions" unique_id=92910571]
+
+[node name="CollisionProfRowanLab1" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1790020001]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.248238, 12.8, -10.58712)
+shape = SubResource("BoxShape3D_sandgem_0")
+
+[node name="CollisionProfRowanLab2" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=214113214]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.858574, 12.186768, -16.14798)
+shape = SubResource("BoxShape3D_cqxvp")
+
+[node name="CollisionPokemonCenter" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1790020002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8765793, 13.83, -0.55013275)
+shape = SubResource("BoxShape3D_sandgem_1")
+
+[node name="CollisionPokeMart" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1790020003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.6890793, 12.65, 16.570427)
+shape = SubResource("BoxShape3D_sandgem_2")
+
+[node name="CollisionPokeMartFloorScreen" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1790020004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2790833, 11.24, 12.995422)
+shape = SubResource("BoxShape3D_sandgem_3")
+
+[node name="CollisionPokeMartSign" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1790020005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.764084, 12.825, 21.260422)
+shape = SubResource("BoxShape3D_sandgem_4")
+
+[node name="CollisionBlueRoofHouse" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1790020006]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.431759, 13.125, 0.9421158)
+shape = SubResource("BoxShape3D_sandgem_5")

@@ -1,0 +1,571 @@
+[gd_scene format=3 uid="uid://n7h0e5gjap628"]
+
+[ext_resource type="PackedScene" uid="uid://y7r4j1npoxr5" path="res://Resources/Materials/3D/Models/Buildings/Leaftown/cabin_1.glb" id="1_ouc1k"]
+[ext_resource type="PackedScene" uid="uid://77cwrsctyhm7" path="res://Resources/Materials/3D/Models/Buildings/Leaftown/cabin_4.glb" id="15_40paa"]
+[ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
+[ext_resource type="PackedScene" uid="uid://bfnvydaqi61kq" path="res://Resources/Materials/3D/Models/Props/mailbox.glb" id="20_p1eac"]
+[ext_resource type="Material" uid="uid://21twgde4hnvy" path="res://Resources/Materials/3D/Shared/Materials/water_pond.tres" id="22_1uhyg"]
+[ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
+[ext_resource type="PackedScene" uid="uid://d0uk644cgymtg" path="res://Resources/Materials/3D/Models/Props/leaftown_pond.glb" id="22_jr2ik"]
+[ext_resource type="PackedScene" uid="uid://bj8koccal2qlq" path="res://Resources/Materials/3D/Models/Props/lampara_leaftown_sandgemtown.glb" id="25_iml8y"]
+[ext_resource type="Texture2D" uid="uid://bblkrg5ce6r1d" path="res://Resources/Materials/3D/Textures/dirt_road_leaftown.png" id="30_dirt_road_leaftown"]
+[ext_resource type="Script" uid="uid://ixi2vpntv678" path="res://Scripts/Overworld/door_entrance.gd" id="31_door_entrance"]
+[ext_resource type="Script" uid="uid://by8roknp24nc4" path="res://Source/World/Vegetation/TreeMultiMesh3D.cs" id="40_tree_mm_builder"]
+[ext_resource type="PackedScene" uid="uid://ompopqplmo2n" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_shadow_proxy.glb" id="40_tree_shadow_proxy"]
+[ext_resource type="Script" uid="uid://bbm0xcpo46nnw" path="res://Source/World/Water/WaterSurface3D.cs" id="70_water_surface"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_lucas"]
+size = Vector3(1, 1.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_barry"]
+size = Vector3(1, 1.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_house1"]
+size = Vector3(1, 1.5, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_house2"]
+size = Vector3(1, 1.5, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_fw3xl"]
+albedo_color = Color(0.2, 0.5019608, 0.8, 1)
+roughness = 0.3
+uv1_triplanar_sharpness = 0.99999934
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ktss0"]
+material = SubResource("StandardMaterial3D_fw3xl")
+size = Vector2(15, 20)
+subdivide_width = 30
+subdivide_depth = 40
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0fjio"]
+size = Vector3(4.2440753, 4.947998, 5.1495876)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ktss0"]
+size = Vector3(4.2313766, 5.451721, 5.1309657)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fw3xl"]
+size = Vector3(1.0046387, 2.383667, 0.74975586)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pp8w2"]
+size = Vector3(70.87352, 5.5555725, 21.302742)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cfwot"]
+size = Vector3(6.6250305, 5.5360107, 17.069302)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eoamy"]
+size = Vector3(27.352165, 5.5460587, 14.756989)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2x3sq"]
+size = Vector3(21.87555, 5.529602, 13.98777)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cminx"]
+size = Vector3(70.360855, 5.4120026, 20.87497)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mi0gk"]
+size = Vector3(6.3706665, 5.5863647, 17.096668)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wslre"]
+size = Vector3(0.8112793, 7.2937317, 0.6352351)
+
+[node name="Leaftown" type="Node3D" unique_id=868720192]
+
+[node name="Buildings" type="Node3D" parent="." unique_id=1241258499]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+
+[node name="lucas_dawn_house" parent="Buildings" unique_id=1500983968 instance=ExtResource("1_ouc1k")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.25, 0.0010004044, 18.354)
+script = ExtResource("16_cv4p5")
+automatic_window_lights = true
+time_of_day_path = NodePath("../../../../Sky/TimeOfDay")
+night_light_paths = Array[NodePath]([NodePath("../../Lights")])
+
+[node name="barry_house" parent="Buildings" unique_id=1052920641 instance=ExtResource("1_ouc1k")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16.237, 0.0010004044, -4.646)
+
+[node name="house_1" parent="Buildings" unique_id=1530485638 instance=ExtResource("15_40paa")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 1.238, 0.0010004044, -4.649)
+
+[node name="house_2" parent="Buildings" unique_id=2046462042 instance=ExtResource("15_40paa")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 16.248, 0.0010004044, 18.36)
+
+[node name="Doors" type="Node3D" parent="." unique_id=1790010001]
+editor_description = "Puertas de las cabañas. Cada DoorEntrance (Area3D) tiene una caja hija sobre la baldosa frente a su puerta: esa caja es el disparador. Anima Door_Open/Door_Close de su casa."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+
+[node name="DoorLucasDawnHouse" type="Area3D" parent="Doors" unique_id=1790010002]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, 18)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/lucas_dawn_house")
+player_path = NodePath("../../../Player3D")
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorLucasDawnHouse" unique_id=1790010012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_door_lucas")
+
+[node name="DoorBarryHouse" type="Area3D" parent="Doors" unique_id=1790010003]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -5)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/barry_house")
+player_path = NodePath("../../../Player3D")
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorBarryHouse" unique_id=1790010013]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_door_barry")
+
+[node name="DoorHouse1" type="Area3D" parent="Doors" unique_id=1790010004]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0, -5)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/house_1")
+player_path = NodePath("../../../Player3D")
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorHouse1" unique_id=1790010014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_door_house1")
+
+[node name="DoorHouse2" type="Area3D" parent="Doors" unique_id=1790010005]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 18)
+monitoring = false
+monitorable = false
+script = ExtResource("31_door_entrance")
+house_path = NodePath("../../Buildings/house_2")
+player_path = NodePath("../../../Player3D")
+
+[node name="Trigger" type="CollisionShape3D" parent="Doors/DoorHouse2" unique_id=1790010015]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("BoxShape3D_door_house2")
+
+[node name="Lights" type="Node3D" parent="." unique_id=714613925]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+
+[node name="LucasDawnHouseLights" type="Node3D" parent="Lights" unique_id=597365330]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28450584, 0, 0)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/LucasDawnHouseLights" unique_id=1103187659]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.9038773, 2.5325327, 18.883919)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.0372243
+spot_attenuation = -3.0
+spot_angle = 63.94818
+spot_angle_attenuation = 3.8637445
+
+[node name="Light2" type="SpotLight3D" parent="Lights/LucasDawnHouseLights" unique_id=1679434944]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.8998926, 2.5325327, 18.986742)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.101523
+spot_attenuation = -3.0
+spot_angle = 68.3046
+spot_angle_attenuation = 3.8637445
+
+[node name="BarryHouseLights" type="Node3D" parent="Lights" unique_id=326244483]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.573013, 0, -22.899502)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/BarryHouseLights" unique_id=516345384]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.9038773, 2.5325327, 18.883919)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.0372243
+spot_attenuation = -3.0
+spot_angle = 63.94818
+spot_angle_attenuation = 3.8637445
+
+[node name="Light2" type="SpotLight3D" parent="Lights/BarryHouseLights" unique_id=1180474959]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.8998926, 2.5325327, 18.986742)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.101523
+spot_attenuation = -3.0
+spot_angle = 68.3046
+spot_angle_attenuation = 3.8637445
+
+[node name="House1Lights" type="Node3D" parent="Lights" unique_id=1433323864]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.28897, 0, -22.899502)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/House1Lights" unique_id=257592975]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.9038773, 2.5325327, 18.883919)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.0372243
+spot_attenuation = -3.0
+spot_angle = 63.94818
+spot_angle_attenuation = 3.8637445
+
+[node name="Light2" type="SpotLight3D" parent="Lights/House1Lights" unique_id=1749427486]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.8998926, 2.5325327, 18.986742)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.101523
+spot_attenuation = -3.0
+spot_angle = 68.3046
+spot_angle_attenuation = 3.8637445
+
+[node name="House2Lights" type="Node3D" parent="Lights" unique_id=1985957915]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.619531, 0, 0.23004723)
+
+[node name="Light1" type="SpotLight3D" parent="Lights/House2Lights" unique_id=1003545025]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.9038773, 2.5325327, 18.883919)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.0372243
+spot_attenuation = -3.0
+spot_angle = 63.94818
+spot_angle_attenuation = 3.8637445
+
+[node name="Light2" type="SpotLight3D" parent="Lights/House2Lights" unique_id=153547209]
+transform = Transform3D(-4.371139e-08, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 2.1855694e-08, -3.7855173e-08, 1.8998926, 2.5325327, 18.986742)
+light_color = Color(1, 0.76862746, 0.48235294, 1)
+light_energy = 0.583
+light_indirect_energy = 1.139
+light_volumetric_fog_energy = 2.53
+light_size = 0.13
+light_specular = 0.0
+light_bake_mode = 0
+shadow_transmittance_bias = -3.011
+shadow_opacity = 0.36
+shadow_blur = 10.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 4.101523
+spot_attenuation = -3.0
+spot_angle = 68.3046
+spot_angle_attenuation = 3.8637445
+
+[node name="Lamp1" type="Node3D" parent="Lights" unique_id=1522380421]
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp1" unique_id=1062906965]
+transform = Transform3D(-4.371139e-08, 0.9997807, -0.020942427, 0, 0.020942427, 0.9997807, 1, 4.3701803e-08, -9.1542257e-10, 1.1916384, 14.33, 5.4445667)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp1" unique_id=1255319256]
+transform = Transform3D(-4.371139e-08, 0.9884939, -0.1512608, 0, 0.1512608, 0.9884939, 1, 4.320844e-08, -6.611819e-09, 1.1916384, 14.33, 5.4445667)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Lamp2" type="Node3D" parent="Lights" unique_id=609744917]
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp2" unique_id=169822676]
+transform = Transform3D(-4.371139e-08, 0.9997807, -0.020942427, 0, 0.020942427, 0.9997807, 1, 4.3701803e-08, -9.1542257e-10, 1.4, 14.33, 11.019421)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp2" unique_id=1666647000]
+transform = Transform3D(-4.371139e-08, 0.9884939, -0.1512608, 0, 0.1512608, 0.9884939, 1, 4.320844e-08, -6.611819e-09, 1.4, 14.33, 11.019421)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Lamp3" type="Node3D" parent="Lights" unique_id=1161689523]
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp3" unique_id=407664751]
+transform = Transform3D(-4.371139e-08, 0.9997807, -0.020942427, 0, 0.020942427, 0.9997807, 1, 4.3701803e-08, -9.1542257e-10, 15.889418, 14.33, 4.951817)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp3" unique_id=1259286100]
+transform = Transform3D(-4.371139e-08, 0.9884939, -0.1512608, 0, 0.1512608, 0.9884939, 1, 4.320844e-08, -6.611819e-09, 15.889418, 14.33, 4.951817)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Lamp4" type="Node3D" parent="Lights" unique_id=1613899454]
+
+[node name="Light1" type="SpotLight3D" parent="Lights/Lamp4" unique_id=1895869002]
+transform = Transform3D(-4.371139e-08, 0.9997807, -0.020942427, 0, 0.020942427, 0.9997807, 1, 4.3701803e-08, -9.1542257e-10, 15.889418, 14.33, 11.040348)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Light2" type="SpotLight3D" parent="Lights/Lamp4" unique_id=135311603]
+transform = Transform3D(-4.371139e-08, 0.9884939, -0.1512608, 0, 0.1512608, 0.9884939, 1, 4.320844e-08, -6.611819e-09, 15.889418, 14.33, 11.040348)
+top_level = true
+light_energy = 8.0
+light_indirect_energy = 4.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+shadow_enabled = true
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 7.0522265
+spot_angle = 50.43082
+
+[node name="Props" type="Node3D" parent="." unique_id=2123468436]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+
+[node name="MailboxLucasDawnHouse" parent="Props" unique_id=776600561 instance=ExtResource("20_p1eac")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.12759048, 0, 16.0033)
+
+[node name="MailboxBarryHouse" parent="Props" unique_id=653379467 instance=ExtResource("20_p1eac")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 15.480745, 0, -0.9959683)
+
+[node name="leaftown_pond" parent="Props" unique_id=1383447032 instance=ExtResource("22_jr2ik") groups=["firefly_glow_receivers"]]
+transform = Transform3D(-3.934025e-08, 0, 0.9, 0, 0.9, 0, -0.9, 0, -3.934025e-08, -13.138, 0.010000229, 7.323)
+
+[node name="LeaftownPondWater" type="MeshInstance3D" parent="Props" unique_id=1174079520 groups=["firefly_water"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.174087, -0.18436241, 7.1280975)
+material_override = ExtResource("22_1uhyg")
+mesh = SubResource("PlaneMesh_ktss0")
+script = ExtResource("70_water_surface")
+RiseSeconds = 4.0
+FallSeconds = 10.0
+Exposure = 0.7
+
+[node name="Lamp1" parent="Props" unique_id=500383206 instance=ExtResource("25_iml8y")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1.19, 0, 3.07)
+
+[node name="Lamp2" parent="Props" unique_id=1055749295 instance=ExtResource("25_iml8y")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.19, 0, 12.9)
+
+[node name="Lamp3" parent="Props" unique_id=1928718915 instance=ExtResource("25_iml8y")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 16, 0, 3.07)
+
+[node name="Lamp4" parent="Props" unique_id=1400020288 instance=ExtResource("25_iml8y")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 12.9)
+
+[node name="Vegetation" type="Node3D" parent="." unique_id=215969076]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+
+[node name="TreeMultiMesh" type="Node3D" parent="Vegetation" unique_id=1846203518]
+editor_description = "Árboles de la CameraZone «Leaftown» (110), dibujados con MultiMeshInstance3D por capa, por bloque y por sombra (solo el borde exterior proyecta sombra, 08-12-2026). Transform completo en 'transforms' (relativo a este nodo). Repartidos por zona el 03-12-2026."
+script = ExtResource("40_tree_mm_builder")
+TreeScene = ExtResource("22_dybxd")
+Transforms = Array[Transform3D]([Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, -12.029231), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, -8.706208), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, -4.9247274), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, -1.6017075), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 2.0772715), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 5.400294), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 9.181775), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 12.504793), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 16.100567), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 19.42359), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 23.083431), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.567291, 0.0776392, 26.835474), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.242441, 0.0776392, 30.64955), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -22.242441, 0.0776392, 33.97257), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, -12.029231), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, -8.706208), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, -4.9247274), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, -1.6017075), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 2.0772715), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 5.400294), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 9.181775), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 12.504793), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 16.100567), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 19.42359), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 23.083431), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -19.152695, 0.0776392, 26.835474), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -18.82785, 0.0776392, 30.64955), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -18.82785, 0.0776392, 33.97257), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.686192, 0.0776392, -12.029231), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.686192, 0.0776392, -8.706208), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.686192, 0.0776392, -4.9247274), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.686192, 0.0776392, -1.6017075), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.623361, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.623361, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.604166, 0.0776392, 16.100567), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.604166, 0.0776392, 19.42359), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.604166, 0.0776392, 23.083431), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.604166, 0.0776392, 26.835474), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.430628, 0.0776392, 30.64955), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -15.430628, 0.0776392, 33.97257), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.208764, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.208764, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.18957, 0.0776392, 16.100567), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.18957, 0.0776392, 19.42359), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.18957, 0.0776392, 23.083431), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.18957, 0.0776392, 26.835474), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.162626, 0.0776392, -12.029231), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.162626, 0.0776392, -8.706208), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.162626, 0.0776392, -4.9247274), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.162626, 0.0776392, -1.6017075), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.0160265, 0.0776392, 30.64955), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -12.0160265, 0.0776392, 33.97257), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -8.491404, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -8.491404, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -8.410404, 0.0776392, 30.64955), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -8.410404, 0.0776392, 33.97257), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -5.076806, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -5.076806, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -4.995804, 0.0776392, 30.64955), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -4.995804, 0.0776392, 33.97257), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -1.6795857, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -1.6795857, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -1.5474731, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -1.5474731, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 1.7350117, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 1.7350117, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 1.8671252, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 1.8671252, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 5.2563562, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 5.2563562, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 5.2563562, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 5.2563562, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 8.670953, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 8.670953, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 8.670953, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 8.670953, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 12.0681715, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 12.0681715, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 12.200284, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 12.200284, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 15.482773, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 15.482773, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 15.614882, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 15.614882, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 19.088394, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 19.088394, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 19.220509, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 19.220509, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 22.502998, 0.0776392, 30.677881), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 22.502998, 0.0776392, 34.000896), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 22.635101, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 22.635101, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.08307, 0.0776392, -12.305088), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.08307, 0.0776392, -8.982063), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.08307, 0.0776392, 13.150037), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.08307, 0.0776392, 16.54773), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.08307, 0.0776392, 19.870754), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.08307, 0.0776392, 30.457762), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.08307, 0.0776392, 33.78078), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.215185, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.215185, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.215185, 0.0776392, -5.2005897), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.215185, 0.0776392, -1.8775707), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.215185, 0.0776392, 1.8179291), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.215185, 0.0776392, 23.652227), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 26.215185, 0.0776392, 26.975246)])
+ShadowProxyScene = ExtResource("40_tree_shadow_proxy")
+EdgeShadowsOnly = false
+
+[node name="Trees" type="Node3D" parent="Vegetation" unique_id=269615469]
+editor_description = "Árboles sueltos de Hojaverde (los del resto del mapa van en la Vegetation de su zona o en World/Outskirts). 09-12-2026."
+
+[node name="GlbLayerController" type="Node" parent="Vegetation/Trees" unique_id=695425565]
+editor_description = "Oculta nieve y estaciones de los árboles sueltos de Trees al iniciar el juego (snow off, season default)."
+script = ExtResource("16_cv4p5")
+
+[node name="Roads" type="Node3D" parent="." unique_id=270606621]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+
+[node name="DirtRoad" type="Decal" parent="Roads" unique_id=1947263815]
+editor_description = "Camino de tierra de Leaftown: los 156 decales combinados en una sola textura (dirt_road_leaftown.png). El borde exterior oscuro esta horneado en la textura. Proyecta hacia abajo solo sobre la capa de render 20 (Ground Decals)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4898257, 0, 7.9204874)
+size = Vector3(24.845583, 1, 31.53736)
+texture_albedo = ExtResource("30_dirt_road_leaftown")
+normal_fade = 0.5
+upper_fade = 0.0
+lower_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 80.0
+distance_fade_length = 20.0
+cull_mask = 524288
+
+[node name="Collisions" type="Node3D" parent="." unique_id=815120717 groups=["firefly_obstacles"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
+
+[node name="Leaftown" type="StaticBody3D" parent="Collisions" unique_id=290906796]
+
+[node name="CollisionLucasDawnHouse" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=2051198431]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.1333206, 2.3476634, 19.02941)
+shape = SubResource("BoxShape3D_0fjio")
+
+[node name="CollisionBarryHouse" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=1190599623]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.118593, 2.3476634, -3.9823809)
+shape = SubResource("BoxShape3D_0fjio")
+
+[node name="CollisionHouse1" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=720525994]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.0928192, 2.2258606, -3.9834986)
+shape = SubResource("BoxShape3D_ktss0")
+
+[node name="CollisionHouse2" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=2146247204]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.104826, 2.2258606, 19.03809)
+shape = SubResource("BoxShape3D_ktss0")
+
+[node name="CollisionMailboxLucasDawn" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=1151791197]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11047363, 0.6918335, 16.060474)
+shape = SubResource("BoxShape3D_fw3xl")
+
+[node name="CollisionMailboxBarry" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=551673618]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.438185, 0.6918335, -1.0427728)
+shape = SubResource("BoxShape3D_fw3xl")
+
+[node name="TreesRegionA1" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=142232630]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5647278, 2.2777863, -24.923195)
+shape = SubResource("BoxShape3D_pp8w2")
+
+[node name="TreesRegionA2" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=1384625868]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.1362, 2.2680054, -5.71406)
+shape = SubResource("BoxShape3D_cfwot")
+
+[node name="TreesRegionB1" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=2084571865]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.560757, 2.2730293, -6.8784943)
+shape = SubResource("BoxShape3D_eoamy")
+
+[node name="TreesRegionB2" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=1178516842]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.079323, 2.264801, 7.489952)
+shape = SubResource("BoxShape3D_2x3sq")
+
+[node name="TreesRegionB3" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=1669730989]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.32949, 2.0543594, 21.89429)
+shape = SubResource("BoxShape3D_eoamy")
+
+[node name="TreesRegionC1" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=868393154]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.848442, 2.2060013, 39.754566)
+shape = SubResource("BoxShape3D_cminx")
+
+[node name="TreesRegionC2" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=2089442110]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.149956, 2.2931824, 20.83293)
+shape = SubResource("BoxShape3D_mi0gk")
+
+[node name="CollisionLamp1" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=655430493]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.19, 3.147, 3.066)
+shape = SubResource("BoxShape3D_wslre")
+
+[node name="CollisionLamp2" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=503896788]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.19, 3.147, 12.9)
+shape = SubResource("BoxShape3D_wslre")
+
+[node name="CollisionLamp3" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=1766344413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.993, 3.147, 3.07)
+shape = SubResource("BoxShape3D_wslre")
+
+[node name="CollisionLamp4" type="CollisionShape3D" parent="Collisions/Leaftown" unique_id=21649527]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.993, 3.147, 12.9)
+shape = SubResource("BoxShape3D_wslre")
+
+[node name="Verity Lakefront" type="StaticBody3D" parent="Collisions" unique_id=1825927451]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.616646, 0, -41.720062)
+visible = false

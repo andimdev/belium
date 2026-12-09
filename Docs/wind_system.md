@@ -13,7 +13,7 @@ Sistema de viento compartido por todo el juego. Tres estados pensados para el fu
 | `Shaders/grass_wind.gdshader` + `Resources/Materials/3D/Shared/Materials/tall_grass_wind.tres` | Hierba alta de Terrain3D (`tall_grass`). Sustituye al StandardMaterial3D anterior con el mismo aspecto. |
 | `Scripts/World/wind_lines_3d.gd` (`WindLines3D`) + `Shaders/wind_lines.gdshader` | Líneas de viento alrededor del jugador. Una MultiMesh y una llamada de dibujo; todo el movimiento ocurre en la GPU. |
 
-En `map_001_3d` el nodo `WindLines` (hijo de la raíz) sigue a `CynthiaPlayer3D`.
+En `map_001_3d` el nodo `WindLines` (hijo de la raíz) sigue a `Player3D` (antes `CynthiaPlayer3D`).
 
 ## Uniforms globales (Project Settings → Shader Globals)
 

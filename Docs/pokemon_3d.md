@@ -1,6 +1,6 @@
 # Pokémon 3D: materiales por capas y nodo base
 
-Hecho el 2026-12-06. Capturas de comprobación en `Docs/pokemon_shader/` (sin animación, pose de reposo).
+Hecho el 2026-12-06 (sin animación, pose de reposo).
 
 ## Por qué hacía falta
 
@@ -24,15 +24,14 @@ glTF no entiende el grupo: puso la máscara como baseColor y emisión, por eso s
 - **pm0321** (Wailord) usa otro grupo, `mirrorTexture`: la textura guarda media criatura y la UV se refleja
   (`u = pingpong(2u)`; ojos con `Eye Adjust` de desplazamiento y extensión Mirror en el derecho). El glTF ignora el
   grupo, así que las aletas y el lomo salían rotos y los ojos no se veían. El mismo shader lo resuelve con
-  `uv_scale`, `uv_pingpong_u`, `uv_offset` y `uv_mirror_wrap` (corregido el 2026-12-06; comparado con Blender en
-  `Docs/pokemon_shader/pm0321/`: `blender_*.png` frente a `pm0321_v*.png` y `pm0321_p*.png`).
+  `uv_scale`, `uv_pingpong_u`, `uv_offset` y `uv_mirror_wrap` (corregido el 2026-12-06; comparado con Blender).
 
 - **Mallas ocultas en Blender**: algunos `.blend` traen mallas alternativas ocultas (p. ej. pm0376 tiene un
   segundo juego de ojos `eye_b`, con otro color). El glTF las exporta visibles y en Godot se dibujaban encima de
   las buenas (un ojo se veía corrido/doble). El extractor anota las mallas ocultas (`hide_render` u ocultas en el
   viewport), el generador las escribe en `pmXXXX/import_hints.json` y `Tools/Pokemon/pokemon_post_import.gd`
   (asignado como `import_script/path` en el `.glb.import`) las oculta al importar. Siguen en la escena, por si
-  luego se quieren usar (expresiones). Corregido el 2026-12-06; comparación en `Docs/pokemon_shader/pm0376/`.
+  luego se quieren usar (expresiones). Corregido el 2026-12-06.
 
 Qué Pokémon tienen capas: pm0407 (cuerpo y ojos); pm0350, pm0376, pm0445 y pm0448 solo en los ojos (el cuerpo
 es albedo directo).

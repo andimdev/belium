@@ -14,7 +14,7 @@ func _validate() -> void:
 	clock_node.system_sync = false
 	clock_node.current_time = 21.0
 	root.add_child(map)
-	var actor := map.get_node("World/CynthiaPlayer3D") as Node3D
+	var actor := map.get_node("World/Player3D") as Node3D
 	actor.global_position = Vector3(-1, 0.025, 19)
 	actor.set_physics_process(false)
 	var sprite := actor.get_node("AnimatedSprite3D") as AnimatedSprite3D

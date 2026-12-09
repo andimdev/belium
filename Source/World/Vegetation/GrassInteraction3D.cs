@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Belium.Integration.Terrain3D;
+using Belium.World.Movement;
 using Godot;
 
 namespace Belium.World.Vegetation;
@@ -15,10 +16,6 @@ namespace Belium.World.Vegetation;
 /// </summary>
 public partial class GrassInteraction3D : Node3D
 {
-	private static readonly StringName SignalGridStepStarted = "grid_step_started";
-	private static readonly StringName PropActiveRunning = "_active_running";
-	private static readonly StringName PropRunSpeed = "run_speed";
-	private static readonly StringName PropWalkSpeed = "walk_speed";
 
 	[Export(PropertyHint.NodePathValidTypes, "Node3D")] public NodePath PlayerPath { get; set; }
 	[Export(PropertyHint.NodePathValidTypes, "Terrain3D")] public NodePath TerrainPath { get; set; }
@@ -89,8 +86,8 @@ public partial class GrassInteraction3D : Node3D
 			GD.PushWarning("GrassInteraction3D: asigna PlayerPath.");
 			return;
 		}
-		if (_player.HasSignal(SignalGridStepStarted))
-			_player.Connect(SignalGridStepStarted, Callable.From<Vector3, Vector3, Vector3>(OnGridStepStarted));
+		if (_player is OverworldPlayer3D stepper)
+			stepper.GridStepStarted += OnGridStepStarted;
 		Callable.From(RebuildGrassLookup).CallDeferred();
 		if (LeavesEnabled)
 		{
@@ -146,9 +143,11 @@ public partial class GrassInteraction3D : Node3D
 
 	private void OnGridStepStarted(Vector3 startPosition, Vector3 targetPosition, Vector3 direction)
 	{
-		bool running = _player.Get(PropActiveRunning).AsBool();
+		if (_player is not OverworldPlayer3D stepper)
+			return;
+		bool running = stepper.ActiveRunning;
 		int steps = running ? StepsPerCellRunning : StepsPerCellWalking;
-		float speed = (float)_player.Get(running ? PropRunSpeed : PropWalkSpeed).AsDouble();
+		float speed = running ? stepper.RunSpeed : stepper.WalkSpeed;
 		float distance = new Vector2(targetPosition.X - startPosition.X, targetPosition.Z - startPosition.Z).Length();
 		float duration = distance / Mathf.Max(speed, 0.01f);
 		var side = direction.Cross(Vector3.Up).Normalized();

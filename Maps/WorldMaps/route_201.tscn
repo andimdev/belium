@@ -1,0 +1,332 @@
+[gd_scene format=3 uid="uid://xwq18ucoaxp2v"]
+
+[ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
+[ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
+[ext_resource type="PackedScene" uid="uid://b36cqm82o0rrn" path="res://Resources/Materials/3D/Models/Props/lampara_calle.glb" id="23_0spbe"]
+[ext_resource type="Script" uid="uid://by8roknp24nc4" path="res://Source/World/Vegetation/TreeMultiMesh3D.cs" id="40_tree_mm_builder"]
+[ext_resource type="PackedScene" uid="uid://ompopqplmo2n" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_shadow_proxy.glb" id="40_tree_shadow_proxy"]
+[ext_resource type="Texture2D" uid="uid://bxwgqdg3sl5ta" path="res://Resources/Materials/3D/Textures/route201_leaftown_exit_path.png" id="48_r201_leaftown_exit_path"]
+[ext_resource type="Texture2D" uid="uid://msb8dnjuhut8" path="res://Resources/Materials/3D/Textures/route201_plateau_foot_trail.png" id="49_r201_plateau_foot_trail"]
+[ext_resource type="Texture2D" uid="uid://7li5ign8s43w" path="res://Resources/Materials/3D/Textures/route201_north_dirt_patch.png" id="50_r201_north_dirt_patch"]
+[ext_resource type="Texture2D" uid="uid://cbj8eet2tec38" path="res://Resources/Materials/3D/Textures/route201_raised_ledge_path.png" id="51_r201_raised_ledge_path"]
+[ext_resource type="Texture2D" uid="uid://c8gbhe4a8hti0" path="res://Resources/Materials/3D/Textures/route201_south_loop_path.png" id="52_r201_south_loop_path"]
+[ext_resource type="Texture2D" uid="uid://cethhlhc2uiwf" path="res://Resources/Materials/3D/Textures/route201_ledge_edge_strip.png" id="53_r201_ledge_edge_strip"]
+[sub_resource type="BoxShape3D" id="BoxShape3D_flusx"]
+size = Vector3(25.667305, 5.648468, 51.432407)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mkmjy"]
+size = Vector3(14.1763, 5.5111847, 38.674953)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_vcpo2"]
+size = Vector3(7.9162674, 5.3485413, 15.499512)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_c5ykr"]
+size = Vector3(3.444458, 5.3510666, 6.0275574)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_by70p"]
+size = Vector3(10.148254, 4.8812256, 2.8656158)
+
+[node name="Route 201" type="Node3D" unique_id=1331191057]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.260117, 0, 0)
+
+[node name="Lights" type="Node3D" parent="." unique_id=1891474960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.7788277, 0, 0)
+
+[node name="NightLightsController" type="Node" parent="Lights" unique_id=1212636187]
+editor_description = "Enciende y apaga los faroles de esta zona con el reloj de Sky3D (antes lo hacía el controlador de lucas_dawn_house en Leaftown)."
+script = ExtResource("16_cv4p5")
+automatic_window_lights = true
+time_of_day_path = NodePath("../../../../Sky/TimeOfDay")
+night_light_paths = Array[NodePath]([NodePath("..")])
+
+[node name="Light1" type="SpotLight3D" parent="Lights" unique_id=966832438]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 0.15070724, 16.159882, -39.447296)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light2" type="SpotLight3D" parent="Lights" unique_id=1067925257]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 0.15070724, 16.159882, -39.447296)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light3" type="SpotLight3D" parent="Lights" unique_id=550751195]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 0.15070724, 16.159882, -39.447296)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Light4" type="SpotLight3D" parent="Lights" unique_id=1377205806]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 0.15070724, 16.159882, -18.365128)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light5" type="SpotLight3D" parent="Lights" unique_id=1282912096]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 0.15070724, 16.159882, -18.365128)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light6" type="SpotLight3D" parent="Lights" unique_id=1201824058]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 0.15070724, 16.159882, -18.365128)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Light7" type="SpotLight3D" parent="Lights" unique_id=15528934]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 0.15070724, 16.159882, 2.5491629)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light8" type="SpotLight3D" parent="Lights" unique_id=1126105798]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 0.15070724, 16.159882, 2.5491629)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light9" type="SpotLight3D" parent="Lights" unique_id=1519368567]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 0.15070724, 16.159882, 2.5491629)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Light10" type="SpotLight3D" parent="Lights" unique_id=1887681295]
+transform = Transform3D(0.56768805, 0.12553142, -0.81361675, 0.81824857, -0.19474575, 0.5408729, -0.09055186, -0.97278774, -0.21327075, 0.15070724, 16.159882, 23.561588)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 89.99
+
+[node name="Light11" type="SpotLight3D" parent="Lights" unique_id=83267608]
+transform = Transform3D(0.7922888, -0.1175248, 0.5987207, -0.23990217, 0.8422365, 0.4827885, -0.56100404, -0.5261423, 0.6391001, 0.15070724, 16.159882, 23.561588)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 74.97484
+
+[node name="Light12" type="SpotLight3D" parent="Lights" unique_id=449879778]
+transform = Transform3D(-0.8389534, 0.188305, 0.51058644, 0.4778194, 0.7039475, 0.52549654, -0.2604724, 0.6848352, -0.6805549, 0.15070724, 16.159882, 23.561588)
+light_energy = 10.0
+light_indirect_energy = 5.0
+light_volumetric_fog_energy = 6.0
+light_size = 0.2
+light_specular = 1.0
+distance_fade_enabled = true
+distance_fade_shadow = 30.0
+spot_range = 20.947868
+spot_angle = 65.94683
+
+[node name="Props" type="Node3D" parent="." unique_id=1822319935]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.884945, 0, 0)
+
+[node name="Lamp1" parent="Props" unique_id=507274178 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1255722, 10.500009, -39.48527)
+
+[node name="Lamp2" parent="Props" unique_id=1970155629 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1253777, 10.500009, -18.490162)
+
+[node name="Lamp3" parent="Props" unique_id=604905074 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1253777, 10.500009, 2.4927425)
+
+[node name="Lamp4" parent="Props" unique_id=1962272138 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.1253777, 10.500009, 23.488306)
+
+[node name="Vegetation" type="Node3D" parent="." unique_id=1071814254]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.441429, 0, 0)
+
+[node name="TreeMultiMesh" type="Node3D" parent="Vegetation" unique_id=1890943014]
+editor_description = "Árboles de la CameraZone «Route 201» (233), dibujados con MultiMeshInstance3D por capa, por bloque y por sombra (solo el borde exterior proyecta sombra, 08-12-2026). Transform completo en 'transforms' (relativo a este nodo). Repartidos por zona el 03-12-2026."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -45.818687, 10, 0)
+script = ExtResource("40_tree_mm_builder")
+TreeScene = ExtResource("22_dybxd")
+Transforms = Array[Transform3D]([Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.828402, 0.0746632, 51.292625), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.828402, 0.0746632, 54.65197), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.828402, 0.0746632, 58.074993), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.949974, 0.0746632, 61.307625), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.949972, 0.0746632, 64.846886), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.949972, 0.0746632, 68.60022), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.949972, 0.0746632, 72.47663), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.949972, 0.0746632, 76.01589), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 22.949972, 0.0746632, 79.76923), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.390657, 0.0746632, 51.292625), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.390657, 0.0746632, 54.65197), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.390657, 0.0746632, 58.074993), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.51223, 0.0746632, 61.307625), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.51223, 0.0746632, 64.846886), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.51223, 0.0746632, 68.60022), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.51223, 0.0746632, 72.47663), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.51223, 0.0746632, 76.01589), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 26.51223, 0.0746632, 79.76923), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 29.337524, 0.074664, -51.028606), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 29.337524, 0.074664, -47.6328), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 29.337524, 0.074664, -44.10835), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 29.337524, 0.074664, -40.71255), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 29.337524, 0.074664, -37.00347), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, -33.230057), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, -29.907038), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, -26.127455), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, -22.804432), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, -12.305088), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, -8.982063), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, 13.150037), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, 16.54773), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, 19.870754), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, 30.457762), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, 33.78078), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, 37.560364), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.497677, 0.0776392, 40.88339), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, -19.02295), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, -15.699929), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, -5.2005897), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, -1.8775707), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, 1.8179291), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, 23.652227), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, 26.975246), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, 44.664867), Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 29.629784, 0.0776392, 47.987885), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 29.788736, 0.0746632, 61.307625), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 29.788736, 0.0746632, 64.846886), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 29.788736, 0.0746632, 68.60022), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 29.788736, 0.0746632, 72.47663), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 29.788736, 0.0746632, 76.01589), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 29.788736, 0.0746632, 79.76923), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 33.14803, 0.0746632, 61.35323), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 33.14803, 0.0746632, 64.8925), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 33.14803, 0.0746632, 68.64582), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 33.14803, 0.0746632, 72.52223), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 33.14803, 0.0746632, 76.06151), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 33.14803, 0.0746632, 79.81483), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -51.028606), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -47.6328), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -44.108356), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -40.71255), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -37.003468), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -33.328327), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -29.932516), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -26.223434), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -22.926676), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -19.044443), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -15.808506), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -12.413601), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -9.03239), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -5.371391), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, -2.0214386), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, 1.6563132), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21158, 0.074664, 16.589064), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21157, 0.074664, 19.999407), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21157, 0.074664, 23.365154), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21157, 0.074664, 26.863531), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 33.21157, 0.074664, 30.41271), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 36.68918, 0.0746632, 61.35323), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 36.68918, 0.0746632, 64.8925), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 36.68918, 0.0746632, 68.64582), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 36.68918, 0.0746632, 72.52223), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 36.68918, 0.0746632, 76.06151), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 36.68918, 0.0746632, 79.81483), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735104, 0.074664, -51.028606), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735104, 0.074664, -47.6328), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735104, 0.074664, -44.108356), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735104, 0.074664, -40.71255), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735104, 0.074664, -37.003468), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -33.328327), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -29.932516), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -26.223434), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -22.92667), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -19.044443), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -15.808506), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -12.413601), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 36.735115, 0.074664, -9.03239), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 40.259094, 0.0746632, 61.35323), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 40.259094, 0.0746632, 64.8925), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 40.259094, 0.0746632, 68.64582), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 40.259094, 0.0746632, 72.52223), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 40.259094, 0.0746632, 76.06151), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 40.259094, 0.0746632, 79.81483), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 40.31735, 0.074664, -51.028603), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 40.31735, 0.074664, -47.6328), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 43.710796, 0.074664, -51.028603), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 44.03696, 0.0746632, 61.35323), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 44.036957, 0.0746632, 64.8925), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 44.036957, 0.0746632, 68.64582), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 44.036957, 0.0746632, 72.52223), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 44.036957, 0.0746632, 76.06151), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 44.036957, 0.0746632, 79.81483), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 47.6716, 0.0746632, 61.353233), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 47.6716, 0.0746632, 64.8925), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 47.6716, 0.0746632, 68.64582), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 47.6716, 0.0746632, 72.522255), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 47.6716, 0.0746632, 76.06151), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 47.6716, 0.0746632, 79.81483), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 50.304726, 0, 51.51815), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 51.283047, 0.585, 61.35323), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 51.283047, 0.585, 64.8925), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 51.283047, 0.585, 68.64582), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 51.283047, 0.585, 72.522255), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 53.875957, 0, 51.518154), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 54.975754, 0.585, 61.29723), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 54.975754, 0.585, 64.8925), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 54.975754, 0.585, 68.64582), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 54.975754, 0.585, 72.522255), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.074664, -42.580837), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -38.791378), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -35.123142), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -31.333685), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -27.622084), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -23.83262), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -20.031044), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -16.241581), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -12.529981), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -8.740519), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -5.080224), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, -1.2907617), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, 2.4208372), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, 6.2102995), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, 10.011878), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, 13.801339), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, 21.302402), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0.5687506, 25.104048), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 57.64543, 0, 51.518158), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -31.333685), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -27.622084), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -23.83262), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -20.031044), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -16.241581), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -12.529981), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -8.740519), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -5.080224), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, -1.2907617), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 2.4208372), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 6.2102995), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 10.011878), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 13.801339), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 17.512938), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 21.302402), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 25.104048), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 61.394073, 0.5687506, 28.89351), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -31.457706), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -27.746113), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -23.956642), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -20.15507), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -16.3656), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -12.654008), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -8.86454), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -5.204251), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, -1.4147834), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 2.29681), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 6.0862775), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 9.88785), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 13.67732), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 17.38891), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 21.178377), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 24.98002), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 65.266754, 0.5687506, 28.769487), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -31.457697), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -27.746113), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -23.956638), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -20.155067), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -16.365597), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -12.654008), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -8.864536), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -5.2042475), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, -1.4147778), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 2.29681), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 6.0862823), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 9.887852), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 13.677324), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 17.38891), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 21.178381), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 24.98002), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0.5687506, 28.76949), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0, 32.627777), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0, 36.42942), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0, 40.218887), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0, 44.131317), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0, 47.932953), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 69.0481, 0, 51.722424), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 69.07648, 0.585, 55.36233), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 69.07648, 0.585, 59.11568), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 72.48018, 0.585, 55.36233), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 72.48018, 0.585, 59.11568), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -31.457697), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -27.746113), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -23.956638), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -20.155067), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -16.365597), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -12.654008), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -8.864536), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -5.2042475), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, -1.4147778), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 2.29681), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 6.0862823), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 9.887852), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 13.677324), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 17.38891), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 21.178381), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 24.98002), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0.5687506, 28.76949), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0, 32.627777), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0, 36.42942), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0, 40.218887), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0, 44.131317), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0, 47.932953), Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 72.59958, 0, 51.722424), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 76.101715, 0.585, 55.36233), Transform3D(1.2499999, 0, 0, 0, 1.2499999, 0, 0, 0, 1.2499999, 76.101715, 0.585, 59.11568)])
+ShadowProxyScene = ExtResource("40_tree_shadow_proxy")
+EdgeShadowsOnly = false
+
+[node name="Trees" type="Node3D" parent="Vegetation" unique_id=1758484010]
+
+[node name="GlbLayerController" type="Node" parent="Vegetation/Trees" unique_id=1810855896]
+editor_description = "Oculta nieve y estaciones de los árboles sueltos de esta carpeta al iniciar el juego (snow off, season default)."
+script = ExtResource("16_cv4p5")
+
+[node name="tree_566" parent="Vegetation/Trees" unique_id=2035525363 instance=ExtResource("22_dybxd")]
+transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 11.826742, 10.074664, -51.435783)
+
+[node name="Roads" type="Node3D" parent="." unique_id=386049245]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8913994, 0, 0)
+
+[node name="Route201_LeaftownExitPath" type="Decal" parent="Roads" unique_id=1468204001]
+editor_description = "Salida de Pueblo Hojaverde hacia Ruta 201 (tramo en T). Textura propia route201_leaftown_exit_path.png (1018x738 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.368717, 10.000004, 5.5)
+size = Vector3(18.178572, 1.000008, 13.178571)
+texture_albedo = ExtResource("48_r201_leaftown_exit_path")
+normal_fade = 0.5
+upper_fade = 0.0
+lower_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 80.0
+distance_fade_length = 20.0
+cull_mask = 524288
+
+[node name="Route201_PlateauFootTrail" type="Decal" parent="Roads" unique_id=1468204002]
+editor_description = "Sendero al pie de la meseta de Ruta 201 (oeste y norte), en L. Textura propia route201_plateau_foot_trail.png (738x4098 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1312828, 10.014402, -5.5)
+size = Vector3(13.178571, 1.028805, 73.17857)
+texture_albedo = ExtResource("49_r201_plateau_foot_trail")
+normal_fade = 0.5
+upper_fade = 0.0
+lower_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 80.0
+distance_fade_length = 20.0
+cull_mask = 524288
+
+[node name="Route201_NorthDirtPatch" type="Decal" parent="Roads" unique_id=1468204003]
+editor_description = "Parche de tierra al norte de la meseta. Textura propia route201_north_dirt_patch.png (178x290 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.131283, 10.000004, -46.477856)
+size = Vector3(3.178571, 1.000008, 5.178571)
+texture_albedo = ExtResource("50_r201_north_dirt_patch")
+normal_fade = 0.5
+upper_fade = 0.0
+lower_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 80.0
+distance_fade_length = 20.0
+cull_mask = 524288
+
+[node name="Route201_RaisedLedgePath" type="Decal" parent="Roads" unique_id=1468204004]
+editor_description = "Tramo sobre el relieve elevado 0,5 m: horneado solo arriba y abajo (labio del relieve). Textura propia route201_raised_ledge_path.png (290x836 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), borde horneado solo arriba y abajo (izquierda y derecha sin hornear). Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1312828, 10.260572, 23.375)
+size = Vector3(5.178571, 1.521144, 14.928571)
+texture_albedo = ExtResource("51_r201_raised_ledge_path")
+normal_fade = 0.5
+upper_fade = 0.0
+lower_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 80.0
+distance_fade_length = 20.0
+cull_mask = 524288
+
+[node name="Route201_SouthLoopPath" type="Decal" parent="Roads" unique_id=1468204005]
+editor_description = "Camino sur: baja la rampa desde el relieve y rodea la hondonada. Empalma sin borde con Route201_RaisedLedgePath. Textura propia route201_south_loop_path.png (906x1620 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3687172, 10.162785, 44.625)
+size = Vector3(16.178572, 1.325569, 28.928572)
+texture_albedo = ExtResource("52_r201_south_loop_path")
+normal_fade = 0.5
+upper_fade = 0.0
+lower_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 80.0
+distance_fade_length = 20.0
+cull_mask = 524288
+
+[node name="Route201_LedgeEdgeStrip" type="Decal" parent="Roads" unique_id=1468204006]
+editor_description = "Franja de tierra en el borde del relieve elevado 0,5 m: horneado solo arriba y abajo. Textura propia route201_ledge_edge_strip.png (178x514 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), borde horneado solo arriba y abajo (izquierda y derecha sin hornear). Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1312828, 10.250004, 56.5)
+size = Vector3(3.178571, 1.500008, 9.178571)
+texture_albedo = ExtResource("53_r201_ledge_edge_strip")
+normal_fade = 0.5
+upper_fade = 0.0
+lower_fade = 0.0
+distance_fade_enabled = true
+distance_fade_begin = 80.0
+distance_fade_length = 20.0
+cull_mask = 524288
+
+[node name="Collisions" type="Node3D" parent="." unique_id=28822285 groups=["firefly_obstacles"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.703594, 0, 0)
+
+[node name="Route 201" type="StaticBody3D" parent="Collisions" unique_id=477725209]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.55851, 10, 0)
+
+[node name="TreesRegionA1" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=821988939]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.862797, 2.324234, -11.034014)
+shape = SubResource("BoxShape3D_flusx")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionA2" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=320757783]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.637424, 2.2555923, 34.041275)
+shape = SubResource("BoxShape3D_mkmjy")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionA3" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=546367757]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.563644, 2.1742706, 22.43984)
+shape = SubResource("BoxShape3D_vcpo2")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionA4" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=1496720203]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.838745, 2.1755333, 23.117413)
+shape = SubResource("BoxShape3D_c5ykr")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionA5" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=1723920258]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.721344, 1.9406128, 51.564407)
+shape = SubResource("BoxShape3D_by70p")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)

@@ -31,8 +31,8 @@ func _run() -> void:
 	var map := load(MAP).instantiate() as Node3D
 	get_tree().root.add_child(map)
 	await _frames(10)
-	var player := map.get_node("World/CynthiaPlayer3D") as OverworldPlayer3D
-	player.step_blocked.connect(func(from: Vector3, dir: Vector3): _blocked.append([from, dir]))
+	var player := map.get_node("World/Player3D") as CharacterBody3D
+	player.connect(&"StepBlocked", func(from: Vector3, dir: Vector3): _blocked.append([from, dir]))
 
 	var doors: Array[Node] = []
 	doors.append_array(map.get_node("World/Leaftown/Doors/SandGem Town").get_children())
@@ -55,14 +55,14 @@ func _run() -> void:
 		# Desconectar a la puerta para que no ejecute _enter() (que cerraría el juego).
 		for door_node: Node in doors:
 			var callable := Callable(door_node, &"_on_step_blocked")
-			if player.step_blocked.is_connected(callable):
-				player.step_blocked.disconnect(callable)
+			if player.is_connected(&"StepBlocked", callable):
+				player.disconnect(&"StepBlocked", callable)
 		if trigger == null:
 			continue
 		var center := trigger.global_position
-		player.global_position = player.call("_ground_position", Vector3(roundf(center.x), center.y, roundf(center.z)))
+		player.global_position = player.call("GroundPosition", Vector3(roundf(center.x), center.y, roundf(center.z)))
 		await _frames(20)
-		print("Cynthia en ", player.global_position, " screen_right=", player.call("_screen_right_direction"))
+		print("Cynthia en ", player.global_position, " screen_right=", player.call("ScreenRightDirection"))
 		_blocked.clear()
 		Input.action_press(&"move_up")
 		await _frames(3)

@@ -22,14 +22,14 @@ Para un edificio nuevo: crea un `EntranceSteps3D`, ponlo en el borde del escaló
 ## Personajes
 
 - Grupo: `elevated_ground_3d`.
-- GDScript: `maxf(suelo, zona.call(&"SurfaceHeightAt", posicion, suelo))` para cada nodo del grupo. Así lo hace `OverworldPlayer3D._elevated_ground_height()`.
+- GDScript: `maxf(suelo, zona.call(&"SurfaceHeightAt", posicion, suelo))` para cada nodo del grupo. (En C#, `OverworldPlayer3D.GroundPosition()` usa `ResolveHeight`).
 - C#: `EntranceSteps3D.ResolveHeight(GetTree(), posicion, suelo)`.
 - Un NPC nuevo solo tiene que apoyar su altura en esa función (en pasos normales y en caminatas guionizadas).
 
-Cambios en `Scripts/Overworld/player_character_3d.gd` (respaldo `.before_entrance_steps.bak`):
-- `_ground_position(pos, include_steps := true)` suma las zonas.
-- `walk_scripted()` sigue el suelo en cada fotograma (así sube el escalón al entrar por la puerta).
-- `_can_traverse_step()` mide la pendiente máxima solo con el terreno: los escalones no bloquean el paso.
+En `Source/World/Movement/OverworldPlayer3D.cs` (antes `player_character_3d.gd`):
+- `GroundPosition(pos, includeSteps = true)` suma las zonas.
+- `WalkScripted()` sigue el suelo en cada fotograma (así sube el escalón al entrar por la puerta).
+- `CanTraverseStep()` mide la pendiente máxima solo con el terreno: los escalones no bloquean el paso.
 
 ## Valores actuales (mundo)
 
