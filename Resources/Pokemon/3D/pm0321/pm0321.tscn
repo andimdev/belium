@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Pokemon3D.cs" id="1_pokemon"]
+[ext_resource type="PackedScene" path="res://Resources/Pokemon/3D/pm0321/pm0321_00.glb" id="2_model"]
+
+[node name="pm0321" type="Node3D"]
+script = ExtResource("1_pokemon")
+SpeciesId = "pm0321"
+DataPath = "res://Resources/Pokemon/3D/pm0321/data.json"
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

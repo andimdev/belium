@@ -38,8 +38,8 @@ const LOOP_SUFFIXES := ["-loop", "_loop"]
 ## sin distinguir mayúsculas). Los sufijos numéricos de Godot ("Plank_002") se ignoran.
 ## Si un nodo tiene hijos (como "Window Light"), se oculta con todos ellos.
 @export var layers: Dictionary = {
-	"snow": ["Snow"],
-	"night_lights": ["Window Light"],
+	"snow": ["Snow", "BRH Snow", "BRHO Snow"],
+	"night_lights": ["Window Light", "BRH Window Light", "BRHO Window Light"],
 }
 ## Grupos excluyentes: dentro de cada grupo solo una variante queda visible.
 @export var variant_groups: Dictionary = {

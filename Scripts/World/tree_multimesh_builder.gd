@@ -8,6 +8,8 @@ extends Node3D
 ## Sustituye a cientos de instancias del GLB con esqueleto y AnimationPlayer.
 ## Las posiciones se guardan en `positions`, en el espacio local de este nodo,
 ## y no se modifican: cada instancia usa exactamente ese origen.
+## Los árboles con escala o rotación propias van en `transforms` (transform
+## completo, también en el espacio local de este nodo).
 ## La animación con huesos no existe aquí; el balanceo lo hace el shader
 ## `tree_wind.gdshader` (opcional, `use_wind`).
 ##
@@ -30,6 +32,12 @@ const WIND_SHADER_PATH := "res://Shaders/tree_wind.gdshader"
 	set(value):
 		positions = value
 		_queue_rebuild()
+## Árboles con transform completo (posición, rotación y escala), relativo a este
+## nodo. Se dibujan junto a los de `positions`.
+@export var transforms: Array[Transform3D] = []:
+	set(value):
+		transforms = value
+		_queue_rebuild()
 ## Lado de cada bloque, en unidades locales. Bloques más pequeños = mejor culling
 ## pero más llamadas de dibujo.
 @export_range(4.0, 256.0, 1.0) var chunk_size := 32.0:
@@ -45,6 +53,8 @@ const WIND_SHADER_PATH := "res://Shaders/tree_wind.gdshader"
 @export var cast_shadows := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 @export_group("Viento")
+## El viento lo controla el autoload Viento (brisa nocturna, moderada, tormenta).
+## Aquí wind_strength es la flexibilidad del árbol y wind_speed su ritmo propio.
 ## Balanceo por shader. Desactívalo para ver los materiales originales del GLB.
 @export var use_wind := true:
 	set(value):
@@ -63,7 +73,8 @@ const WIND_SHADER_PATH := "res://Shaders/tree_wind.gdshader"
 	set(value):
 		wind_min_height = value
 		_update_wind_params()
-## Dirección del viento en el plano XZ.
+## Dirección del viento en el plano XZ. Ignorada mientras el shader use el
+## viento global (autoload Viento): la dirección la manda Viento.
 @export var wind_direction := Vector2(0.7071, 0.7071):
 	set(value):
 		wind_direction = value
@@ -94,7 +105,7 @@ func _deferred_rebuild() -> void:
 ## Vuelve a generar todas las MultiMesh a partir de `positions`.
 func rebuild() -> void:
 	_clear_generated()
-	if tree_scene == null or positions.is_empty():
+	if tree_scene == null or get_tree_count() == 0:
 		return
 	var source := tree_scene.instantiate() as Node3D
 	if source == null:
@@ -115,15 +126,13 @@ func rebuild() -> void:
 		var wind_material := _make_wind_material(mesh_instance.mesh, wind_shader)
 		var index := 0
 		for key: Vector2i in keys:
-			var chunk_positions: PackedVector3Array = chunks[key]
+			var chunk_transforms: Array = chunks[key]
 			var multimesh := MultiMesh.new()
 			multimesh.transform_format = MultiMesh.TRANSFORM_3D
 			multimesh.mesh = mesh_instance.mesh
-			multimesh.instance_count = chunk_positions.size()
-			for i in chunk_positions.size():
-				multimesh.set_instance_transform(
-					i, Transform3D(Basis.IDENTITY, chunk_positions[i]) * offset
-				)
+			multimesh.instance_count = chunk_transforms.size()
+			for i in chunk_transforms.size():
+				multimesh.set_instance_transform(i, (chunk_transforms[i] as Transform3D) * offset)
 			var node := MultiMeshInstance3D.new()
 			# El sufijo numérico permite que GlbLayerController reconozca la capa.
 			node.name = "%s_%d" % [layer_name, index]
@@ -139,19 +148,22 @@ func rebuild() -> void:
 
 
 func get_tree_count() -> int:
-	return positions.size()
+	return positions.size() + transforms.size()
 
 
 func _group_by_chunk() -> Dictionary:
 	var chunks := {}
 	var size := maxf(chunk_size, 0.001)
+	var all_transforms: Array[Transform3D] = []
 	for tree_origin: Vector3 in positions:
+		all_transforms.append(Transform3D(Basis.IDENTITY, tree_origin))
+	all_transforms.append_array(transforms)
+	for tree_transform: Transform3D in all_transforms:
+		var tree_origin := tree_transform.origin
 		var key := Vector2i(floori(tree_origin.x / size), floori(tree_origin.z / size))
 		if not chunks.has(key):
-			chunks[key] = PackedVector3Array()
-		var list: PackedVector3Array = chunks[key]
-		list.append(tree_origin)
-		chunks[key] = list
+			chunks[key] = []
+		(chunks[key] as Array).append(tree_transform)
 	return chunks
 
 

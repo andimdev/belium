@@ -1,0 +1,44 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://coa04r7fq4hy0"
+path.s3tc="res://.godot/imported/pm0448_pm0448_00_00_body_b_nrm.png-b9650b614113ea69da940dbd0b46915d.s3tc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "c9c7c6af20853380ca1ffcf7513775d5"
+}
+
+[deps]
+
+source_file="res://Resources/Pokemon/3D/pm0448/pm0448_pm0448_00_00_body_b_nrm.png"
+dest_files=["res://.godot/imported/pm0448_pm0448_00_00_body_b_nrm.png-b9650b614113ea69da940dbd0b46915d.s3tc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=1
+roughness/src_normal="res://Resources/Pokemon/3D/pm0448/pm0448_pm0448_00_00_body_b_nrm.png"
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=0

@@ -1,0 +1,205 @@
+using System.Collections.Generic;
+using Belium.Integration.Terrain3D;
+using Godot;
+
+namespace Belium.World.Vegetation;
+
+/// <summary>
+/// Hace que la hierba alta reaccione a los pasos del personaje.
+/// <list type="bullet">
+/// <item>Cada fotograma publica la posición del personaje en <c>global_grass_actor</c> y las últimas pisadas en
+/// <c>global_grass_step_0..7</c>; Shaders/grass_wind.gdshader abre, aplasta y hace rebotar la hierba en la GPU.</item>
+/// <item>En cada paso sobre hierba alta lanza mini hojas: 0..máx por la izquierda y 0..máx por la derecha.</item>
+/// </list>
+/// Para saber si un punto tiene hierba lee, al arrancar, las instancias de los mesh assets de Terrain3D.
+/// </summary>
+public partial class GrassInteraction3D : Node3D
+{
+	private static readonly StringName SignalGridStepStarted = "grid_step_started";
+	private static readonly StringName PropActiveRunning = "_active_running";
+	private static readonly StringName PropRunSpeed = "run_speed";
+	private static readonly StringName PropWalkSpeed = "walk_speed";
+
+	[Export(PropertyHint.NodePathValidTypes, "Node3D")] public NodePath PlayerPath { get; set; }
+	[Export(PropertyHint.NodePathValidTypes, "Terrain3D")] public NodePath TerrainPath { get; set; }
+	/// <summary>Ids de los mesh assets de Terrain3D que cuentan como hierba alta.</summary>
+	[Export] public int[] GrassMeshIds { get; set; } = { 0, 1, 2, 3 };
+	/// <summary>Distancia máxima a un mechón para considerar que se pisa hierba (m).</summary>
+	[Export(PropertyHint.Range, "0.1,2.0,0.05")] public float GrassDetectRadius { get; set; } = 0.55f;
+	/// <summary>Radio en que la hierba se abre bajo el personaje (m).</summary>
+	[Export(PropertyHint.Range, "0.1,3.0,0.05")] public float ActorRadius { get; set; } = 0.6f;
+
+	[ExportGroup("Pisadas")]
+	[Export(PropertyHint.Range, "1,4")] public int StepsPerCellWalking { get; set; } = 2;
+	[Export(PropertyHint.Range, "1,4")] public int StepsPerCellRunning { get; set; } = 1;
+	/// <summary>Separación lateral de los pies respecto al centro (m).</summary>
+	[Export(PropertyHint.Range, "0.0,0.5,0.01")] public float FootOffset { get; set; } = 0.12f;
+
+	[ExportGroup("Mini hojas")]
+	[Export] public bool LeavesEnabled { get; set; } = true;
+	/// <summary>Hojas por lado en cada paso: cada lado sortea MinLeavesPerSide..MaxLeavesPerSide por separado.</summary>
+	[Export(PropertyHint.Range, "0,8")] public int MinLeavesPerSide { get; set; } = 1;
+	[Export(PropertyHint.Range, "0,8")] public int MaxLeavesPerSide { get; set; } = 4;
+	[Export(PropertyHint.Range, "8,256")] public int LeafPoolSize { get; set; } = 96;
+	/// <summary>Ancho y largo de cada hoja (m). El doble del tamaño original (0.05 × 0.14).</summary>
+	[Export] public Vector2 LeafSize { get; set; } = new(0.10f, 0.28f);
+	[Export] public Vector2 LeafLifetime { get; set; } = new(0.8f, 1.3f);
+	[Export] public Vector2 LeafUpSpeed { get; set; } = new(1.8f, 3.0f);
+	[Export] public Vector2 LeafSideSpeed { get; set; } = new(0.5f, 1.4f);
+	[Export(PropertyHint.Range, "0.0,30.0,0.1")] public float LeafGravity { get; set; } = 7.5f;
+	[Export(PropertyHint.Range, "0.0,10.0,0.1")] public float LeafDrag { get; set; } = 1.6f;
+	[Export] public Color[] LeafColors { get; set; } =
+	{
+		new(0.11f, 0.57f, 0.17f), new(0.29f, 0.78f, 0.20f), new(0.62f, 0.92f, 0.31f),
+	};
+
+	private struct PendingStep
+	{
+		public float Time;
+		public Vector3 Position, Direction;
+		public bool Running;
+	}
+
+	private readonly GrassLookup _grass = new(1f);
+	private readonly RandomNumberGenerator _rng = new();
+	private readonly List<PendingStep> _pending = new();
+	private Node3D _player;
+	private Terrain3DGateway _terrain;
+	private StepLeafBurst _leaves;
+	private float _clock;
+	private int _stepIndex;
+
+	/// <summary>Reloj que se publica en global_grass_clock (s).</summary>
+	public float Clock => _clock;
+	/// <summary>Mechones de hierba indexados.</summary>
+	public int IndexedTufts => _grass.Count;
+	/// <summary>Pisadas sobre hierba publicadas desde el inicio.</summary>
+	public int StepsOnGrass => _stepIndex;
+	/// <summary>Mini hojas vivas ahora mismo.</summary>
+	public int ActiveLeaves => _leaves?.ActiveCount ?? 0;
+
+	public override void _Ready()
+	{
+		_rng.Randomize();
+		_player = GetNodeOrNull<Node3D>(PlayerPath ?? new NodePath());
+		_terrain = new Terrain3DGateway(this, TerrainPath ?? new NodePath());
+		GrassShaderGlobals.Reset();
+		if (_player == null)
+		{
+			GD.PushWarning("GrassInteraction3D: asigna PlayerPath.");
+			return;
+		}
+		if (_player.HasSignal(SignalGridStepStarted))
+			_player.Connect(SignalGridStepStarted, Callable.From<Vector3, Vector3, Vector3>(OnGridStepStarted));
+		Callable.From(RebuildGrassLookup).CallDeferred();
+		if (LeavesEnabled)
+		{
+			_leaves = new StepLeafBurst(new LeafBurstSettings
+			{
+				PoolSize = LeafPoolSize,
+				Size = LeafSize,
+				Lifetime = LeafLifetime,
+				UpSpeed = LeafUpSpeed,
+				SideSpeed = LeafSideSpeed,
+				Gravity = LeafGravity,
+				Drag = LeafDrag,
+				Colors = LeafColors ?? System.Array.Empty<Color>(),
+			}, _rng);
+			AddChild(_leaves.Instance);
+		}
+	}
+
+	public override void _ExitTree() => GrassShaderGlobals.Reset();
+
+	public override void _Process(double delta)
+	{
+		float dt = (float)delta;
+		_clock += dt;
+		GrassShaderGlobals.SetClock(_clock);
+		if (IsInstanceValid(_player))
+		{
+			var p = _player.GlobalPosition;
+			float radius = IsOnGrass(p) ? ActorRadius : 0f;
+			GrassShaderGlobals.SetActor(p, Mathf.Max(radius, 0.001f));
+		}
+		ProcessPendingSteps();
+		_leaves?.Update(dt);
+	}
+
+	/// <summary>True si hay hierba alta de Terrain3D a menos de GrassDetectRadius del punto.</summary>
+	public bool IsOnGrass(Vector3 worldPosition) => _grass.AnyWithin(worldPosition, GrassDetectRadius);
+
+	/// <summary>Vuelve a leer las instancias de Terrain3D (por ejemplo, tras pintar hierba en ejecución).</summary>
+	public void RebuildGrassLookup()
+	{
+		_grass.Clear();
+		if (_terrain == null || !_terrain.HasData)
+		{
+			GD.PushWarning("GrassInteraction3D: asigna TerrainPath para detectar la hierba.");
+			return;
+		}
+		foreach (var q in _terrain.EnumerateInstancePositions(GrassMeshIds ?? System.Array.Empty<int>()))
+			_grass.Add(q);
+		if (OS.IsStdOutVerbose())
+			GD.Print($"GrassInteraction3D: {_grass.Count} mechones de hierba indexados.");
+	}
+
+	private void OnGridStepStarted(Vector3 startPosition, Vector3 targetPosition, Vector3 direction)
+	{
+		bool running = _player.Get(PropActiveRunning).AsBool();
+		int steps = running ? StepsPerCellRunning : StepsPerCellWalking;
+		float speed = (float)_player.Get(running ? PropRunSpeed : PropWalkSpeed).AsDouble();
+		float distance = new Vector2(targetPosition.X - startPosition.X, targetPosition.Z - startPosition.Z).Length();
+		float duration = distance / Mathf.Max(speed, 0.01f);
+		var side = direction.Cross(Vector3.Up).Normalized();
+		for (int i = 0; i < steps; i++)
+		{
+			float f = (i + 0.5f) / steps;
+			float footSide = (_stepIndex + i) % 2 == 0 ? -1f : 1f;
+			_pending.Add(new PendingStep
+			{
+				Time = _clock + duration * f,
+				Position = startPosition.Lerp(targetPosition, f) + side * footSide * FootOffset,
+				Direction = direction,
+				Running = running,
+			});
+		}
+	}
+
+	private void ProcessPendingSteps()
+	{
+		int i = 0;
+		while (i < _pending.Count)
+		{
+			var s = _pending[i];
+			if (s.Time <= _clock)
+			{
+				_pending.RemoveAt(i);
+				Footstep(s.Position, s.Direction, s.Running);
+			}
+			else
+			{
+				i++;
+			}
+		}
+	}
+
+	private void Footstep(Vector3 position, Vector3 direction, bool running)
+	{
+		if (!IsOnGrass(position))
+			return;
+		int slot = _stepIndex % GrassShaderGlobals.StepSlots;
+		_stepIndex++;
+		GrassShaderGlobals.SetStep(slot, position, _clock);
+		if (_leaves == null)
+			return;
+		var side = direction.Cross(Vector3.Up).Normalized();
+		float boost = running ? 1.2f : 1f;
+		// Izquierda y derecha se sortean por separado: min..max hojas cada una (siempre se ve alguna).
+		int min = Mathf.Min(MinLeavesPerSide, MaxLeavesPerSide);
+		for (int i = _rng.RandiRange(min, MaxLeavesPerSide); i > 0; i--)
+			_leaves.Spawn(position, direction, -side, boost);
+		for (int i = _rng.RandiRange(min, MaxLeavesPerSide); i > 0; i--)
+			_leaves.Spawn(position, direction, side, boost);
+	}
+}

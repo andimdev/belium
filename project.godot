@@ -12,14 +12,17 @@ config_version=5
 
 config/name="belium"
 run/main_scene="res://Scenes/bootstrap.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
-config/icon="res://icon.svg"
+config/features=PackedStringArray("4.7", "C#", "Forward Plus")
+config/icon="uid://be1m2qfsk712v"
+config/windows_native_icon="res://icon.ico"
 
 [autoload]
 
 SceneLoader="*res://Scripts/SceneLoader/scene_loader.gd"
 SaveManager="*res://Scripts/Save/save_manager.gd"
 Ambiente="*res://Scenes/Overworld/world_environment.tscn"
+Viento="*res://Scripts/World/wind_manager.gd"
+Rendimiento="*res://Scripts/Debug/performance_overlay.gd"
 
 [display]
 
@@ -36,8 +39,13 @@ project/assembly_name="belium"
 
 enabled=PackedStringArray("res://addons/belium_dialogue_compiler/plugin.cfg", "res://addons/road-generator/plugin.cfg", "res://addons/sky_3d/plugin.cfg", "res://addons/terrain_3d/plugin.cfg")
 
+[global_group]
+
+camera_regions="All camera regions within the game"
+
 [layer_names]
 
+3d_render/layer_19="Firefly Glow"
 3d_render/layer_20="Ground Decals"
 
 [physics]
@@ -47,5 +55,68 @@ enabled=PackedStringArray("res://addons/belium_dialogue_compiler/plugin.cfg", "r
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
-rendering_device/driver.windows="d3d12"
-anti_aliasing/quality/msaa_3d=3
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/screen_space_roughness_limiter/enabled=false
+
+[shader_globals]
+
+global_wind_direction={
+"type": "vec2",
+"value": Vector2(0.7071, 0.7071)
+}
+global_wind_strength={
+"type": "float",
+"value": 1.0
+}
+global_wind_time={
+"type": "float",
+"value": 0.0
+}
+global_wind_gust={
+"type": "float",
+"value": 0.0
+}
+global_wind_turbulence={
+"type": "float",
+"value": 0.0
+}
+global_grass_actor={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, 0)
+}
+global_grass_clock={
+"type": "float",
+"value": 0.0
+}
+global_grass_step_0={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_1={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_2={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_3={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_4={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_5={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_6={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_7={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}

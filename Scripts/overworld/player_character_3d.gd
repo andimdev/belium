@@ -6,6 +6,9 @@ signal grid_step_completed(world_position: Vector3, direction: Vector3)
 ## Se emite cuando un paso hacia `direction` queda bloqueado (colisión, relieve o hueco).
 signal step_blocked(from_position: Vector3, direction: Vector3)
 
+## Grupo de las zonas de escalones de entrada (Source/World/Ground/EntranceSteps3D.cs).
+const ELEVATED_GROUND_GROUP := &"elevated_ground_3d"
+
 const INPUT_BINDINGS: Dictionary[StringName, Array] = {
 	&"move_left": [KEY_A, KEY_LEFT],
 	&"move_right": [KEY_D, KEY_RIGHT],
@@ -37,6 +40,12 @@ var _step_direction := Vector3.ZERO
 var _active_speed := 0.0
 var _active_running := false
 var _scripted_motion := false
+# Interpolación visual: posiciones del cuerpo en los dos últimos ticks de física.
+# El sprite y la cámara se dibujan entre ambas, así el movimiento es fluido
+# aunque la pantalla y la física no vayan acompasadas.
+var _visual_previous := Vector3.ZERO
+var _visual_current := Vector3.ZERO
+var _sprite_offset := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -47,9 +56,38 @@ func _ready() -> void:
 	_terrain = get_node_or_null(terrain_path) as Terrain3D
 	_snap_to_grid()
 	_update_idle_animation()
+	# El sprite se coloca a mano en _process (ver get_visual_position).
+	_sprite_offset = animated_sprite.position
+	animated_sprite.top_level = true
+	reset_visual_interpolation()
+
+
+func _process(_delta: float) -> void:
+	animated_sprite.global_position = get_visual_position() + _sprite_offset
+
+
+## Posición del cuerpo para dibujar este fotograma: entre los dos últimos ticks
+## de física. La lee también la cámara (FixedFollowCamera3D).
+func get_visual_position() -> Vector3:
+	return _visual_previous.lerp(
+		_visual_current, Engine.get_physics_interpolation_fraction()
+	)
+
+
+## Llamar tras un salto de posición (teletransporte) para que no se dibuje el
+## trayecto intermedio.
+func reset_visual_interpolation() -> void:
+	_visual_previous = global_position
+	_visual_current = global_position
 
 
 func _physics_process(delta: float) -> void:
+	_physics_tick(delta)
+	_visual_previous = _visual_current
+	_visual_current = global_position
+
+
+func _physics_tick(delta: float) -> void:
 	if _is_stepping:
 		_advance_step(delta)
 		return
@@ -88,8 +126,21 @@ func walk_scripted(target: Vector3, duration: float) -> void:
 		_update_facing_from_direction(direction.normalized())
 	_active_running = false
 	_play_movement_animation()
+	# La altura sigue al suelo (terreno + escalones de entrada), así sube los escalones al entrar.
+	var start := global_position
 	var tween := create_tween()
-	tween.tween_property(self, "global_position", target, maxf(duration, 0.01))
+	# En la física, igual que el paso normal, para que la interpolación visual
+	# lo dibuje fluido.
+	tween.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_method(
+		func(progress: float) -> void:
+			var point := start.lerp(target, progress)
+			var grounded := _ground_position(point)
+			if grounded.is_finite():
+				point.y = grounded.y
+			global_position = point,
+		0.0, 1.0, maxf(duration, 0.01)
+	)
 	await tween.finished
 	_scripted_motion = false
 	_update_idle_animation()
@@ -123,10 +174,17 @@ func _start_step(direction: Vector3, running: bool) -> void:
 
 
 func _advance_step(delta: float) -> void:
+	_move_along_step(_active_speed * delta, delta)
+
+
+## Avanza `travel_distance` metros hacia el destino del paso. Si sobra recorrido
+## al llegar y el jugador sigue pulsando, el sobrante se gasta en el paso
+## siguiente dentro del mismo tick: así la velocidad es constante entre casillas
+## (antes se perdía parte de un tick en cada casilla y se notaba un tirón).
+func _move_along_step(travel_distance: float, delta: float) -> void:
 	var remaining := _step_target - global_position
 	remaining.y = 0.0
 	var distance_remaining := remaining.length()
-	var travel_distance := _active_speed * delta
 	var reaches_target := distance_remaining <= travel_distance + 0.0005
 	var next_position := _step_target if reaches_target else _ground_position(
 		global_position + remaining.normalized() * travel_distance
@@ -143,7 +201,12 @@ func _advance_step(delta: float) -> void:
 		_finish_step(false)
 	elif reaches_target:
 		global_position = _step_target
+		var leftover := travel_distance - distance_remaining
 		_finish_step()
+		if _is_stepping and leftover > 0.0005:
+			_move_along_step(leftover, delta)
+			if _is_stepping:
+				velocity = _step_direction * _active_speed
 
 
 func _finish_step(completed: bool = true) -> void:
@@ -222,19 +285,34 @@ func _snap_to_grid() -> void:
 	var grounded := _ground_position(_snap_position(global_position))
 	if grounded.is_finite():
 		global_position = grounded
+		# Es un salto, no un movimiento: que la interpolación no lo dibuje.
+		reset_visual_interpolation()
 	else:
 		control_enabled = false
 		push_warning("CynthiaPlayer3D: coloca al personaje sobre una región de Terrain3D sin agujeros.")
 
 
-func _ground_position(world_position: Vector3) -> Vector3:
+## Posición apoyada en el suelo. Con `include_steps` suma los escalones de
+## entrada (`EntranceSteps3D`, grupo `elevated_ground_3d`); sin él, solo el terreno.
+func _ground_position(world_position: Vector3, include_steps := true) -> Vector3:
 	if _terrain == null:
 		return world_position
 	var height := _terrain.data.get_surface_height(world_position)
 	if not is_finite(height):
 		return Vector3.INF
+	if include_steps:
+		height = _elevated_ground_height(world_position, height)
 	world_position.y = height + ground_clearance
 	return world_position
+
+
+## Altura de los escalones de entrada en este punto (o `ground` si no hay).
+## Mismo contrato para NPCs: cualquier personaje puede llamar a las zonas así.
+func _elevated_ground_height(world_position: Vector3, ground: float) -> float:
+	var height := ground
+	for zone: Node in get_tree().get_nodes_in_group(ELEVATED_GROUND_GROUP):
+		height = maxf(height, zone.call(&"SurfaceHeightAt", world_position, ground))
+	return height
 
 
 func _can_traverse_step(start: Vector3, target: Vector3) -> bool:
@@ -243,15 +321,22 @@ func _can_traverse_step(start: Vector3, target: Vector3) -> bool:
 	var sample_spacing := minf(_get_cell_size() * 0.2, 0.2)
 	var samples := maxi(1, int(ceilf(flat_distance / sample_spacing)))
 	var previous := start
+	var previous_terrain := _ground_position(start, false)
 	for index in range(1, samples + 1):
-		var next := _ground_position(start.lerp(target, float(index) / samples))
+		var point := start.lerp(target, float(index) / samples)
+		var next := _ground_position(point)
 		if not next.is_finite():
 			return false
 		var motion := next - previous
 		var horizontal_distance := Vector2(motion.x, motion.z).length()
+		# La pendiente se mide solo con el terreno: los escalones de entrada son
+		# empinados a propósito y no deben bloquear el paso.
+		var next_terrain := _ground_position(point, false)
+		var terrain_rise := absf(next_terrain.y - previous_terrain.y)
+		previous_terrain = next_terrain
 		if (
 			_terrain != null
-			and absf(motion.y) > horizontal_distance * tan(deg_to_rad(maximum_ground_slope_degrees))
+			and terrain_rise > horizontal_distance * tan(deg_to_rad(maximum_ground_slope_degrees))
 		):
 			return false
 		var probe := global_transform

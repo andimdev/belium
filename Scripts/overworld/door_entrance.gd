@@ -1,8 +1,12 @@
 class_name DoorEntrance
 extends Area3D
 
-## Puerta de una cabaña: se abre, Cynthia entra, la puerta se cierra y se pasa
+## Puerta de un edificio: se abre, Cynthia entra, la puerta se cierra y se pasa
 ## al mapa del interior.
+##
+## Animaciones: se buscan por sufijo, así que valen «Door_Open»/«Door_Close» y
+## también variantes con prefijo («BRH Door_Open», «BRHO Door_Open»…). Si el GLB
+## tiene varias variantes, se anima la que esté visible al entrar.
 ##
 ## Estructura: un DoorEntrance por puerta, con un CollisionShape3D hijo (caja)
 ## colocado sobre la baldosa que está justo frente a la puerta. Esa caja es el
@@ -21,8 +25,11 @@ extends Area3D
 signal entry_started
 signal entry_finished
 
-const ANIMATION_OPEN := &"Door_Open"
-const ANIMATION_CLOSE := &"Door_Close"
+const ANIMATION_OPEN := "Door_Open"
+const ANIMATION_CLOSE := "Door_Close"
+const DOOR_LIBRARY := &"door_entrance"
+const DOOR_LIBRARY_OPEN := &"door_entrance/open"
+const DOOR_LIBRARY_CLOSE := &"door_entrance/close"
 const DOOR_NODE_NAME := "Door"
 const FALLBACK_WALK_DISTANCE := 1.6
 
@@ -37,6 +44,8 @@ const FALLBACK_WALK_DISTANCE := 1.6
 ## Mapa del interior registrado en SceneLoader. Vacío = variante temporal.
 @export var interior_scene_id: StringName = &""
 @export var interior_spawn: StringName = &"entrance"
+## Escribe en la salida por qué la puerta no se abre (para depurar).
+@export var debug_log := false
 
 var _house: Node3D
 var _player: OverworldPlayer3D
@@ -69,22 +78,35 @@ func _ready() -> void:
 
 	for candidate: Node in _house.find_children("*", "AnimationPlayer", true, false):
 		var player := candidate as AnimationPlayer
-		if player.has_animation(ANIMATION_OPEN) and player.has_animation(ANIMATION_CLOSE):
+		if not _door_animation_pairs(player).is_empty():
 			_animation_player = player
 			break
 	if _animation_player == null:
-		push_warning("DoorEntrance '%s': '%s' no tiene Door_Open/Door_Close." % [name, _house.name])
+		push_warning("DoorEntrance '%s': '%s' no tiene animaciones *Door_Open/*Door_Close." % [name, _house.name])
 		return
 
 	_player.step_blocked.connect(_on_step_blocked)
+	_debug("lista. AnimationPlayer: %s, animaciones: %s" % [
+		_animation_player.get_path(), _animation_player.get_animation_list()
+	])
 
 
-func _on_step_blocked(_from_position: Vector3, direction: Vector3) -> void:
+func _on_step_blocked(from_position: Vector3, direction: Vector3) -> void:
 	if _busy or direction.dot(enter_direction.normalized()) < 0.9:
+		_debug("paso bloqueado en %s hacia %s: no es la dirección de entrada." % [from_position, direction])
 		return
 	if not _is_player_in_trigger():
+		_debug("paso bloqueado en %s: Cynthia está fuera de la caja (centro %s)." % [
+			from_position, _trigger_shape.global_position
+		])
 		return
+	_debug("entrando por la puerta.")
 	_enter()
+
+
+func _debug(message: String) -> void:
+	if debug_log:
+		print("DoorEntrance '%s': %s" % [name, message])
 
 
 ## Compara el centro de Cynthia con la caja en el plano horizontal; la altura
@@ -103,35 +125,140 @@ func _enter() -> void:
 	entry_started.emit()
 	_player.set_control_enabled(false)
 
-	# La distancia se mide ahora, con la puerta aún cerrada.
+	# Las animaciones y la distancia se preparan ahora, con la puerta aún cerrada.
+	var door_nodes := prepare_door_animations()
 	var direction := enter_direction.normalized()
-	var distance := walk_distance if walk_distance > 0.0 else _distance_to_door_center(direction)
+	var distance := (
+		walk_distance if walk_distance > 0.0
+		else _distance_to_door_center(direction, door_nodes)
+	)
 
-	_animation_player.play(ANIMATION_OPEN)
+	_animation_player.play(DOOR_LIBRARY_OPEN)
 	await _animation_player.animation_finished
 
 	var walk_time := distance / maxf(_player.walk_speed, 0.1)
 	await _player.walk_scripted(_player.global_position + direction * distance, walk_time)
 	_player.animated_sprite.visible = false
 
-	_animation_player.play(ANIMATION_CLOSE)
+	_animation_player.play(DOOR_LIBRARY_CLOSE)
 	await _animation_player.animation_finished
 
 	await _finish_entry()
 	entry_finished.emit()
 
 
+## Pares [abrir, cerrar] que tiene `player`: cada «<prefijo>Door_Open» con su
+## «<prefijo>Door_Close».
+func _door_animation_pairs(player: AnimationPlayer) -> Array[PackedStringArray]:
+	var pairs: Array[PackedStringArray] = []
+	for animation_name: String in player.get_animation_list():
+		if animation_name.begins_with(String(DOOR_LIBRARY) + "/"):
+			continue
+		if not animation_name.ends_with(ANIMATION_OPEN):
+			continue
+		var close_name := animation_name.trim_suffix(ANIMATION_OPEN) + ANIMATION_CLOSE
+		if player.has_animation(close_name):
+			pairs.append(PackedStringArray([animation_name, close_name]))
+	return pairs
+
+
+## Crea en el AnimationPlayer importado la biblioteca `door_entrance` con
+## «open» y «close» limpias y devuelve los nodos de puerta que mueven.
+##
+## Por qué: al importar, Godot añade a CADA animación pistas constantes de todos
+## los nodos animados del GLB (la puerta en Smoke, el letrero en Door_Open…).
+## Esas pistas congelaban la puerta mientras el humo o el letrero se repetían en
+## su propio AnimationPlayer. Aquí solo se copian las pistas que cambian.
+## Si hay variantes visibles a la vez (BRH y BRHO), se animan todas juntas.
+func prepare_door_animations() -> Array[Node3D]:
+	var pairs := _door_animation_pairs(_animation_player)
+	var chosen: Array[PackedStringArray] = []
+	for pair: PackedStringArray in pairs:
+		for node: Node3D in _moving_nodes(_animation_player.get_animation(pair[0])):
+			if node.is_visible_in_tree():
+				chosen.append(pair)
+				break
+	if chosen.is_empty() and not pairs.is_empty():
+		chosen.append(pairs[0])
+
+	var open_sources: Array[Animation] = []
+	var close_sources: Array[Animation] = []
+	for pair: PackedStringArray in chosen:
+		open_sources.append(_animation_player.get_animation(pair[0]))
+		close_sources.append(_animation_player.get_animation(pair[1]))
+	var open_animation := _merge_moving_tracks(open_sources)
+	var library := AnimationLibrary.new()
+	library.add_animation(&"open", open_animation)
+	library.add_animation(&"close", _merge_moving_tracks(close_sources))
+	if _animation_player.has_animation_library(DOOR_LIBRARY):
+		_animation_player.remove_animation_library(DOOR_LIBRARY)
+	_animation_player.add_animation_library(DOOR_LIBRARY, library)
+	_debug("animaciones de puerta: %s" % [chosen])
+	return _moving_nodes(open_animation)
+
+
+## Animación nueva con las pistas que cambian de todas las fuentes.
+func _merge_moving_tracks(sources: Array[Animation]) -> Animation:
+	var result := Animation.new()
+	for source: Animation in sources:
+		result.length = maxf(result.length, source.length)
+		for track in source.get_track_count():
+			if not GlbLoopAnimation.is_track_moving(source, track):
+				continue
+			var index := result.add_track(source.track_get_type(track))
+			result.track_set_path(index, source.track_get_path(track))
+			result.track_set_interpolation_type(index, source.track_get_interpolation_type(track))
+			for key in source.track_get_key_count(track):
+				result.track_insert_key(
+					index,
+					source.track_get_key_time(track, key),
+					source.track_get_key_value(track, key),
+					source.track_get_key_transition(track, key)
+				)
+	return result
+
+
+## Nodos 3D que mueve de verdad una animación (pistas que cambian).
+func _moving_nodes(animation: Animation) -> Array[Node3D]:
+	var nodes: Array[Node3D] = []
+	var root := _animation_player.get_node_or_null(_animation_player.root_node)
+	if animation == null or root == null:
+		return nodes
+	for track in animation.get_track_count():
+		if not GlbLoopAnimation.is_track_moving(animation, track):
+			continue
+		var track_path := animation.track_get_path(track)
+		var node := root.get_node_or_null(NodePath(track_path.get_concatenated_names())) as Node3D
+		if node != null and not nodes.has(node):
+			nodes.append(node)
+	return nodes
+
+
 ## Distancia, en la dirección de entrada, desde Cynthia hasta el centro de la
-## hoja de la puerta (caja envolvente de la malla `Door` en reposo).
-func _distance_to_door_center(direction: Vector3) -> float:
-	var door := _house.find_child(DOOR_NODE_NAME, true, false) as MeshInstance3D
-	if door == null or door.mesh == null:
-		push_warning("DoorEntrance '%s': no se encontró la malla '%s'; se usa %.1f m." % [
-			name, DOOR_NODE_NAME, FALLBACK_WALK_DISTANCE
+## puerta en reposo: caja envolvente de las mallas que mueve la animación de
+## abrir (o, si no hay, de la malla `Door`).
+func _distance_to_door_center(direction: Vector3, door_nodes: Array[Node3D]) -> float:
+	var bounds := AABB()
+	var found := false
+	var meshes: Array[Node3D] = []
+	meshes.append_array(door_nodes)
+	if meshes.is_empty():
+		var door := _house.find_child(DOOR_NODE_NAME, true, false) as Node3D
+		if door != null:
+			meshes.append(door)
+	for node: Node3D in meshes:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance == null or mesh_instance.mesh == null or not mesh_instance.is_visible_in_tree():
+			continue
+		var box := mesh_instance.global_transform * mesh_instance.get_aabb()
+		bounds = bounds.merge(box) if found else box
+		found = true
+	if not found:
+		push_warning("DoorEntrance '%s': no se encontró la malla de la puerta; se usa %.1f m." % [
+			name, FALLBACK_WALK_DISTANCE
 		])
 		return FALLBACK_WALK_DISTANCE
-	var center := (door.global_transform * door.get_aabb()).get_center()
-	return clampf((center - _player.global_position).dot(direction), 0.3, 4.0)
+	return clampf((bounds.get_center() - _player.global_position).dot(direction), 0.3, 4.0)
 
 
 func _finish_entry() -> void:

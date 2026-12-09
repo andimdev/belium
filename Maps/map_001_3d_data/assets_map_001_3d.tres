@@ -1,0 +1,127 @@
+[gd_resource type="Terrain3DAssets" format=3 uid="uid://c4fo1duk4q7o4"]
+
+[ext_resource type="Texture2D" uid="uid://bx5poxitmx1au" path="res://Maps/map_001_3d_data/grass_ground.tres" id="1_e5mtw"]
+[ext_resource type="Texture2D" uid="uid://1t8i8gg5kwmp" path="res://Maps/map_001_3d_data/dirt_ground.tres" id="2_mtjmn"]
+[ext_resource type="Texture2D" uid="uid://bawxnhabxe5n4" path="res://Resources/Materials/3D/Textures/FoliageGrass_albedo_height.png" id="32_fg_albedo"]
+[ext_resource type="Texture2D" uid="uid://cwrypmqdxx4op" path="res://Resources/Materials/3D/Textures/FoliageGrass_normal_roughness.png" id="33_fg_normal"]
+[ext_resource type="Texture2D" uid="uid://ps6p57vxmr1k" path="res://Maps/map_001_3d_data/flat_normal_256.png" id="34_flat_normal_256"]
+[ext_resource type="Material" path="res://Resources/Materials/3D/Shared/Materials/tall_grass_wind.tres" id="42_tall_grass_wind"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/TallGrass/tall_grass_a.tscn" id="43_tall_grass_a"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/TallGrass/tall_grass_b.tscn" id="43_tall_grass_b"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/TallGrass/tall_grass_c.tscn" id="43_tall_grass_c"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/TallGrass/tall_grass_d.tscn" id="43_tall_grass_d"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/DecorativeGrass/decorative_grass_a.tscn" id="44_decorative_grass_a"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/DecorativeGrass/decorative_grass_b.tscn" id="44_decorative_grass_b"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/DecorativeGrass/decorative_grass_c.tscn" id="44_decorative_grass_c"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/DecorativeGrass/decorative_grass_d.tscn" id="44_decorative_grass_d"]
+[ext_resource type="Material" path="res://Resources/Materials/3D/Shared/Materials/decorative_grass_wind.tres" id="45_decorative_grass_wind"]
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_do0q7"]
+name = "tall_grass_a"
+scene_file = ExtResource("43_tall_grass_a")
+density = 3.0
+cast_shadows = 0
+material_override = ExtResource("42_tall_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_tg_b"]
+name = "tall_grass_b"
+id = 1
+scene_file = ExtResource("43_tall_grass_b")
+density = 2.0
+cast_shadows = 0
+material_override = ExtResource("42_tall_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_tg_c"]
+name = "tall_grass_c"
+id = 2
+scene_file = ExtResource("43_tall_grass_c")
+density = 2.0
+cast_shadows = 0
+material_override = ExtResource("42_tall_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_tg_d"]
+name = "tall_grass_d"
+id = 3
+scene_file = ExtResource("43_tall_grass_d")
+density = 1.0
+cast_shadows = 0
+material_override = ExtResource("42_tall_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_dg_a"]
+name = "decorative_grass_a"
+id = 4
+scene_file = ExtResource("44_decorative_grass_a")
+density = 2.0
+cast_shadows = 0
+material_override = ExtResource("45_decorative_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_dg_b"]
+name = "decorative_grass_b"
+id = 5
+scene_file = ExtResource("44_decorative_grass_b")
+density = 2.0
+cast_shadows = 0
+material_override = ExtResource("45_decorative_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_dg_c"]
+name = "decorative_grass_c"
+id = 6
+scene_file = ExtResource("44_decorative_grass_c")
+density = 2.0
+cast_shadows = 0
+material_override = ExtResource("45_decorative_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_dg_d"]
+name = "decorative_grass_d"
+id = 7
+scene_file = ExtResource("44_decorative_grass_d")
+density = 2.0
+cast_shadows = 0
+material_override = ExtResource("45_decorative_grass_wind")
+last_lod = 0
+last_shadow_lod = 0
+lod0_range = 45.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_0oe1h"]
+name = "FoliageGrass_albedo_height"
+albedo_texture = ExtResource("32_fg_albedo")
+normal_texture = ExtResource("33_fg_normal")
+uv_scale = 1.0
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_k213q"]
+name = "Dirt Ground"
+id = 1
+albedo_texture = ExtResource("2_mtjmn")
+normal_texture = ExtResource("34_flat_normal_256")
+uv_scale = 0.25
+
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_xs85h"]
+name = "Grass Ground"
+id = 2
+albedo_texture = ExtResource("1_e5mtw")
+normal_texture = ExtResource("34_flat_normal_256")
+
+[resource]
+mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_do0q7"), SubResource("Terrain3DMeshAsset_tg_b"), SubResource("Terrain3DMeshAsset_tg_c"), SubResource("Terrain3DMeshAsset_tg_d"), SubResource("Terrain3DMeshAsset_dg_a"), SubResource("Terrain3DMeshAsset_dg_b"), SubResource("Terrain3DMeshAsset_dg_c"), SubResource("Terrain3DMeshAsset_dg_d")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_0oe1h"), SubResource("Terrain3DTextureAsset_k213q"), SubResource("Terrain3DTextureAsset_xs85h")])

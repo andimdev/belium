@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="PokemonPalette" load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]
+
+[sub_resource type="Resource" id="colors_0"]
+script = ExtResource("2_colors")
+MaterialName = "l_eye"
+Layer1 = Color(0.196075, 0.243138, 0.282355, 1)
+Layer2 = Color(0.964699, 0.658822, 0.000000, 1)
+Layer3 = Color(0.117186, 0.117186, 0.117186, 1)
+Layer4 = Color(0.648408, 0.421231, 0.237768, 1)
+
+[sub_resource type="Resource" id="colors_1"]
+script = ExtResource("2_colors")
+MaterialName = "r_eye"
+Layer1 = Color(0.196075, 0.243138, 0.282355, 1)
+Layer2 = Color(0.964699, 0.658822, 0.000000, 1)
+Layer3 = Color(0.117186, 0.117186, 0.117186, 1)
+Layer4 = Color(0.648408, 0.421231, 0.237768, 1)
+
+[sub_resource type="Resource" id="colors_2"]
+script = ExtResource("2_colors")
+MaterialName = "l_eye.001"
+Layer1 = Color(0.196075, 0.243138, 0.282355, 1)
+Layer2 = Color(0.964699, 0.658822, 0.000000, 1)
+Layer3 = Color(0.117186, 0.117186, 0.117186, 1)
+Layer4 = Color(0.648408, 0.421231, 0.237768, 1)
+
+[sub_resource type="Resource" id="colors_3"]
+script = ExtResource("2_colors")
+MaterialName = "r_eye.001"
+Layer1 = Color(0.196075, 0.243138, 0.282355, 1)
+Layer2 = Color(0.964699, 0.658822, 0.000000, 1)
+Layer3 = Color(0.117186, 0.117186, 0.117186, 1)
+Layer4 = Color(0.648408, 0.421231, 0.237768, 1)
+
+[resource]
+script = ExtResource("1_palette")
+PaletteName = "shiny"
+Materials = Array[Resource]([SubResource("colors_0"), SubResource("colors_1"), SubResource("colors_2"), SubResource("colors_3")])

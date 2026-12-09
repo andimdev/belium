@@ -1,0 +1,32 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dryenuhje3bu1"]
+
+[ext_resource type="Shader" uid="uid://bwk8oqslqdivk" path="res://Shaders/Pokemon/pokemon_layered.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bhmi7cwim2d5w" path="res://Resources/Pokemon/3D/pm0350/textures/pm0350_00_00_eye_alb.png" id="2_albedo_texture"]
+[ext_resource type="Texture2D" uid="uid://qil4oflxrsqq" path="res://Resources/Pokemon/3D/pm0350/textures/pm0350_00_00_eye_lym.png" id="3_layer_mask"]
+[ext_resource type="Texture2D" uid="uid://bsf7oumpdadjq" path="res://Resources/Pokemon/3D/pm0350/textures/pm0350_00_00_eye_nrm.png" id="4_normal_texture"]
+[ext_resource type="Texture2D" uid="uid://bfqm3ijn6hera" path="res://Resources/Pokemon/3D/pm0350/textures/pm0350_00_00_eye_msk.png" id="5_highlight_mask"]
+
+[resource]
+resource_name = "l_eye.001"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo_texture")
+shader_parameter/layer_mask = ExtResource("3_layer_mask")
+shader_parameter/normal_texture = ExtResource("4_normal_texture")
+shader_parameter/highlight_mask = ExtResource("5_highlight_mask")
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/uv_pingpong_u = false
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/uv_mirror_wrap = false
+shader_parameter/multiply_layers = false
+shader_parameter/layer_mask_gain = 2.0
+shader_parameter/base_tint = Color(1, 1, 1, 1)
+shader_parameter/layer1_color = Color(0.662743, 0, 0.203919, 1)
+shader_parameter/layer2_color = Color(0.058824, 0.058824, 0.058824, 1)
+shader_parameter/layer3_color = Color(0.217173, 0.217173, 0.217173, 1)
+shader_parameter/layer4_color = Color(1, 1, 1, 1)
+shader_parameter/mask_color = Color(1, 1, 1, 1)
+shader_parameter/roughness = 0.5
+shader_parameter/metallic = 0.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/emission_strength = 0.0

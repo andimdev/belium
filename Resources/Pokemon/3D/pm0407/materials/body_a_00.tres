@@ -1,0 +1,32 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://cc26vwrvi42lw"]
+
+[ext_resource type="Shader" uid="uid://bwk8oqslqdivk" path="res://Shaders/Pokemon/pokemon_layered.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bvhrdbqnddn2h" path="res://Resources/Pokemon/3D/pm0407/textures/pm0407_00_00_body_a_alb.png" id="2_albedo_texture"]
+[ext_resource type="Texture2D" uid="uid://c26603x8klj4y" path="res://Resources/Pokemon/3D/pm0407/textures/pm0407_00_00_body_a_lym.png" id="3_layer_mask"]
+[ext_resource type="Texture2D" uid="uid://doqi4lmyeceii" path="res://Resources/Pokemon/3D/pm0407/textures/pm0407_00_00_body_a_nrm.png" id="4_normal_texture"]
+[ext_resource type="Texture2D" uid="uid://cuhh5324bdldl" path="res://Resources/Pokemon/3D/pm0407/textures/pm0407_00_00_body_a_rgn.png" id="5_roughness_texture"]
+
+[resource]
+resource_name = "body_a_00"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo_texture")
+shader_parameter/layer_mask = ExtResource("3_layer_mask")
+shader_parameter/normal_texture = ExtResource("4_normal_texture")
+shader_parameter/roughness_texture = ExtResource("5_roughness_texture")
+shader_parameter/uv_scale = Vector2(1, 1)
+shader_parameter/uv_pingpong_u = false
+shader_parameter/uv_offset = Vector2(0, 0)
+shader_parameter/uv_mirror_wrap = false
+shader_parameter/multiply_layers = true
+shader_parameter/layer_mask_gain = 2.0
+shader_parameter/base_tint = Color(1, 1, 1, 1)
+shader_parameter/layer1_color = Color(0.185073, 0.495415, 0.154667, 1)
+shader_parameter/layer2_color = Color(0.462393, 0.620685, 0.379132, 1)
+shader_parameter/layer3_color = Color(0.693713, 0.601355, 0.220516, 1)
+shader_parameter/layer4_color = Color(0.682456, 0.682456, 0.682456, 1)
+shader_parameter/mask_color = Color(1, 1, 1, 1)
+shader_parameter/roughness = 1.0
+shader_parameter/metallic = 0.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/emission_strength = 0.0

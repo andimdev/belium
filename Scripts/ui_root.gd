@@ -89,6 +89,9 @@ func _ready() -> void:
 		_environment.active_camera_zone_changed.connect(
 			_on_active_camera_zone_changed
 		)
+	# Mapas 3D con subregiones: cambia el cartel sin cambiar de zona.
+	if _environment != null and _environment.has_signal(&"location_name_changed"):
+		_environment.location_name_changed.connect(show_location)
 	# La raíz del mapa termina de calcular la región inicial después que sus
 	# hijos ejecutan _ready(). Esta llamada diferida también cubre mapas que ya
 	# tenían una región activa antes de que se añadiera el UIRoot.

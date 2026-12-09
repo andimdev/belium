@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Shaders/leaftown_pond.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" uid="uid://bt7hbvrnfq88q" path="res://Resources/Materials/3D/Models/Props/lake_verity_LagoVeraz_orilla_color.png" id="2_albedo"]
+[ext_resource type="Texture2D" uid="uid://dh5jik6yy73kd" path="res://Resources/Materials/3D/Models/Props/lake_verity_LagoVeraz_orilla_normal.png" id="3_normal"]
+[ext_resource type="Texture2D" uid="uid://bgl8rrlhv2fd" path="res://Resources/Materials/3D/Models/Props/lake_verity_LagoVeraz_orilla_roughness.png" id="4_rough"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo")
+shader_parameter/normal_texture = ExtResource("3_normal")
+shader_parameter/roughness_texture = ExtResource("4_rough")

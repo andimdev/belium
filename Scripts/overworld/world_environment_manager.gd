@@ -35,6 +35,7 @@ var _clock_elapsed := 0.0
 var _scene_sync_elapsed := 0.0
 var _filter_tween: Tween
 var _environment_enabled := false
+var _use_2d_presentation := false
 var _overworld_suspended := false
 var _observed_scene: Node
 
@@ -241,7 +242,7 @@ func _apply_active_profile(
 	_current_weather_id = weather_id
 	# Un cambio de zona sin clima regional no debe reiniciar tweens ni tocar la
 	# población atmosférica. Esto conserva la continuidad visual entre áreas.
-	if visual_profile_changed:
+	if visual_profile_changed and _use_2d_presentation:
 		_transition_world_tint(
 			profile.get("tint", Color.WHITE),
 			transition_duration
@@ -325,6 +326,9 @@ func _bind_map(scene_id: StringName, map: Node) -> void:
 	_observed_scene = get_tree().current_scene
 	_current_map_id = scene_id if map != null else &""
 	_current_zone_id = &""
+	# Los mapas 3D comparten el contrato de zonas, pero usan Sky3D y Viento.
+	# Conservamos el perfil lógico sin superponerles la atmósfera antigua 2D.
+	_use_2d_presentation = map != null and not map is Node3D
 	_set_environment_enabled(map != null)
 	if map == null:
 		return
@@ -337,6 +341,8 @@ func _bind_map(scene_id: StringName, map: Node) -> void:
 		_current_zone_id = map.call("get_active_camera_zone_id")
 	# En la primera carga se aplica antes de que termine el fade del mapa. Sólo
 	# los cambios posteriores entre franjas o regiones duran cinco segundos.
+	# Reaplicar al entrar, aunque la hora sea igual a la del mapa anterior.
+	_current_profile.clear()
 	refresh_from_system_time(true, true)
 
 
@@ -358,7 +364,10 @@ func _set_environment_enabled(enabled: bool) -> void:
 
 
 func _refresh_environment_activity() -> void:
-	var active := _environment_enabled and not _overworld_suspended
+	var active := (
+		_environment_enabled and _use_2d_presentation and not _overworld_suspended
+	)
+	_world_tint.visible = active
 	_atmosphere.visible = active
 	_clouds.set_process(active)
 	_wind.set_process(active)

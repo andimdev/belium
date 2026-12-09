@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WindPreset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/wind_preset.gd" id="1_wind"]
+
+[resource]
+script = ExtResource("1_wind")
+display_name = "Tormenta"
+strength = 2.6
+speed = 2.1
+gust_strength = 1.6
+gust_frequency = 0.45
+turbulence = 0.7
+line_count = 64.0
+line_speed = 18.0
+line_length = 12.0
+line_width = 0.075
+line_opacity = 0.399
+line_lifetime = 1.4
+line_wave_amplitude = 0.05
+line_wave_length = 7.0
+line_wave_speed = 1.5
+line_jitter = 0.12

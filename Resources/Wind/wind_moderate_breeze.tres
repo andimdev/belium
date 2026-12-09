@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="WindPreset" format=3]
+
+[ext_resource type="Script" path="res://Scripts/World/wind_preset.gd" id="1_wind"]
+
+[resource]
+script = ExtResource("1_wind")
+display_name = "Brisa moderada"
+strength = 1.0
+speed = 1.0
+gust_strength = 0.45
+gust_frequency = 0.22
+turbulence = 0.12
+line_count = 20.0
+line_speed = 5.0
+line_length = 6.0
+line_width = 0.085
+line_opacity = 0.342
+line_lifetime = 3.4
+line_wave_amplitude = 0.12
+line_wave_length = 8.0
+line_wave_speed = 0.6
+line_jitter = 0.02

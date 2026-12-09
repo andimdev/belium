@@ -16,9 +16,10 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 ## 2. Stack y entorno
 
 - **Godot 4.7.2**, Forward Plus, **Jolt Physics**, D3D12 en Windows, MSAA 3D = 3. Viewport 1080×720, stretch `canvas_items`/`expand`. Escena principal: `res://Scenes/bootstrap.tscn`. Se programa en GDScript.
-- **Autoloads**: `SceneLoader` (`Scripts/SceneLoader/scene_loader.gd`), `SaveManager` (`Scripts/Save/save_manager.gd`), `Ambiente` (`Scenes/Overworld/world_environment.tscn`).
+- **Autoloads**: `SceneLoader` (`Scripts/SceneLoader/scene_loader.gd`), `SaveManager` (`Scripts/Save/save_manager.gd`), `Ambiente` (`Scenes/Overworld/world_environment.tscn`), `Viento` (`Scripts/World/wind_manager.gd`, viento global; ver §4.8).
 - **Addons habilitados** (`project.godot`): `belium_dialogue_compiler`, `road-generator`, `sky_3d`, `terrain_3d` (**Terrain3D 1.1.0**). Presente pero **no habilitado**: `godot_ai` (ver §8).
 - Capa de render 20 = «Ground Decals».
+- **C#** (desde 2026-12-06): `belium.csproj` (Godot.NET.Sdk 4.7.2, net8.0) y código en `Source/` (estructura y reglas SOLID en `Source/README.md`). Migrados: pisadas en hierba (`Source/World/Vegetation/GrassInteraction3D.cs`) y luciérnagas (`Source/World/Fauna/Fireflies/Fireflies3D.cs`); los `.gd` originales en `Scripts/World/` quedan sin uso. Exports C# en PascalCase en las escenas. Validador: `Tools/Overworld/validate_csharp_world_fx.gd`. Las luciérnagas no atraviesan colisiones sólidas (solo árboles, prefijo `Trees`) y huyen de los personajes (`Source/World/Actors/ActorTracker.cs`: todos los `CharacterBody3D` + grupo `ambient_actors`). Hojas de pisadas al doble de tamaño (0.10×0.28) y mínimo 1 por lado.
 - Máquina del usuario: Windows x64. **Blender 5.2.2**.
 - Rutas:
   - Proyecto Godot: `C:\Users\Beltz\Documents\demo\belium` (esta carpeta).
@@ -30,7 +31,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
   - `Shared/Materials/*.tres` son materiales externos enlazados por el nombre exacto del material dentro del GLB (`_subresources.materials` del `.glb.import`).
   - Las cabañas usan `gltf/embedded_image_handling=0`. `tree_1.glb.import` tiene `generate_lods=true` por defecto.
 - Herramientas headless existentes: `Tools/Overworld/validate_map_001_3d.gd` y otros `validate_*.gd` (patrón `extends SceneTree`), `Tools/fill_tree_gap.gd` (edita regiones de Terrain3D y guarda con `ResourceSaver.save`), `Tools/inspect_terrain_instances.gd`.
-- Shaders propios: `Shaders/water_pond.gdshader` (3D). El resto son shaders 2D de UI (`eye_shadows`, `menu_icon_silhouette`, `screen_glows`).
+- Shaders propios: `Shaders/water_pond.gdshader` (3D); viento: `tree_wind`, `grass_wind`, `wind_lines` (§4.8). El resto son shaders 2D de UI (`eye_shadows`, `menu_icon_silhouette`, `screen_glows`).
 
 ## 3. Reglas de trabajo (no negociables)
 
@@ -86,6 +87,20 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - **Variante TEMPORAL a retirar**: `DoorEntrance._temporary_fade_and_quit()` (fundido + `get_tree().quit()`), usada mientras `interior_scene_id` esté vacío. Para sustituirla: registrar el mapa del interior en `SceneLoader` como `MAP`, asignar `interior_scene_id` e `interior_spawn` en cada puerta, y borrar la función y su llamada en `_finish_entry()`.
 - Por verificar: que cada caja esté sobre el camino, que la caminata deje a Cynthia en el centro de la puerta y que exista `walk_up` en `cynthia_grown_frames.tres`. Falta la secuencia de **salida** del interior.
 
+### 4.5b Pueblo Arena (SandGem Town) — puertas, colisiones y luz del techo (2026-12-05), **sin probar en Godot**
+- Mapa `Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn`. Backup: `.before_sandgem_doors.bak` (y `door_entrance.gd.before_sandgem_doors.bak`).
+- Colisiones: cajas en `World/Leaftown/Collisions/Sandgem Town` (lab, centro, mart + letrero + pantalla de piso, casa de techo azul). Todas las puertas miran a −X; se entra hacia +X.
+- Puertas: `World/Leaftown/Doors/SandGem Town/{DoorProfRowanLab (68,71), DoorPokemonCenter (68,79), DoorPokeMart (68,94), DoorBlueRoofHouse (52,79)}`.
+- `door_entrance.gd` busca animaciones por sufijo (`*Door_Open`/`*Door_Close`), elige la variante visible (BRH/BRHO) y mide la distancia con las mallas que mueve la animación.
+- `poke_mart` se movió de la raíz a `Buildings/SandGem Town` (misma posición en el mundo).
+- Humo del lab: nodo `ChimneySmokeLoop` (`Scripts/World/glb_loop_animation.gd`) con AnimationPlayer propio en bucle, para que las puertas no lo corten.
+- Luz lineal del techo del centro: Glow en el Environment (umbral HDR 2.5) + 14 OmniLight3D en `World/Leaftown/Lights/SandGem Town/PokemonCenterRoofLine` (se encienden de noche con el resto de Lights). El controlador del lab añade `PC Night Light` y `Night Light` (mart) a su capa nocturna.
+
+### 4.5c Casa azul a escala 1 y escalones de entrada (2026-12-08), **por validar por Andi**
+- `Blue Roof House.blend` (BRH y BRHO) escalado ×0.635 en los datos de malla: 4.89 m de alto (cabin_1 = 4.45 m), planta 6.07×4.88 m. Fachada reestructurada (2026-12-08, pedido de Andi): puerta 1.2×1.64 m hasta lo alto del muro, con el mismo hueco (0.43 sin escalar) hasta el poste de la esquina que hasta la viga; pomo esférico de 0.31 m como el del lab, viga de atado subida bien por encima del dintel (z 3.55–3.80 sin escalar, a pedido de Andi, extremos cortados paralelos al tejado), postes hasta la viga, escalón 2.2 m; cambios en el texto `brh_build.py` del .blend (regenera y luego se escala ×0.635). Respaldos extra `*.before_door.*`. Respaldos: `Blue Roof House.before_scale.blend`, `exported/blue_roof_house.before_scale.glb`, `blue_roof_house.glb.before_scale.bak` en el proyecto.
+- Mapa: nodo `blue_roof_house` a escala 1 en (55, 0.5, 80.49225), con el hijo `Blue Roof House Old` oculto (override `visible = false` en el mapa, pedido de Andi; respaldo `.before_brh_hide_old.bak`); puerta centrada en z 79 frente a la caja de `DoorBlueRoofHouse` (52, 79). Colisión `CollisionBlueRoofHouse` (54.88, 3.125, 80.49225), caja 4.56×5.25×5.35 (empieza en el borde del escalón, x 52.6). Respaldo: `.before_entrance_steps.bak`.
+- Escalones: `EntranceSteps3D` (C#, `Source/World/Ground/`), grupo `elevated_ground_3d`; zonas para lab, mart y casa azul. El jugador suma su altura en `_ground_position()` y en `walk_scripted()`. Guía: `Docs/entrance_steps.md`.
+
 ### 4.6 Camino de tierra (DirtRoad) — hecho, **por validar**
 - 156 decales planos del usuario (bajo `World/Leaftown/Roads/Leaftown`) → **un solo `Decal` `DirtRoad`** con borde oscuro horneado en la textura (un `Decal` no admite shaders).
 - Textura nueva `Resources/Materials/3D/Textures/dirt_road_leaftown.png` (1391×1766, ≈56 px/m). Nodo: centro (6.4898257, 0, 7.9204874), size (24.845583, 1, 31.53736), `cull_mask = 524288` (capa 20), `normal_fade = 0.5`, distance fade 80/20.
@@ -98,6 +113,29 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - Blender: `hierba_mechon.glb`, `tulipan.glb`, `hierba_degradado.png`, `tulipan_paleta.png` y `hierba_plano_instancias.json` en `exported/` (repo de Blender). La escena de trabajo es `animegrass.blend` (originalmente en `C:\Users\Beltz\Downloads`).
 - La integración en Godot (shader de viento, populador de instancias en Terrain3D) se hizo el 2026-11-24 y el usuario pidió **revertirla**. El `.tscn` ya está revertido; quedan archivos sobrantes (§10) y ≈57 instancias inofensivas del id 1 en las regiones de Terrain3D (se borran con clic central sobre su tile en el dock).
 - Otros `.glb` en `exported/` que no son de esta tarea: `breakable_rock`, `cabin_1..8`, `mailbox`, `molino`, `prof_rowan_lab`, `tall_grass`, `tree_1`. Problema conocido: la capa Snow de `tree_1.glb` se ve negra en Godot.
+
+### 4.8 Viento global y líneas de viento — implementado 2026-11-28, **por validar en Godot**
+- Autoload `Viento` con 3 estados (`State.NIGHT_BREEZE`, `MODERATE_BREEZE`, `STORM`), valores en `Resources/Wind/*.tres` (`WindPreset`), transición suave de 4 s. Publica uniforms globales `global_wind_direction/strength/time/gust/turbulence` (declarados en `[shader_globals]` de `project.godot`).
+- Vegetación: `tree_wind.gdshader` usa el viento global; la hierba alta de Terrain3D usa `tall_grass_wind.tres` (`grass_wind.gdshader`) en lugar del StandardMaterial3D.
+- Líneas: nodo `WindLines` (`WindLines3D`) en la raíz de `map_001_3d`, sigue a Cynthia; shader `wind_lines.gdshader`.
+- Teclas de prueba en debug: F2/F3/F4. Detalle y API para el clima en `Docs/wind_system.md`.
+- Shaders compilados sin errores con Godot 4.7.2 (Vulkan/Forward+) en una escena de prueba fuera del proyecto. Respaldo: `Maps/map_001_3d.tscn.before_wind.bak`.
+
+### 4.9 Agua v5 (estanque y Lago Veraz) — rehecha 2026-12-06, **validada por Andi** («se ve hermoso»)
+- Núcleo común `Shaders/Water/water_core.gdshaderinc`; `water_pond.gdshader` y `water_lake_verity.gdshader` solo fijan valores con `#define W_*` (los defaults viven en el shader; los `.tres` solo referencian el shader).
+- Claridad real por profundidad (`DEPTH_TEXTURE` + absorción por canal, `clarity`), refracción, cáusticas, 8 ondas de Gerstner con dispersión (no lineales), `chaos` 0–3 (pensado para subirlo mucho en el mar), arrugas que reaccionan al instante a las ráfagas, destellos en `light()`, espuma de orilla por profundidad real + crestas blancas con viento fuerte.
+- C#: `Source/World/Water/{SeaState,WaterSurface3D}.cs` en `LeaftownPondWater` y `LakeVerityWater` (inercia del oleaje, `Exposure`); publican los instance uniforms `sea_wind`/`sea_direction`. Sin el nodo, el shader lee los globales del Viento.
+- Velocidad del oleaje: instance uniform `sea_clock` que avanza `WaterSurface3D` a `CalmWaveSpeed + WaveSpeedPerWind × viento` (lago 0.4 + 0.28; estanque 1 + 0 = sin cambio). 2026-12-06: Andi pidió el lago más lento y tranquilo con viento suave y más espuma en los bordes (respaldos `*.before_water_v5_calm.bak`).
+- Mallas subdivididas (estanque 30×40, lago 84×152). No usar `depth_draw_always` en el agua: mete la superficie en el depth prepass y el agua deja de ver el fondo.
+- Coste medido: ~2.4 ms GPU con el lago llenando la pantalla, ~1 ms el estanque (portátil del usuario, 1080×720).
+- Validador: `Tools/Overworld/validate_water_v5.gd`; capturas: `Tools/Overworld/capture_water_v5.gd` (ventana, no headless). Respaldos `*.before_water_v5.bak` (shaders, `water_lake_verity.tres`, mapa). Capturas en `Docs/water_v5/`.
+
+### 4.10 Pokémon 3D: shader por capas y nodo base — hecho 2026-12-06, **por validar por Andi**
+- Modelos en `Resources/Pokemon/3D/pmXXXX/` (pm0321, 0350, 0376, 0407, 0445, 0448). El color de los modelos con el grupo de Blender `ScVi(Eye)ShaderbyChicoEevee` sale de una máscara `*_lym.png` + 4 colores del grupo; el glTF lo perdía.
+- Shader `Shaders/Pokemon/pokemon_layered.gdshader`; materiales `pmXXXX/materials/*.tres` enlazados como externos en el `.glb.import` (respaldo `.before_pokemon_shader.bak`); texturas originales en `pmXXXX/textures/`. pm0321 (grupo `mirrorTexture`, UV reflejada) usa el mismo shader con los parámetros `uv_*`.
+- Escena `pmXXXX/pmXXXX.tscn` con `Source/Pokemon/Pokemon3D.cs` (forma visible, shiny por `PokemonPalette`, `data.json` vacío). Sin animación, movimiento ni colisión (pedido de Andi).
+- Mallas ocultas en el `.blend` (p. ej. ojos `eye_b` de pm0376) se ocultan al importar: `pmXXXX/import_hints.json` + `Tools/Pokemon/pokemon_post_import.gd` (`import_script/path`).
+- Shiny: los `.blend` no los traen; plantillas en `pmXXXX/palettes/pmXXXX_shiny.tres`. Detalle y cómo añadir Pokémon: `Docs/pokemon_3d.md`.
 
 ## 5. Técnicas usadas (receta de cada una)
 

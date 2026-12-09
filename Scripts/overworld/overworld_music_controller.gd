@@ -4,6 +4,7 @@ extends Node
 @export var twinleaf_town_track: AudioStream
 @export var route_201_track: AudioStream
 @export var sandgem_town_track: AudioStream
+@export var lake_verity_track: AudioStream
 @export_range(0.1, 5.0, 0.1) var transition_duration := 1.0
 
 @onready var _track_a: AudioStreamPlayer = $TrackA
@@ -96,6 +97,8 @@ func _get_track_for_zone(zone_id: StringName) -> AudioStream:
 			return route_201_track
 		&"sandgem_town":
 			return sandgem_town_track
+		&"lake_verity":
+			return lake_verity_track
 		_:
 			return null
 
