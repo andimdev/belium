@@ -1,0 +1,62 @@
+using System.Collections.Generic;
+
+namespace Belium.Pokemon.Species;
+
+/// <summary>
+/// Bloque <c>visual</c> de <c>species/pmXXXX.json</c>: cómo se ve y se anima la especie. Solo lectura.
+/// </summary>
+public sealed class PokemonVisualData
+{
+	/// <summary>Ruta del modelo (<c>visual.model</c>). Si falta: <c>Resources/Pokemon/3D/pmXXXX/pmXXXX.glb</c>.</summary>
+	public string ModelPath { get; init; } = "";
+
+	/// <summary>Macho y hembra se ven distintos (cada uno es una variante del modelo).</summary>
+	public bool GenderDifferences { get; init; }
+
+	/// <summary>Variante del modelo por clave (<c>"male": 0</c>, <c>"female": 1</c>…).</summary>
+	public IReadOnlyDictionary<string, int> ModelVariants { get; init; } = new Dictionary<string, int>();
+
+	/// <summary>Giro inicial del modelo en los menús, en grados (<c>visual.menu.rotation_y</c>).</summary>
+	public float MenuYawDegrees { get; init; }
+
+	/// <summary>Sigue al jugador por el overworld (<c>visual.overworld.follow</c>; Wailmer/Wailord no).</summary>
+	public bool OverworldFollows { get; init; } = true;
+
+	/// <summary>Escala del modelo en el overworld (<c>visual.overworld.scale</c>; 1 = tamaño real del modelo).</summary>
+	public float OverworldScale { get; init; } = 1f;
+
+	/// <summary>Altura extra sobre el suelo en el overworld, en metros (<c>visual.overworld.ground_offset</c>).</summary>
+	public float OverworldGroundOffset { get; init; }
+
+	/// <summary>Roles de animación por nombre (<c>wait</c>, <c>walk</c>, <c>sleep</c>…).</summary>
+	public IReadOnlyDictionary<string, PokemonAnimationRole> Animations { get; init; } =
+		new Dictionary<string, PokemonAnimationRole>();
+
+	/// <summary>Variante para un sexo (<c>"male"</c>/<c>"female"</c>), o 0 si la especie no los distingue.</summary>
+	public int VariantFor(string gender)
+	{
+		string key = NormalizeGender(gender);
+		if (!GenderDifferences || key.Length == 0)
+			return 0;
+		return ModelVariants.TryGetValue(key, out int index) ? index : 0;
+	}
+
+	/// <summary>
+	/// <c>"f"</c>/<c>"female"</c> → <c>"female"</c>, <c>"m"</c>/<c>"male"</c> → <c>"male"</c>; cualquier otra cosa → "".
+	/// El guardado usa la forma corta y <c>model_variants</c> la larga.
+	/// </summary>
+	public static string NormalizeGender(string gender) => (gender ?? "").Trim().ToLowerInvariant() switch
+	{
+		"f" or "female" => "female",
+		"m" or "male" => "male",
+		_ => "",
+	};
+
+	/// <summary>Rol con clips, o null si no existe o está declarado como <c>null</c>.</summary>
+	public PokemonAnimationRole GetRole(string role)
+	{
+		if (string.IsNullOrEmpty(role) || !Animations.TryGetValue(role, out PokemonAnimationRole found))
+			return null;
+		return found.IsEmpty ? null : found;
+	}
+}

@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
 [ext_resource type="PackedScene" uid="uid://bf7dka327y3og" path="res://Resources/Materials/3D/Models/Buildings/SandgemTown/prof_rowan_lab.glb" id="17_don25"]
 [ext_resource type="PackedScene" uid="uid://k18l32g2ay68" path="res://Resources/Materials/3D/Models/Buildings/SandgemTown/blue_roof_house.glb" id="19_w6rei"]
-[ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_no_shadow.tscn" id="22_dybxd"]
 [ext_resource type="PackedScene" uid="uid://b36cqm82o0rrn" path="res://Resources/Materials/3D/Models/Props/lampara_calle.glb" id="23_0spbe"]
 [ext_resource type="Script" uid="uid://ixi2vpntv678" path="res://Scripts/Overworld/door_entrance.gd" id="31_door_entrance"]
 [ext_resource type="PackedScene" uid="uid://biqxiym7xla2c" path="res://Resources/Materials/3D/Models/Buildings/SandgemTown/pokemon_center_sandgem_town.glb" id="39_ernal"]

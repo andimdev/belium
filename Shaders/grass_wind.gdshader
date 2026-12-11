@@ -3,7 +3,7 @@ render_mode cull_disabled;
 
 // Hierba alta (4 variantes de tall_grass instanciadas con Terrain3D) movida por
 // el viento global del autoload «Viento» y por los pasos de los personajes
-// (nodo GrassInteraction3D del mapa). Reproduce el material anterior
+// (nodo GrassInteraction3D del mapa) y del Pokémon que lo sigue. Reproduce el material anterior
 // (doble cara, color de vértice como albedo, roughness 0.8).
 //
 // Los desplazamientos se calculan en el mundo y se pasan al espacio local, así
@@ -18,6 +18,8 @@ global uniform float global_wind_turbulence;
 // Interacción (los escribe GrassInteraction3D cada fotograma).
 // actor: xyz = pies del personaje, w = radio de empuje (0 = sin personaje).
 global uniform vec4 global_grass_actor;
+// Segundo actor: el Pokémon que sigue al jugador (mismo formato; w = 0 si no hay).
+global uniform vec4 global_grass_actor_2;
 // Reloj compartido con los pasos (segundos).
 global uniform float global_grass_clock;
 // Últimos pasos: xyz = punto pisado, w = reloj del momento del paso.
@@ -29,6 +31,10 @@ global uniform vec4 global_grass_step_4;
 global uniform vec4 global_grass_step_5;
 global uniform vec4 global_grass_step_6;
 global uniform vec4 global_grass_step_7;
+global uniform vec4 global_grass_step_8;
+global uniform vec4 global_grass_step_9;
+global uniform vec4 global_grass_step_10;
+global uniform vec4 global_grass_step_11;
 
 uniform float roughness : hint_range(0.0, 1.0) = 0.8;
 // Multiplica el color de vértice (1 = color horneado tal cual).
@@ -82,6 +88,23 @@ vec2 step_push(vec4 step, vec3 world_pos, float clock) {
 	return (d / max(dist, 0.001)) * k * envelope * wobble;
 }
 
+// Empuje continuo bajo un actor (la hierba se abre mientras está encima).
+vec2 actor_push(vec4 actor, vec3 world_pos) {
+	if (actor.w <= 0.0) {
+		return vec2(0.0);
+	}
+	vec2 d = world_pos.xz - actor.xz;
+	float dist = length(d);
+	float k = 1.0 - smoothstep(actor.w * 0.3, actor.w, dist);
+	k *= step(abs(world_pos.y - actor.y), 1.5);
+	return (d / max(dist, 0.001)) * k;
+}
+
+bool actor_near(vec4 actor, vec3 world_pos) {
+	vec2 d = world_pos.xz - actor.xz;
+	return actor.w > 0.0 && dot(d, d) < interaction_range * interaction_range;
+}
+
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float phase = origin.x * 0.73 + origin.z * 0.41;
@@ -105,15 +128,11 @@ void vertex() {
 
 	// ---- Pisadas ----
 	vec3 world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec2 to_actor = world_pos.xz - global_grass_actor.xz;
-	if (global_grass_actor.w > 0.0 && dot(to_actor, to_actor) < interaction_range * interaction_range) {
+	if (actor_near(global_grass_actor, world_pos) || actor_near(global_grass_actor_2, world_pos)) {
 		// UV.y: 0 en la raíz de cada hoja, 1 en la punta.
 		float bend_w = UV.y * UV.y;
-		// Hierba bajo los pies: se abre alrededor del personaje mientras está encima.
-		float dist = length(to_actor);
-		float k = 1.0 - smoothstep(global_grass_actor.w * 0.3, global_grass_actor.w, dist);
-		k *= step(abs(world_pos.y - global_grass_actor.y), 1.5);
-		vec2 push = (to_actor / max(dist, 0.001)) * k;
+		// Hierba bajo los pies: se abre alrededor del personaje (y del Pokémon) mientras está encima.
+		vec2 push = actor_push(global_grass_actor, world_pos) + actor_push(global_grass_actor_2, world_pos);
 		// Últimas pisadas: golpe hacia fuera y vuelta con rebote.
 		float clock = global_grass_clock;
 		push += step_push(global_grass_step_0, world_pos, clock);
@@ -124,6 +143,10 @@ void vertex() {
 		push += step_push(global_grass_step_5, world_pos, clock);
 		push += step_push(global_grass_step_6, world_pos, clock);
 		push += step_push(global_grass_step_7, world_pos, clock);
+		push += step_push(global_grass_step_8, world_pos, clock);
+		push += step_push(global_grass_step_9, world_pos, clock);
+		push += step_push(global_grass_step_10, world_pos, clock);
+		push += step_push(global_grass_step_11, world_pos, clock);
 		float amount = min(length(push), 1.25);
 		push = amount > 0.0001 ? normalize(push) * amount : vec2(0.0);
 		// Desfase por hoja para que no se muevan todas igual.

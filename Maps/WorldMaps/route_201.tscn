@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
 [ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_no_shadow.tscn" id="22_tree_no_shadow"]
 [ext_resource type="PackedScene" uid="uid://b36cqm82o0rrn" path="res://Resources/Materials/3D/Models/Props/lampara_calle.glb" id="23_0spbe"]
 [ext_resource type="Script" uid="uid://by8roknp24nc4" path="res://Source/World/Vegetation/TreeMultiMesh3D.cs" id="40_tree_mm_builder"]
 [ext_resource type="PackedScene" uid="uid://ompopqplmo2n" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_shadow_proxy.glb" id="40_tree_shadow_proxy"]
@@ -216,7 +217,7 @@ EdgeShadowsOnly = false
 editor_description = "Oculta nieve y estaciones de los árboles sueltos de esta carpeta al iniciar el juego (snow off, season default)."
 script = ExtResource("16_cv4p5")
 
-[node name="tree_566" parent="Vegetation/Trees" unique_id=2035525363 instance=ExtResource("22_dybxd")]
+[node name="tree_566" parent="Vegetation/Trees" unique_id=2035525363 instance=ExtResource("22_tree_no_shadow")]
 transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 11.826742, 10.074664, -51.435783)
 
 [node name="Roads" type="Node3D" parent="." unique_id=386049245]

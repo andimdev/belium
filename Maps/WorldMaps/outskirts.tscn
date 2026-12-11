@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://dog5s5v1gcnlt"]
 
 [ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
-[ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
+[ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_no_shadow.tscn" id="22_dybxd"]
 [node name="Outskirts" type="Node3D" unique_id=1450876193]
 editor_description = "Relleno de bosque fuera de toda CameraZone. Árboles sueltos a propósito: están sujetos a cambios."
 

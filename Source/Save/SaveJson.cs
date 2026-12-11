@@ -68,6 +68,7 @@ public static class SaveJson
 		if (c.Location.Position == null || c.Location.Position.Length != 3)
 			c.Location.Position = new double[] { 0, 0, 0 };
 		c.Party ??= new();
+		NormalizeFollower(c);
 		c.Boxes ??= new();
 		for (int i = c.Boxes.Count; i < SaveFile.BoxCount; i++)
 			c.Boxes.Add(new PcBox { Name = $"Caja {i + 1}" });
@@ -95,6 +96,18 @@ public static class SaveJson
 		foreach (var p in c.Party.Concat(c.Daycare.Slots).Concat(c.Boxes.SelectMany(b => b.Slots)))
 			if (p != null)
 				NormalizePokemon(p);
+	}
+
+	/// <summary>
+	/// Seguidor vacío o que ya no está en el equipo → el primero del equipo que no sea huevo (o "" si no hay).
+	/// Un seguidor debilitado se conserva: deja de seguir, pero no se sustituye.
+	/// </summary>
+	private static void NormalizeFollower(CharacterState c)
+	{
+		c.Follower ??= "";
+		if (c.Follower.Length > 0 && c.Party.Any(p => p != null && p.Uid == c.Follower))
+			return;
+		c.Follower = c.Party.FirstOrDefault(p => p != null && !p.IsEgg)?.Uid ?? "";
 	}
 
 	private static void NormalizePokemon(PokemonInstance p)

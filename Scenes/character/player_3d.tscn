@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://cpqostmhpqqhr" path="res://Source/World/Movement/OverworldPlayer3D.cs" id="1_player"]
 [ext_resource type="Script" uid="uid://cuo7snvbuw566" path="res://Source/Characters/CharacterVisual3D.cs" id="2_visual"]
 [ext_resource type="Shader" uid="uid://b2i6gr5ssfbd2" path="res://Shaders/character_sprite_lit.gdshader" id="3_sprite_shader"]
+[ext_resource type="Script" path="res://Source/World/Water/WaterReflectionCaster3D.cs" id="4_water_reflection"]
+[ext_resource type="Script" path="res://Source/Pokemon/Overworld/PokemonFollower3D.cs" id="5_follower"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lit_sprite"]
 resource_local_to_scene = true
@@ -31,3 +33,11 @@ editor_description = "Pone sprites, material, pixel_size y colisión del persona
 script = ExtResource("2_visual")
 CharacterId = "cynthia_grown"
 UseSavedPlayerCharacter = true
+
+[node name="WaterReflection" type="Node" parent="." unique_id=1427305518]
+editor_description = "Refleja el sprite en el agua cercana con ReflectsActors (hoy, el estanque de Hojaverde). Source/World/Water/WaterReflectionCaster3D.cs, guía en Docs/reflejo_agua.md."
+script = ExtResource("4_water_reflection")
+
+[node name="PokemonFollower" type="Node3D" parent="."]
+editor_description = "Pokémon que sigue al jugador (character.follower de la partida). Va en top_level: se mueve solo por el camino del jugador, unas casillas por detrás. Source/Pokemon/Overworld/PokemonFollower3D.cs."
+script = ExtResource("5_follower")

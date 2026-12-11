@@ -10,12 +10,35 @@ namespace Belium.World.Water;
 /// masa de agua tiene su propio ritmo con el mismo material. Las arrugas finas y las ráfagas las lee el shader
 /// directamente de los uniforms globales del viento (responden al instante).
 /// Sin este nodo, o en el editor, el shader usa el viento global sin inercia.
+/// Con <see cref="ReflectsActors"/> el agua refleja a los personajes en sprite (Docs/reflejo_agua.md): entra en el
+/// grupo <see cref="ReflectiveGroup"/> (lo busca <see cref="WaterReflectionCaster3D"/>) y pone a 1 el instance
+/// uniform <c>actor_reflection</c> del shader.
 /// </summary>
 public partial class WaterSurface3D : MeshInstance3D
 {
 	private static readonly StringName SeaWind = "sea_wind";
 	private static readonly StringName SeaDirection = "sea_direction";
 	private static readonly StringName SeaClock = "sea_clock";
+	private static readonly StringName ActorReflection = "actor_reflection";
+
+	/// <summary>Grupo de las aguas que reflejan personajes (lo lee WaterReflectionCaster3D; vale con streaming).</summary>
+	public const string ReflectiveGroup = "reflective_water";
+
+	/// <summary>
+	/// Refleja a los personajes en sprite que se acercan (Cynthia en la orilla; más adelante, surf). Hoy solo el
+	/// estanque de Hojaverde. Se puede cambiar en juego.
+	/// </summary>
+	[Export]
+	public bool ReflectsActors
+	{
+		get => _reflectsActors;
+		set
+		{
+			_reflectsActors = value;
+			if (IsInsideTree())
+				ApplyReflection();
+		}
+	}
 
 	/// <summary>Segundos que tarda el oleaje en crecer cuando sube el viento.</summary>
 	[Export(PropertyHint.Range, "0.0,60.0,0.5,suffix:s")] public float RiseSeconds { get; set; } = 6f;
@@ -32,6 +55,7 @@ public partial class WaterSurface3D : MeshInstance3D
 	[Export(PropertyHint.Range, "0.1,4.0,0.01")] public float MaxWaveSpeed { get; set; } = 1.6f;
 
 	private double _clock;
+	private bool _reflectsActors;
 
 	private readonly SeaState _sea = new();
 	private IWindProvider _wind;
@@ -39,7 +63,17 @@ public partial class WaterSurface3D : MeshInstance3D
 	public override void _Ready()
 	{
 		_wind = new WindAutoloadReader(this);
+		ApplyReflection();
 		Publish();
+	}
+
+	private void ApplyReflection()
+	{
+		if (_reflectsActors)
+			AddToGroup(ReflectiveGroup);
+		else if (IsInGroup(ReflectiveGroup))
+			RemoveFromGroup(ReflectiveGroup);
+		SetInstanceShaderParameter(ActorReflection, _reflectsActors ? 1f : 0f);
 	}
 
 	public override void _Process(double delta)

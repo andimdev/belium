@@ -15,6 +15,10 @@
 //  - Destellos: facetas diminutas que parpadean y reflejan el sol (o cualquier luz) en light().
 //  - Espuma de orilla: nace donde el agua toca el borde (profundidad ~0), late con las olas, avanza en bandas hacia
 //    la orilla y se rompe en encaje (Worley). Con viento fuerte aparecen crestas blancas.
+//  - Reflejo de personajes en sprite (Cynthia al borde del estanque; mas adelante, surf): el rayo de la camara rebota
+//    en la normal del oleaje y se cruza con el plano billboard del sprite. Asi el reflejo esta al reves, nace en los
+//    pies y se ondula con las mismas olas y arrugas. Solo en el agua con `actor_reflection` (instance uniform que
+//    pone WaterSurface3D.ReflectsActors) y solo si hay un personaje publicado (WaterReflectionCaster3D).
 //
 // Ruido: hash de Dave Hoskins (MIT) y ruido de gradiente con derivadas de Inigo Quilez (MIT).
 
@@ -149,6 +153,22 @@
 #define W_WHITECAPS 0.8
 #endif
 
+#ifndef W_ACTOR_REFLECTION_STRENGTH
+#define W_ACTOR_REFLECTION_STRENGTH 0.7
+#endif
+#ifndef W_ACTOR_REFLECTION_WOBBLE
+#define W_ACTOR_REFLECTION_WOBBLE 2.0
+#endif
+#ifndef W_ACTOR_REFLECTION_RIPPLES
+#define W_ACTOR_REFLECTION_RIPPLES 0.25
+#endif
+#ifndef W_ACTOR_REFLECTION_FADE
+#define W_ACTOR_REFLECTION_FADE 0.55
+#endif
+#ifndef W_ACTOR_REFLECTION_TINT
+#define W_ACTOR_REFLECTION_TINT 0.2
+#endif
+
 // ---------------------------------------------------------------- entradas globales (autoload Viento)
 global uniform vec2 global_wind_direction;
 global uniform float global_wind_strength;
@@ -162,6 +182,18 @@ instance uniform vec2 sea_direction = vec2(0.0, 0.0);
 // Reloj del oleaje: WaterSurface3D lo avanza mas lento con viento suave y mas rapido con tormenta, sin saltos de fase.
 // < 0 = TIME * wave_speed.
 instance uniform float sea_clock = -1.0;
+
+// Reflejo de personajes. Los globales los escribe Source/World/Water/WaterReflectionCaster3D.cs (uno por personaje
+// que se refleja; hoy, el jugador):
+//  base   = (x, y, z) del centro inferior del sprite (pies) en el mundo; w = intensidad 0..1 (0 = nadie cerca del agua)
+//  quad   = (ancho, alto) del sprite en metros, desvio lateral del centro (m) y flip_h (0/1)
+//  region = rectangulo UV del cuadro actual dentro de la hoja (u0, v0, u1, v1)
+global uniform vec4 global_reflect_actor_base;
+global uniform vec4 global_reflect_actor_quad;
+global uniform vec4 global_reflect_actor_region;
+global uniform sampler2D global_reflect_actor_texture : source_color, filter_nearest, repeat_disable;
+// 0 = esta agua no refleja personajes. WaterSurface3D lo pone a 1 con ReflectsActors (hoy solo el estanque).
+instance uniform float actor_reflection = 0.0;
 
 uniform sampler2D w_screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D w_depth : hint_depth_texture, filter_nearest, repeat_disable;
@@ -220,6 +252,13 @@ uniform float surge_spacing = W_SURGE_SPACING;   // metros de profundidad entre 
 uniform float surge_speed = W_SURGE_SPEED;       // bandas por segundo
 uniform float foam_scale = W_FOAM_SCALE;         // metros por burbuja del encaje
 uniform float whitecaps : hint_range(0.0, 2.0) = W_WHITECAPS;  // crestas blancas con viento fuerte
+
+group_uniforms reflejo_personajes;
+uniform float actor_reflection_strength : hint_range(0.0, 1.0) = W_ACTOR_REFLECTION_STRENGTH;  // opacidad del reflejo
+uniform float actor_reflection_wobble : hint_range(0.0, 10.0) = W_ACTOR_REFLECTION_WOBBLE;     // cuanto lo ondulan olas y arrugas
+uniform float actor_reflection_ripples : hint_range(0.0, 1.0) = W_ACTOR_REFLECTION_RIPPLES;  // cuanto pesan las arrugas finas (mas = se rompe)
+uniform float actor_reflection_fade : hint_range(0.0, 1.0) = W_ACTOR_REFLECTION_FADE;          // se desvanece de los pies a la cabeza
+uniform float actor_reflection_tint : hint_range(0.0, 1.0) = W_ACTOR_REFLECTION_TINT;          // cuanto lo tine el color del agua
 group_uniforms;
 
 // Varyings: los declara cada shader (w_rest, w_glint) y se pasan como parametros, porque Godot no deja escribirlos
@@ -407,6 +446,52 @@ void w_vertex_displace(inout vec3 vertex, mat4 model, out vec3 rest, out vec4 a0
 	warp_off = q - wp.xz;
 }
 
+// ---------------------------------------------------------------- reflejo de personajes
+// Rayo camara -> superficie, rebotado en la normal del agua (n, mundo), cruzado con el plano del sprite. El plano es
+// el mismo billboard en Y que dibuja Shaders/character_sprite_lit.gdshader (mira a la camara, vertical).
+// n_swell es la normal del oleaje (Gerstner) y slope la pendiente de las arrugas finas: el reflejo sigue sobre todo a
+// las mini olas y solo un poco a las arrugas, que lo harian anicos.
+// Devuelve el color del sprite en ese punto y su opacidad (0 si el rayo no da en el personaje).
+vec4 w_actor_reflection(vec3 surf_w, vec3 n_swell, vec2 slope, mat4 inv_view) {
+	vec3 cam = inv_view[3].xyz;
+	// las olas del estanque son muy suaves: se exagera su pendiente solo para el reflejo
+	vec2 tilt = (n_swell.xz / max(n_swell.y, 0.2) - slope * actor_reflection_ripples) * actor_reflection_wobble;
+	vec3 nr = normalize(vec3(tilt.x, 1.0, tilt.y));
+	vec3 r = reflect(normalize(surf_w - cam), nr);
+	if (r.y <= 0.0) {
+		return vec4(0.0);
+	}
+	vec3 side = cross(vec3(0.0, 1.0, 0.0), inv_view[2].xyz);
+	if (dot(side, side) < 1e-8) {
+		side = inv_view[0].xyz;
+	}
+	side = normalize(side);
+	vec3 face = cross(side, vec3(0.0, 1.0, 0.0));
+	float denom = dot(r, face);
+	if (abs(denom) < 1e-4) {
+		return vec4(0.0);
+	}
+	vec4 q = global_reflect_actor_quad;
+	vec3 base = global_reflect_actor_base.xyz;
+	float t = dot(base - surf_w, face) / denom;
+	if (t <= 0.0 || q.x <= 0.0 || q.y <= 0.0) {
+		return vec4(0.0);
+	}
+	vec3 hit = surf_w + r * t;
+	float s = dot(hit - base, side) / q.x - q.z / q.x + 0.5;
+	float h = (hit.y - base.y) / q.y;
+	if (s < 0.0 || s > 1.0 || h < 0.0 || h > 1.0) {
+		return vec4(0.0);
+	}
+	if (q.w > 0.5) {
+		s = 1.0 - s;
+	}
+	vec4 reg = global_reflect_actor_region;
+	vec4 c = textureLod(global_reflect_actor_texture, vec2(mix(reg.x, reg.z, s), mix(reg.w, reg.y, h)), 0.0);
+	float a = step(0.5, c.a) * (1.0 - h * actor_reflection_fade);
+	return vec4(c.rgb, a);
+}
+
 // ---------------------------------------------------------------- fragment
 vec3 w_view_from_depth(vec2 uv, float raw, mat4 inv_proj) {
 	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, raw, 1.0);
@@ -441,6 +526,7 @@ void w_fragment(
 	float patch = smoothstep(-0.35, 0.45, w_noise((p - dir * t * (1.2 + global_wind_strength)) / 11.0));
 	ripple_e *= mix(1.0, 0.25 + 1.1 * patch, gust_patches);
 	vec2 slope = w_ripple_slope(p, dir, chaos_v, t, pix) * ripple_strength * ripple_e;
+	vec3 n_swell = n;
 	n = normalize(n + vec3(-slope.x, 0.0, -slope.y));
 	normal_v = normalize((view_m * vec4(n, 0.0)).xyz);
 
@@ -518,6 +604,20 @@ void w_fragment(
 	rough = mix(roughness, 0.75, foam);
 	spec = 0.25 * edge * (1.0 - foam);
 
+	// --- reflejo de personajes: va en el albedo para que lo ilumine la misma luz que al resto (sol, luna, faroles)
+	float actor_k = 0.0;
+	if (actor_reflection > 0.001 && global_reflect_actor_base.w > 0.001) {
+		vec4 ar = w_actor_reflection(surf_w, n_swell, slope, inv_view);
+		actor_k = ar.a * actor_reflection * global_reflect_actor_base.w * actor_reflection_strength
+			* (1.0 - foam) * smoothstep(0.0, 0.06, depth_v);
+		if (actor_k > 0.001) {
+			vec3 col = mix(ar.rgb, ar.rgb * scatter_col * 2.2, actor_reflection_tint);
+			albedo = mix(albedo, col, actor_k);
+			emission *= 1.0 - actor_k;
+			spec *= 1.0 - 0.6 * actor_k;
+		}
+	}
+
 	// --- destellos: faceta pequena por celda, inclinada al azar, que vive unos instantes
 	vec2 gc = p / max(glint_cell, 0.005);
 	vec2 cell = floor(gc);
@@ -527,7 +627,7 @@ void w_fragment(
 	float blink = pow(sin(life * 3.14159265), 6.0);
 	float dot_m = 1.0 - smoothstep(0.18, 0.34, length(fract(gc) - (0.25 + 0.5 * h)));
 	float density = glint_density * clamp(0.25 + ripple_e * 0.6 + energy_n * 0.8, 0.0, 1.0);
-	float mask = step(h3, density) * blink * dot_m * edge * (1.0 - foam);
+	float mask = step(h3, density) * blink * dot_m * edge * (1.0 - foam) * (1.0 - actor_k);
 	mask *= 1.0 - smoothstep(0.5, 1.0, pix / max(glint_cell, 0.005));   // sin parpadeo de lejos
 	vec3 tilt = vec3(h.x * 2.0 - 1.0, 0.0, h.y * 2.0 - 1.0) * glint_spread;
 	vec3 ng = normalize(n + tilt);

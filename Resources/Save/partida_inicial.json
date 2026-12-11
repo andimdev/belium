@@ -55,6 +55,7 @@
 		"pokerus": null
 	  }
 	],
+	"follower": "c0350001",
 	"boxes": [],
 	"daycare": { "slots": [], "egg_ready": false, "steps": 0 },
 	"bag": { "medicine": [], "key_items": [], "consumables": [] },

@@ -86,6 +86,10 @@ global_grass_actor={
 "type": "vec4",
 "value": Vector4(0, -10000, 0, 0)
 }
+global_grass_actor_2={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, 0)
+}
 global_grass_clock={
 "type": "float",
 "value": 0.0
@@ -121,4 +125,36 @@ global_grass_step_6={
 global_grass_step_7={
 "type": "vec4",
 "value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_8={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_9={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_10={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_grass_step_11={
+"type": "vec4",
+"value": Vector4(0, -10000, 0, -1000)
+}
+global_reflect_actor_base={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+global_reflect_actor_quad={
+"type": "vec4",
+"value": Vector4(1, 1, 0, 0)
+}
+global_reflect_actor_region={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}
+global_reflect_actor_texture={
+"type": "sampler2D",
+"value": ""
 }

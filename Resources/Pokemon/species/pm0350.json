@@ -1,0 +1,84 @@
+{
+  "format_version": 1,
+  "species_id": "pm0350",
+  "national_dex": 350,
+  "regional_dex": null,
+  "display_name": "Milotic",
+
+  "species": {
+    "types": ["agua"],
+    "base_stats": { "hp": 95, "attack": 60, "defense": 79, "special_attack": 100, "special_defense": 125, "speed": 81 },
+    "abilities": { "normal": ["escama_especial", "tenacidad"], "hidden": "gran_encanto" },
+    "growth_rate": "erratic",
+    "base_exp_yield": 189,
+    "ev_yield": { "special_defense": 2 },
+    "catch_rate": 60,
+    "base_friendship": 50,
+    "gender_ratio_female": 0.5,
+    "egg_groups": ["water_1", "dragon"],
+    "egg_cycles": 20,
+    "wild_held_items": [],
+    "evolves_from": "pm0349",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": ["hidropulso"],
+    "level_up": [
+      [1, "azote"], [1, "salpicadura"], [1, "placaje"], [1, "constriccion"], [1, "pistola_agua"],
+      [4, "voz_cautivadora"], [8, "ciclon"], [12, "acua_aro"], [16, "atraccion"], [20, "gota_vital"],
+      [24, "cola_dragon"], [28, "recuperacion"], [32, "acua_cola"], [36, "velo_sagrado"], [40, "surf"],
+      [44, "danza_lluvia"], [48, "enrosque"], [52, "hidrobomba"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Tierno",
+    "description": "Dicen que vive en el fondo de los grandes lagos. Se le considera el Pokémon más bello que existe y se le ha representado en multitud de pinturas y estatuas.",
+    "height_m": 6.2,
+    "weight_kg": 162.0,
+    "habitat": "agua_dulce"
+  },
+
+  "visual": {
+    "gender_differences": true,
+    "model_variants": { "male": 0, "female": 1 },
+    "forms": [],
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           "defaultidle01",
+      "idle_2":           "defaultidle02",
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "roar":             "roar01",
+      "refresh":          "refresh01",
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             "hate01",
+      "eye":              "eye01",
+      "mouth":            "mouth01"
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

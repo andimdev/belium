@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="1_tree"]
+
+[node name="tree_1" instance=ExtResource("1_tree")]
+editor_description = "tree_1.glb sin proyectar sombra, para los árboles sueltos (10-12-2026, menos draw calls en los pases de sombra). Los árboles del TreeMultiMesh siguen usando tree_1.glb y hacen sombra con tree_1_shadow_proxy.glb."
+
+[node name="Branches" parent="TreeRig/Skeleton3D" index="0"]
+cast_shadow = 0
+
+[node name="Branches Autumn" parent="TreeRig/Skeleton3D" index="1"]
+cast_shadow = 0
+
+[node name="Branches Spring" parent="TreeRig/Skeleton3D" index="2"]
+cast_shadow = 0
+
+[node name="Snow" parent="TreeRig/Skeleton3D" index="3"]
+cast_shadow = 0
+
+[node name="Trunk" parent="." index="1"]
+cast_shadow = 0

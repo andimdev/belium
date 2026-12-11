@@ -23,7 +23,11 @@ Source/
 ├── Characters/           CharacterCatalog (characters.json: personaje → hoja, validado contra PlayableCharacters),
 │                         CharacterLibrary (SpriteFrames por personaje, en caché), CharacterVisual3D (nodo: aspecto
 │                         del jugador o de un NPC). Docs/personajes.md
-├── Pokemon/              Pokemon3D (nodo padre de cada Pokémon 3D), datos, formas; Appearance/ = paletas shiny
+├── Pokemon/              PokemonView3D (nodo genérico: especie o glb → modelo + roles de animación), PokemonModelCache
+│   │                     (carga en hilo), Pokemon3D (escenas pmXXXX.tscn), formas; Appearance/ = paletas shiny
+│   ├── Species/          Pokédex de solo lectura: PokemonSpeciesCatalog (species/pmXXXX.json), PokemonSpecies,
+│   │                     PokemonVisualData, PokemonAnimationRole. Docs/integración_pokemon.md §10
+│   └── Playback/         PokemonActionPlayer (roles start/main/loop/end), PokemonClipResolver
 └── World/                Sistemas del mundo (overworld).
     ├── Movement/         OverworldPlayer3D (jugador Player3D: paso por casillas, interpolación visual), MovementGrid3D,
     │                     OverworldInput (acciones y teclas), IVisualPositionSource

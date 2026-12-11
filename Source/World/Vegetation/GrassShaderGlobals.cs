@@ -7,9 +7,10 @@ namespace Belium.World.Vegetation;
 /// </summary>
 public static class GrassShaderGlobals
 {
-	public const int StepSlots = 8;
+	public const int StepSlots = 12;
 
 	private static readonly StringName Actor = "global_grass_actor";
+	private static readonly StringName Actor2 = "global_grass_actor_2";
 	private static readonly StringName Clock = "global_grass_clock";
 	private static readonly StringName[] Steps = BuildStepNames();
 
@@ -27,6 +28,10 @@ public static class GrassShaderGlobals
 	public static void SetActor(Vector3 position, float radius) =>
 		RenderingServer.GlobalShaderParameterSet(Actor, new Vector4(position.X, position.Y, position.Z, radius));
 
+	/// <summary>Segundo actor (el Pokémon seguidor): posición y radio; radio 0 = no hay.</summary>
+	public static void SetSecondActor(Vector3 position, float radius) =>
+		RenderingServer.GlobalShaderParameterSet(Actor2, new Vector4(position.X, position.Y, position.Z, radius));
+
 	/// <summary>Pisada en la ranura <paramref name="slot"/>: posición y hora (reloj de hierba) del paso.</summary>
 	public static void SetStep(int slot, Vector3 position, float time) =>
 		RenderingServer.GlobalShaderParameterSet(Steps[slot], new Vector4(position.X, position.Y, position.Z, time));
@@ -34,6 +39,7 @@ public static class GrassShaderGlobals
 	public static void Reset()
 	{
 		RenderingServer.GlobalShaderParameterSet(Actor, new Vector4(0, -10000, 0, 0));
+		RenderingServer.GlobalShaderParameterSet(Actor2, new Vector4(0, -10000, 0, 0));
 		foreach (var step in Steps)
 			RenderingServer.GlobalShaderParameterSet(step, new Vector4(0, -10000, 0, -1000));
 	}

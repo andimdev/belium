@@ -446,6 +446,7 @@ script = ExtResource("70_water_surface")
 RiseSeconds = 4.0
 FallSeconds = 10.0
 Exposure = 0.7
+ReflectsActors = true
 
 [node name="Lamp1" parent="Props" unique_id=500383206 instance=ExtResource("25_iml8y")]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 1.19, 0, 3.07)

@@ -21,6 +21,8 @@ const BATTLE_WEATHER_TRANSITION_DURATION := 5.0
 const CONTROL_LOCK_MENU := &"menu"
 const CONTROL_LOCK_DIALOGUE := &"dialogue"
 const CONTROL_LOCK_BATTLE := &"battle"
+## Submenú Pokémon (C#: Source/UI/Pokemon/PokemonPartyScreen.cs). Se crea la primera vez que se abre.
+const PARTY_SCREEN_SCENE := "res://Scenes/GUI/pokemon_party_screen.tscn"
 
 ## Raíz persistente de la interfaz del mapa. Los elementos que se agreguen a
 ## Interface permanecen en coordenadas de pantalla, independientes de la
@@ -52,6 +54,9 @@ var _player_control: Node
 var _location_tween: Tween
 var _last_zone_id: StringName
 var _menu_open := false
+## Submenú Pokémon abierto encima del menú (el menú sigue «abierto»: bloqueo y música igual).
+var _party_open := false
+var _party_screen: Control
 var _time_refresh_elapsed := 0.0
 var _map_music_bus_index := -1
 var _map_music_restore_volume_db := 0.0
@@ -276,6 +281,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
+	if _party_open:
+		# El submenú consume sus propias teclas; aquí solo se evita que lleguen al menú.
+		return
+
 	if _menu_open:
 		if physical_key in [KEY_Z, KEY_ESCAPE]:
 			_close_menu()
@@ -286,7 +295,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if physical_key in [KEY_ENTER, KEY_KP_ENTER, KEY_F]:
-		if not _try_start_dialogue():
+		if not _try_interact_follower() and not _try_start_dialogue():
 			_open_menu()
 		get_viewport().set_input_as_handled()
 
@@ -480,6 +489,8 @@ func _open_menu() -> void:
 func _close_menu() -> void:
 	if not _menu_open:
 		return
+	if _party_open:
+		_close_party_screen(false)
 	_menu_open = false
 	_menu.visible = false
 	_interface_mode = InterfaceMode.OVERWORLD
@@ -489,6 +500,9 @@ func _close_menu() -> void:
 
 
 func _on_menu_option_activated(option_id: StringName) -> void:
+	if option_id == &"pokemon":
+		_open_party_screen()
+		return
 	if option_id != &"save":
 		return
 	# Mapas 3D: el autoload Partida guarda mapa, CameraZone, casilla, orientación y tiempo de juego.
@@ -509,6 +523,38 @@ func _on_menu_option_activated(option_id: StringName) -> void:
 		_menu.show_status_message("Partida guardada correctamente.")
 	else:
 		_menu.show_status_message("No se pudo guardar la partida.")
+
+
+func _open_party_screen() -> void:
+	if not _menu_open or _party_open:
+		return
+	if not is_instance_valid(_party_screen):
+		var scene := load(PARTY_SCREEN_SCENE) as PackedScene
+		if scene == null:
+			_menu.show_status_message("No se pudo abrir el equipo Pokémon.")
+			return
+		_party_screen = scene.instantiate() as Control
+		_party_screen.visible = false
+		$Interface.add_child(_party_screen)
+		_party_screen.connect(&"CloseRequested", _on_party_close_requested)
+	_party_open = true
+	_menu.visible = false
+	_party_screen.call(&"Open")
+
+
+func _on_party_close_requested() -> void:
+	_close_party_screen(true)
+
+
+func _close_party_screen(show_menu: bool) -> void:
+	if not _party_open:
+		return
+	_party_open = false
+	if is_instance_valid(_party_screen):
+		_party_screen.call(&"Close")
+	if show_menu and _menu_open:
+		_menu.visible = true
+		_menu.focus_default_option()
 
 
 func _on_battle_command_selected(command_id: StringName) -> void:
@@ -561,6 +607,16 @@ func _set_map_music_ducked(ducked: bool) -> void:
 func _set_map_music_bus_volume(volume_db: float) -> void:
 	if _map_music_bus_index >= 0:
 		AudioServer.set_bus_volume_db(_map_music_bus_index, volume_db)
+
+
+## Pokémon seguidor (C#: PokemonFollower3D, grupo pokemon_follower): si el jugador lo mira, ruge.
+func _try_interact_follower() -> bool:
+	if _interface_mode != InterfaceMode.OVERWORLD:
+		return false
+	for follower in get_tree().get_nodes_in_group(&"pokemon_follower"):
+		if follower.has_method(&"TryInteract") and bool(follower.call(&"TryInteract")):
+			return true
+	return false
 
 
 func _try_start_dialogue() -> bool:

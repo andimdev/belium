@@ -319,6 +319,27 @@ public partial class SaveService : Node
 		return result;
 	}
 
+	/// <summary><c>uid</c> del Pokémon que sigue al jugador, o "" si ninguno.</summary>
+	public string GetFollower() => _current?.Character.Follower ?? "";
+
+	/// <summary>
+	/// Elige el Pokémon que sigue al jugador (en memoria hasta Guardar). Vale "" para ninguno o el uid de un
+	/// Pokémon del equipo que no sea huevo; si no, false y <see cref="LastError"/>.
+	/// </summary>
+	public bool SetFollower(string uid)
+	{
+		if (_current == null)
+			return false;
+		uid ??= "";
+		if (uid.Length > 0 && !_current.Character.Party.Exists(p => p != null && p.Uid == uid && !p.IsEgg))
+		{
+			LastError = $"El Pokémon {uid} no está en el equipo o es un huevo.";
+			return false;
+		}
+		_current.Character.Follower = uid;
+		return true;
+	}
+
 	public string GetPlayerCharacter() => _current?.PlayerCharacter ?? "";
 
 	public string GetStoryId() => _current?.StoryId ?? "";

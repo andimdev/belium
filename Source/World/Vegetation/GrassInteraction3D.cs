@@ -13,9 +13,15 @@ namespace Belium.World.Vegetation;
 /// <item>En cada paso sobre hierba alta lanza mini hojas: 0..máx por la izquierda y 0..máx por la derecha.</item>
 /// </list>
 /// Para saber si un punto tiene hierba lee, al arrancar, las instancias de los mesh assets de Terrain3D.
+/// <para>Otros actores (<see cref="IGrassActor"/> en el grupo <see cref="ActorGroup"/>, como el Pokémon seguidor)
+/// también la pisan: el más cercano al jugador abre la hierba (global_grass_actor_2) y todos dejan pisadas y
+/// mini hojas, una cada media casilla recorrida (una por casilla si corren).</para>
 /// </summary>
 public partial class GrassInteraction3D : Node3D
 {
+	/// <summary>Grupo de los <see cref="IGrassActor"/> que pisan la hierba además del jugador.</summary>
+	public const string ActorGroup = "grass_actors";
+	private const double ActorRefreshInterval = 0.5;
 
 	[Export(PropertyHint.NodePathValidTypes, "Node3D")] public NodePath PlayerPath { get; set; }
 	[Export(PropertyHint.NodePathValidTypes, "Terrain3D")] public NodePath TerrainPath { get; set; }
@@ -66,12 +72,27 @@ public partial class GrassInteraction3D : Node3D
 	private float _clock;
 	private int _stepIndex;
 
+	// Otros actores: dónde dejaron la última pisada y qué pie toca.
+	private sealed class ActorTrack
+	{
+		public IGrassActor Actor;
+		public Vector3 LastStep;
+		public Vector3 LastFrame;
+		public int Foot;
+	}
+
+	private readonly List<ActorTrack> _actors = new();
+	private double _actorRefreshIn;
+	private float _cellSize = 1f;
+
 	/// <summary>Reloj que se publica en global_grass_clock (s).</summary>
 	public float Clock => _clock;
 	/// <summary>Mechones de hierba indexados.</summary>
 	public int IndexedTufts => _grass.Count;
 	/// <summary>Pisadas sobre hierba publicadas desde el inicio.</summary>
 	public int StepsOnGrass => _stepIndex;
+	/// <summary>Pisadas sobre hierba de otros actores (el Pokémon seguidor) desde el inicio.</summary>
+	public int ActorStepsOnGrass { get; private set; }
 	/// <summary>Mini hojas vivas ahora mismo.</summary>
 	public int ActiveLeaves => _leaves?.ActiveCount ?? 0;
 
@@ -120,8 +141,12 @@ public partial class GrassInteraction3D : Node3D
 			GrassShaderGlobals.SetActor(p, Mathf.Max(radius, 0.001f));
 		}
 		ProcessPendingSteps();
+		UpdateActors(delta);
 		_leaves?.Update(dt);
 	}
+
+	/// <summary>Añade un mechón a mano (pruebas sin Terrain3D, hierba que no sea de Terrain3D).</summary>
+	public void AddGrassTuft(Vector3 worldPosition) => _grass.Add(new Vector2(worldPosition.X, worldPosition.Z));
 
 	/// <summary>True si hay hierba alta de Terrain3D a menos de GrassDetectRadius del punto.</summary>
 	public bool IsOnGrass(Vector3 worldPosition) => _grass.AnyWithin(worldPosition, GrassDetectRadius);
@@ -140,6 +165,105 @@ public partial class GrassInteraction3D : Node3D
 		if (OS.IsStdOutVerbose())
 			GD.Print($"GrassInteraction3D: {_grass.Count} mechones de hierba indexados.");
 	}
+
+	// ---------------------------------------------------------------- otros actores
+
+	private void UpdateActors(double delta)
+	{
+		_actorRefreshIn -= delta;
+		if (_actorRefreshIn <= 0)
+		{
+			_actorRefreshIn = ActorRefreshInterval;
+			RefreshActors();
+		}
+		if (_player is OverworldPlayer3D stepper)
+			_cellSize = stepper.CellSize;
+
+		ActorTrack nearest = null;
+		float nearestDistance = float.MaxValue;
+		for (int i = _actors.Count - 1; i >= 0; i--)
+		{
+			ActorTrack track = _actors[i];
+			if (track.Actor is not GodotObject obj || !IsInstanceValid(obj))
+			{
+				_actors.RemoveAt(i);
+				continue;
+			}
+			if (!track.Actor.GrassActive)
+			{
+				track.LastStep = new Vector3(float.NaN, 0, 0);
+				continue;
+			}
+			Vector3 p = track.Actor.GrassPosition;
+			TrackActorSteps(track, p);
+			float d = IsInstanceValid(_player) ? Flat(p - _player.GlobalPosition).Length() : 0f;
+			if (d < nearestDistance)
+			{
+				nearestDistance = d;
+				nearest = track;
+			}
+		}
+
+		if (nearest != null)
+		{
+			Vector3 p = nearest.Actor.GrassPosition;
+			float radius = IsOnGrass(p) ? nearest.Actor.GrassRadius : 0f;
+			GrassShaderGlobals.SetSecondActor(p, Mathf.Max(radius, 0.001f));
+		}
+		else
+		{
+			GrassShaderGlobals.SetSecondActor(new Vector3(0, -10000, 0), 0f);
+		}
+	}
+
+	private void RefreshActors()
+	{
+		foreach (Node node in GetTree().GetNodesInGroup(ActorGroup))
+		{
+			if (node is not IGrassActor actor || node == _player)
+				continue;
+			bool known = false;
+			foreach (ActorTrack t in _actors)
+				known |= ReferenceEquals(t.Actor, actor);
+			if (!known)
+				_actors.Add(new ActorTrack { Actor = actor, LastStep = new Vector3(float.NaN, 0, 0) });
+		}
+	}
+
+	/// <summary>Una pisada cada media casilla recorrida (una por casilla corriendo), pie izquierdo y derecho alternos.</summary>
+	private void TrackActorSteps(ActorTrack track, Vector3 position)
+	{
+		if (!track.LastStep.IsFinite())
+		{
+			track.LastStep = track.LastFrame = position;
+			return;
+		}
+		// Saltó de un fotograma a otro (aparece, puerta, teletransporte): empezar de nuevo sin pisada.
+		bool jumped = Flat(position - track.LastFrame).Length() > _cellSize * 0.75f;
+		track.LastFrame = position;
+		Vector3 moved = Flat(position - track.LastStep);
+		float length = moved.Length();
+		if (jumped || length > _cellSize * 2f)
+		{
+			track.LastStep = position;
+			return;
+		}
+		bool running = track.Actor.GrassRunning;
+		float stride = _cellSize / Mathf.Max(running ? StepsPerCellRunning : StepsPerCellWalking, 1);
+		if (length < stride)
+			return;
+		Vector3 direction = moved / length;
+		Vector3 side = direction.Cross(Vector3.Up).Normalized();
+		float offset = Mathf.Clamp(track.Actor.GrassRadius * 0.25f, FootOffset, 0.4f);
+		float foot = track.Foot++ % 2 == 0 ? -1f : 1f;
+		track.LastStep = position;
+		if (Footstep(position + side * foot * offset, direction, running))
+			ActorStepsOnGrass++;
+	}
+
+	private static Vector3 Flat(Vector3 v) => new(v.X, 0, v.Z);
+
+	// ---------------------------------------------------------------- jugador
 
 	private void OnGridStepStarted(Vector3 startPosition, Vector3 targetPosition, Vector3 direction)
 	{
@@ -183,15 +307,15 @@ public partial class GrassInteraction3D : Node3D
 		}
 	}
 
-	private void Footstep(Vector3 position, Vector3 direction, bool running)
+	private bool Footstep(Vector3 position, Vector3 direction, bool running)
 	{
 		if (!IsOnGrass(position))
-			return;
+			return false;
 		int slot = _stepIndex % GrassShaderGlobals.StepSlots;
 		_stepIndex++;
 		GrassShaderGlobals.SetStep(slot, position, _clock);
 		if (_leaves == null)
-			return;
+			return true;
 		var side = direction.Cross(Vector3.Up).Normalized();
 		float boost = running ? 1.2f : 1f;
 		// Izquierda y derecha se sortean por separado: min..max hojas cada una (siempre se ve alguna).
@@ -200,5 +324,6 @@ public partial class GrassInteraction3D : Node3D
 			_leaves.Spawn(position, direction, -side, boost);
 		for (int i = _rng.RandiRange(min, MaxLeavesPerSide); i > 0; i--)
 			_leaves.Spawn(position, direction, side, boost);
+		return true;
 	}
 }

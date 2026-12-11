@@ -60,6 +60,11 @@ public sealed class CharacterState
 	public string HealPoint { get; set; } = "";
 	public int Money { get; set; }
 	public List<PokemonInstance> Party { get; set; } = new();
+	/// <summary>
+	/// <c>uid</c> del Pokémon del equipo que sigue al jugador (Docs/integración_pokemon.md §6.1), o "" para ninguno.
+	/// Si está debilitado deja de seguir, pero el uid se conserva y vuelve a seguir al curarse.
+	/// </summary>
+	public string Follower { get; set; } = "";
 	public List<PcBox> Boxes { get; set; } = new();
 	public DaycareState Daycare { get; set; } = new();
 	public BagState Bag { get; set; } = new();

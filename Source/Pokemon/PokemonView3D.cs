@@ -1,0 +1,461 @@
+using System.Collections.Generic;
+using Belium.Pokemon.Playback;
+using Belium.Pokemon.Species;
+using Godot;
+
+namespace Belium.Pokemon;
+
+/// <summary>
+/// Nodo genérico de Pokémon 3D. Dos formas de usarlo:
+/// <list type="bullet">
+/// <item><see cref="SpeciesId"/> (<c>pm0350</c>): lee <c>species/pm0350.json</c>, carga su modelo y entiende sus
+/// roles de animación (<see cref="PlayAction"/> / <see cref="EndAction"/>).</item>
+/// <item><see cref="ModelPath"/>: cualquier <c>.glb</c>, <c>.gltf</c> o escena, sin datos de especie; solo clips
+/// por nombre (<see cref="PlayClip"/>).</item>
+/// </list>
+/// La carga va en segundo plano y se comparte entre instancias (<see cref="PokemonModelCache"/>). El nodo solo
+/// coordina: los datos son de <see cref="PokemonSpeciesCatalog"/> y las acciones de <see cref="PokemonActionPlayer"/>.
+/// No sabe nada de menús, seguidor ni combate.
+/// </summary>
+[Tool]
+[GlobalClass]
+public partial class PokemonView3D : Node3D
+{
+	/// <summary>Se emite cuando el modelo ya está instanciado como hijo.</summary>
+	[Signal] public delegate void ModelLoadedEventHandler(Node3D model);
+
+	/// <summary>Se emite si la ruta no existe o no es una escena.</summary>
+	[Signal] public delegate void ModelLoadFailedEventHandler(string path);
+
+	/// <summary>Se emite al terminar un clip que no es bucle (nombre tal como está en el AnimationPlayer).</summary>
+	[Signal] public delegate void ClipFinishedEventHandler(StringName clip);
+
+	/// <summary>Un rol por fases llegó a su <c>loop</c> (p. ej. el ataque está cargando).</summary>
+	[Signal] public delegate void ActionLoopingEventHandler(string role);
+
+	/// <summary>Un rol terminó del todo (tras su <c>end</c>, o un clip suelto sin bucle).</summary>
+	[Signal] public delegate void ActionFinishedEventHandler(string role);
+
+	private const string ModelNodeName = "Model";
+
+	private string _speciesId = "";
+	private string _gender = "";
+	private string _modelPath = "";
+	private int _variantIndex;
+	private string _loadingPath = "";
+
+	/// <summary>
+	/// Especie (<c>pm0350</c>). Al asignarla se lee su json y, si <see cref="ModelPath"/> está vacío o era el de otra
+	/// especie, se usa el modelo de la especie.
+	/// </summary>
+	[Export]
+	public string SpeciesId
+	{
+		get => _speciesId;
+		set
+		{
+			if (_speciesId == value)
+				return;
+			string previousModel = SpeciesData?.Visual.ModelPath ?? "";
+			_speciesId = value ?? "";
+			SpeciesData = PokemonSpeciesCatalog.Get(_speciesId);
+			if (SpeciesData != null && (_modelPath.Length == 0 || _modelPath == previousModel))
+				_modelPath = SpeciesData.Visual.ModelPath;
+			ApplyGender();
+			if (IsInsideTree())
+				Reload();
+		}
+	}
+
+	/// <summary>
+	/// Sexo del ejemplar (<c>male</c>, <c>female</c> o vacío). Con datos de especie elige la variante del modelo
+	/// según <c>visual.model_variants</c>; sin ellos no hace nada.
+	/// </summary>
+	[Export(PropertyHint.Enum, ",male,female")]
+	public string Gender
+	{
+		get => _gender;
+		set
+		{
+			_gender = value ?? "";
+			ApplyGender();
+		}
+	}
+
+	/// <summary>Modelo a mostrar: <c>res://…/pm0350.glb</c>, un <c>.gltf</c> o una escena. Vacío = nada.</summary>
+	[Export(PropertyHint.File, "*.glb,*.gltf,*.tscn,*.scn")]
+	public string ModelPath
+	{
+		get => _modelPath;
+		set
+		{
+			if (_modelPath == value)
+				return;
+			_modelPath = value ?? "";
+			if (IsInsideTree())
+				Reload();
+		}
+	}
+
+	/// <summary>
+	/// Variante visible cuando el modelo trae varias (macho/hembra o formas, una por esqueleto, ordenadas por el
+	/// nombre del nodo padre). Con una sola variante no hace nada. <see cref="Gender"/> la fija si hay especie.
+	/// </summary>
+	[Export(PropertyHint.Range, "0,8,1")]
+	public int VariantIndex
+	{
+		get => _variantIndex;
+		set
+		{
+			_variantIndex = Mathf.Max(0, value);
+			if (Model != null)
+				ApplyVariant();
+		}
+	}
+
+	/// <summary>Rol que empieza al cargar, si hay datos de especie. Vacío = ninguno.</summary>
+	[Export] public string AutoplayAction { get; set; } = "wait";
+
+	/// <summary>Clip que empieza al cargar si no hay datos de especie (nombre completo o final).</summary>
+	[Export] public string AutoplayClip { get; set; } = "defaultwait01_loop";
+
+	/// <summary>Velocidad de todas las animaciones (1 = normal).</summary>
+	[Export(PropertyHint.Range, "0,4,0.05")]
+	public float AnimationSpeed
+	{
+		get => _animationSpeed;
+		set
+		{
+			_animationSpeed = value;
+			if (Animations != null)
+				Animations.SpeedScale = value;
+		}
+	}
+	private float _animationSpeed = 1f;
+
+	/// <summary>En el juego, true carga en segundo plano. En el editor siempre se carga al momento.</summary>
+	[Export] public bool LoadInBackground { get; set; } = true;
+
+	/// <summary>Datos de la especie, o null si no hay <see cref="SpeciesId"/> o su json no existe.</summary>
+	public PokemonSpecies SpeciesData { get; private set; }
+
+	/// <summary>Raíz del modelo instanciado, o null si aún no hay.</summary>
+	public Node3D Model { get; private set; }
+
+	/// <summary>AnimationPlayer del modelo, o null si no trae animaciones.</summary>
+	public AnimationPlayer Animations { get; private set; }
+
+	/// <summary>True mientras se espera la carga en segundo plano.</summary>
+	public bool IsLoading => _loadingPath.Length > 0;
+
+	/// <summary>Rol en curso (vacío si no hay o si se usa <see cref="PlayClip"/>).</summary>
+	public string CurrentAction => _actions?.CurrentRole ?? "";
+
+	/// <summary>Fase del rol en curso: <c>None</c>, <c>Start</c>, <c>Main</c>, <c>Loop</c> o <c>End</c>.</summary>
+	public string CurrentActionPhase => (_actions?.CurrentPhase ?? PokemonActionPlayer.Phase.None).ToString();
+
+	private readonly PokemonFormSelector _variants = new();
+	private PokemonActionPlayer _actions;
+	private string _pendingAction = "";
+
+	public override void _Ready()
+	{
+		SetProcess(false);
+		Reload();
+	}
+
+	public override void _ExitTree()
+	{
+		_loadingPath = "";
+		SetProcess(false);
+	}
+
+	/// <summary>Cambia el modelo (igual que asignar <see cref="ModelPath"/>).</summary>
+	public void Load(string path) => ModelPath = path;
+
+	/// <summary>Vuelve a cargar el modelo de <see cref="ModelPath"/>.</summary>
+	public void Reload()
+	{
+		ClearModel();
+		_loadingPath = "";
+		SetProcess(false);
+		if (_modelPath.Length == 0)
+			return;
+
+		if (Engine.IsEditorHint() || !LoadInBackground || PokemonModelCache.Get(_modelPath) != null)
+		{
+			Spawn(_modelPath, PokemonModelCache.LoadNow(_modelPath));
+			return;
+		}
+
+		if (!PokemonModelCache.Request(_modelPath))
+		{
+			Fail(_modelPath);
+			return;
+		}
+		_loadingPath = _modelPath;
+		SetProcess(true);
+	}
+
+	public override void _Process(double delta)
+	{
+		if (_loadingPath.Length == 0)
+		{
+			SetProcess(false);
+			return;
+		}
+		switch (PokemonModelCache.Poll(_loadingPath))
+		{
+			case PokemonModelCache.Status.Loading:
+				return;
+			case PokemonModelCache.Status.Ready:
+				string path = _loadingPath;
+				_loadingPath = "";
+				SetProcess(false);
+				if (path == _modelPath)
+					Spawn(path, PokemonModelCache.Get(path));
+				break;
+			default:
+				string failed = _loadingPath;
+				_loadingPath = "";
+				SetProcess(false);
+				Fail(failed);
+				break;
+		}
+	}
+
+	// ---- Roles de visual.animations ----
+
+	/// <summary>True si la especie tiene ese rol con algún clip.</summary>
+	public bool HasAction(string role) => SpeciesData?.Visual.GetRole(role) != null;
+
+	/// <summary>
+	/// Empieza un rol de <c>visual.animations</c> (<c>walk</c>, <c>roar</c>, <c>sleep</c>…) con 0,15 s de mezcla.
+	/// Un rol por fases se queda en su <c>loop</c> hasta <see cref="EndAction"/>. Si el modelo aún carga, empieza al
+	/// terminar. False si la especie no tiene el rol.
+	/// </summary>
+	public bool PlayAction(string role) => PlayActionBlended(role, 0.15);
+
+	/// <summary>Como <see cref="PlayAction"/>, con la mezcla en segundos.</summary>
+	public bool PlayActionBlended(string role, double blendSeconds)
+	{
+		if (!HasAction(role))
+		{
+			if (SpeciesData != null)
+				GD.PushWarning($"PokemonView3D: {SpeciesData.SpeciesId} no tiene el rol «{role}».");
+			return false;
+		}
+		if (_actions == null)
+		{
+			_pendingAction = role;	// el modelo aún no está
+			return true;
+		}
+		return _actions.Play(role, blendSeconds);
+	}
+
+	/// <summary>Termina el rol en curso: reproduce su <c>end</c> y vuelve al reposo. False si no había rol.</summary>
+	public bool EndAction() => EndActionBlended(0.15);
+
+	/// <summary>Como <see cref="EndAction"/>, con la mezcla en segundos.</summary>
+	public bool EndActionBlended(double blendSeconds) => _actions?.End(blendSeconds) ?? false;
+
+	// ---- Clips sueltos (sirve también sin especie) ----
+
+	/// <summary>Nombres de todos los clips del modelo (vacío si no hay modelo o no tiene animaciones).</summary>
+	public string[] GetClipNames()
+	{
+		if (Animations == null)
+			return System.Array.Empty<string>();
+		var list = new List<string>();
+		foreach (StringName name in Animations.GetAnimationList())
+			list.Add(name);
+		return list.ToArray();
+	}
+
+	/// <summary>Clip real para un nombre completo o su final (ver <see cref="PokemonClipResolver"/>). "" si no hay.</summary>
+	public string FindClip(string name) => PokemonClipResolver.Resolve(Animations, name, VisibleVariantPrefix());
+
+	/// <summary>Reproduce un clip con 0,15 s de mezcla, fuera de los roles. False si no existe.</summary>
+	public bool PlayClip(string name) => PlayClipBlended(name, 0.15);
+
+	/// <summary>
+	/// Como <see cref="PlayClip"/>, con la mezcla en segundos (0 = corte seco). Nombre aparte porque GDScript no ve
+	/// los parámetros opcionales ni las sobrecargas de C#.
+	/// </summary>
+	public bool PlayClipBlended(string name, double blendSeconds)
+	{
+		string clip = FindClip(name);
+		if (clip.Length == 0)
+			return false;
+		_actions?.Reset();
+		Animations.Play(clip, blendSeconds);
+		return true;
+	}
+
+	/// <summary>Duración en segundos de un clip (ver <see cref="FindClip"/>), o 0 si no existe.</summary>
+	public double GetClipLength(string name)
+	{
+		string clip = FindClip(name);
+		return clip.Length == 0 ? 0 : Animations.GetAnimation(clip).Length;
+	}
+
+	/// <summary>Primer AnimationPlayer bajo <paramref name="root"/> (incluido), o null.</summary>
+	public static AnimationPlayer FindAnimationPlayer(Node root)
+	{
+		if (root is AnimationPlayer player)
+			return player;
+		foreach (Node child in root.GetChildren())
+		{
+			AnimationPlayer found = FindAnimationPlayer(child);
+			if (found != null)
+				return found;
+		}
+		return null;
+	}
+
+	/// <summary>Nombre de clip sin la extensión de origen (<c>.gfbanm</c> o <c>_gfbanm</c>).</summary>
+	public static string CleanClipName(string name) => PokemonClipResolver.Clean(name);
+
+	// ---- Interno ----
+
+	private void Spawn(string path, PackedScene scene)
+	{
+		if (scene == null)
+		{
+			Fail(path);
+			return;
+		}
+		ClearModel();
+		Node instance = scene.Instantiate();
+		if (instance is not Node3D model)
+		{
+			instance.Free();
+			GD.PushWarning($"PokemonView3D: la raíz de {path} no es un Node3D.");
+			Fail(path);
+			return;
+		}
+		model.Name = ModelNodeName;
+		AddChild(model);	// sin Owner: no se guarda dentro de la escena que usa este nodo
+		Model = model;
+		Animations = FindAnimationPlayer(model);
+		if (Animations != null)
+		{
+			Animations.SpeedScale = _animationSpeed;
+			Animations.AnimationFinished += OnAnimationFinished;
+			if (SpeciesData != null)
+			{
+				_actions = new PokemonActionPlayer(Animations, SpeciesData.Visual, FindClip);
+				_actions.Looping += OnActionLooping;
+				_actions.Finished += OnActionFinished;
+			}
+		}
+		_variants.Show(Model, _variantIndex);
+		StartAutoplay();
+		EmitSignal(SignalName.ModelLoaded, model);
+	}
+
+	private void StartAutoplay()
+	{
+		string pending = _pendingAction;
+		_pendingAction = "";
+		if (_actions != null)
+		{
+			if (pending.Length > 0 && _actions.Play(pending, 0))
+				return;
+			if (!string.IsNullOrEmpty(AutoplayAction) && _actions.Play(AutoplayAction, 0))
+				return;
+		}
+		if (!string.IsNullOrEmpty(AutoplayClip))
+			PlayClipBlended(AutoplayClip, 0);
+	}
+
+	private void ApplyGender()
+	{
+		if (SpeciesData != null && SpeciesData.Visual.GenderDifferences)
+			VariantIndex = SpeciesData.Visual.VariantFor(_gender);
+	}
+
+	private void ApplyVariant()
+	{
+		_variants.Show(Model, _variantIndex);
+		if (Animations == null || !Animations.IsPlaying())
+			return;
+		if (_actions != null && _actions.CurrentPhase != PokemonActionPlayer.Phase.None)
+		{
+			_actions.Refresh();
+			return;
+		}
+		// Clip suelto de la variante anterior: pasar al equivalente de la nueva.
+		PlayClipBlended(PokemonClipResolver.WithoutVariant(Animations.CurrentAnimation), 0);
+	}
+
+	private string VisibleVariantPrefix()
+	{
+		if (Model == null)
+			return "";
+		foreach (Skeleton3D skeleton in GetSkeletons(Model))
+		{
+			if (!skeleton.Visible)
+				continue;
+			// "pm0350_01_00_trmdl/Skeleton3D" → "pm0350_01_00"
+			string parentName = skeleton.GetParent() is { } parent ? parent.Name : "";
+			foreach (string candidate in new[] { (string)skeleton.Name, parentName })
+			{
+				string[] parts = candidate.Split('_', '.');
+				if (parts.Length >= 3 && parts[0].StartsWith("pm"))
+					return $"{parts[0]}_{parts[1]}_{parts[2]}";
+			}
+		}
+		return "";
+	}
+
+	private static List<Skeleton3D> GetSkeletons(Node root)
+	{
+		var list = new List<Skeleton3D>();
+		var stack = new Stack<Node>();
+		stack.Push(root);
+		while (stack.Count > 0)
+		{
+			Node node = stack.Pop();
+			if (node is Skeleton3D skeleton)
+				list.Add(skeleton);
+			foreach (Node child in node.GetChildren())
+				stack.Push(child);
+		}
+		return list;
+	}
+
+	private void OnAnimationFinished(StringName clip)
+	{
+		EmitSignal(SignalName.ClipFinished, clip);
+		_actions?.OnClipFinished(clip);
+	}
+
+	private void OnActionLooping(string role) => EmitSignal(SignalName.ActionLooping, role);
+
+	private void OnActionFinished(string role) => EmitSignal(SignalName.ActionFinished, role);
+
+	private void ClearModel()
+	{
+		if (_actions != null)
+		{
+			_actions.Looping -= OnActionLooping;
+			_actions.Finished -= OnActionFinished;
+			_actions = null;
+		}
+		if (Model == null)
+			return;
+		if (Animations != null && IsInstanceValid(Animations))
+			Animations.AnimationFinished -= OnAnimationFinished;
+		RemoveChild(Model);
+		Model.QueueFree();
+		Model = null;
+		Animations = null;
+	}
+
+	private void Fail(string path)
+	{
+		GD.PushWarning($"PokemonView3D: no se pudo cargar el modelo {path}.");
+		EmitSignal(SignalName.ModelLoadFailed, path);
+	}
+}

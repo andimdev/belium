@@ -79,6 +79,21 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	/// </summary>
 	public Vector3 LogicalPosition => _isStepping ? _stepTarget : GlobalPosition;
 
+	/// <summary>Lado de una casilla en metros (la de <c>MovementGridPath</c> o <see cref="FallbackCellSize"/>).</summary>
+	public float CellSize => GetCellSize();
+
+	/// <summary>Dirección del mundo hacia la que mira el personaje (según <see cref="FacingDirection"/> y la cámara).</summary>
+	public Vector3 GetFacingVector()
+	{
+		Vector3 right = ScreenRightDirection();
+		Vector3 up = Vector3.Up.Cross(right);
+		if (FacingDirection == FacingRight)
+			return right;
+		if (FacingDirection == FacingLeft)
+			return -right;
+		return FacingDirection == FacingUp ? up : -up;
+	}
+
 	private AnimatedSprite3D _animatedSprite;
 	private MovementGrid3D _movementGrid;
 	private Camera3D _viewCamera;
