@@ -135,11 +135,20 @@ func _run() -> void:
 	_closed = false
 	await _key(KEY_Z)
 	_check(_closed, "Z pide volver al menú")
+	_check(int(screen.get(&"PinnedModelCount")) >= 1, "abierto retiene los modelos del equipo (%d)" % int(screen.get(&"PinnedModelCount")))
 	screen.call(&"Close")
 	_check(not screen.visible, "Close() lo oculta")
+	_check(int(screen.get(&"PinnedModelCount")) == 0, "Close() suelta los modelos")
 
+	# UIRoot lo borra al cerrar: no debe quedar nada vivo (modelo ni SubViewport).
+	var viewport := stage.get_child(0) if stage.get_child_count() > 0 else null
 	screen.queue_free()
 	await process_frame
+	await process_frame
+	_check(not is_instance_valid(view), "al borrarlo se libera el modelo 3D")
+	_check(viewport == null or not is_instance_valid(viewport), "y su SubViewport")
+	var ui_src := FileAccess.get_file_as_string("res://Scripts/ui_root.gd")
+	_check(ui_src.contains("_party_screen.queue_free()"), "UIRoot borra el submenú al cerrarlo")
 	_finish()
 
 

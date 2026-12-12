@@ -46,6 +46,33 @@ agua puede fijar los suyos antes del `#include`.
   casilla). Funciona con streaming porque el caster busca el grupo, no rutas.
 - Surf: el personaje está sobre el agua, así que el caster ya la detecta (distancia 0). Solo hay que tener en cuenta
   que el sprite irá más alto (encima del Pokémon); el caster lo lee del propio `AnimatedSprite3D`.
-- NPC en sprite: añadir el mismo nodo `WaterReflection`. Hoy hay una sola ranura global: si varios están cerca del
-  agua, se refleja el de más intensidad (`Priority` desempata).
+- NPC en sprite: añadir el mismo nodo `WaterReflection`. Hay una sola ranura global para sprites: si varios están
+  cerca del agua, se refleja el de más intensidad (`Priority` desempata).
 - Apagar en juego: `WaterReflection.Strength = 0`, o `ReflectsActors = false` en el agua.
+
+## Modelos 3D (Pokémon seguidor)
+
+El seguidor no es un sprite, así que usa una **segunda ranura** del shader (`global_reflect_actor2_base`, `_quad`,
+`_texture` en `project.godot`) y otro nodo:
+
+| Pieza | Dónde | Qué hace |
+|---|---|---|
+| `WaterReflectionModel3D` | `Source/World/Water/WaterReflectionModel3D.cs`, hijo `WaterReflection` que crea `PokemonFollower3D` con `Source = PokemonView3D` | Cerca de un agua que refleja, fotografía el modelo «desde debajo del agua» y publica la foto en la ranura 2. |
+
+1. Hay una copia del modelo (misma escena, sin AnimationPlayer ni sombras) en una `SubViewport` con su propio mundo.
+   Cada fotograma copia la pose hueso a hueso y la visibilidad, así que vale con cualquier glb, forma o variante.
+2. La cámara de la foto se pone en el reflejo de la cámara del juego bajo el plano del agua, mirando con la misma
+   orientación que la tarjeta billboard del shader. El encuadre (frustum descentrado) se ajusta a la caja de los
+   huesos + `Padding` (siempre hasta el suelo), proyectada por sus esquinas, en una foto cuadrada de `Resolution` px.
+3. El shader del agua trata la foto como una tarjeta vertical, igual que el sprite: mismas olas, mismo
+   desvanecido y tinte. Si los dos reflejos caen en el mismo píxel, gana el más cercano a la superficie.
+4. La copia se dibuja con luz ambiente blanca (colores tal cual); el agua la ilumina con sol, luna y faroles.
+5. Lejos del agua (`NearDistance` 2.5 m + `FadeDistance` 1.5 m) la SubViewport se apaga y no cuesta nada. También
+   se apaga mientras el seguidor está oculto (dentro de la Poké Ball).
+
+Ajustes en el nodo: `Strength` (1), `Resolution` (320), `Padding` (0.25 m), `NearDistance`, `FadeDistance`,
+`MaxHeightAboveWater`. Otro modelo 3D (NPC Pokémon, surf) puede usar el mismo nodo con su `Source`; hoy hay una ranura
+para modelos, así que solo uno a la vez.
+
+Prueba con capturas: `Tools/Pokemon/test_follower_reflection_shots.gd` (con ventana) → `Tools/Pokemon/_shots/`
+`reflejo_con.png`, `reflejo_sin.png` y `reflejo_foto.png` (la foto de la SubViewport).

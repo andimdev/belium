@@ -10,6 +10,10 @@ namespace Belium.Pokemon;
 ///
 /// Uso: llamar a <see cref="Request"/> y luego <see cref="Poll"/> cada frame hasta que deje de devolver
 /// <see cref="Status.Loading"/>.
+///
+/// Memoria: quien use una ruta la retiene con <see cref="Acquire"/> y la suelta con <see cref="Release"/>
+/// (PokemonView3D lo hace solo; el submenú retiene el equipo mientras está abierto). Cuando nadie la usa, la caché la
+/// olvida y Godot libera mallas y texturas de la VRAM en cuanto se borran las instancias.
 /// </summary>
 public static class PokemonModelCache
 {
@@ -18,9 +22,42 @@ public static class PokemonModelCache
 	private static readonly Dictionary<string, PackedScene> Loaded = new();
 	private static readonly HashSet<string> Pending = new();
 	private static readonly HashSet<string> Broken = new();
+	private static readonly Dictionary<string, int> Users = new();
+
+	/// <summary>Rutas guardadas ahora mismo (pruebas y diagnóstico).</summary>
+	public static int LoadedCount => Loaded.Count;
+
+	/// <summary>True si la ruta está guardada en la caché.</summary>
+	public static bool IsCached(string path) => !string.IsNullOrEmpty(path) && Loaded.ContainsKey(path);
+
+	/// <summary>Usuarios que retienen la ruta ahora mismo.</summary>
+	public static int UserCount(string path) => !string.IsNullOrEmpty(path) && Users.TryGetValue(path, out int n) ? n : 0;
+
+	/// <summary>Retiene la ruta: no se olvida mientras alguien la retenga.</summary>
+	public static void Acquire(string path)
+	{
+		if (string.IsNullOrEmpty(path))
+			return;
+		Users[path] = UserCount(path) + 1;
+	}
+
+	/// <summary>Suelta la ruta. Si ya nadie la retiene, la caché la olvida (su VRAM se libera con las instancias).</summary>
+	public static void Release(string path)
+	{
+		if (string.IsNullOrEmpty(path) || !Users.TryGetValue(path, out int n))
+			return;
+		if (n > 1)
+		{
+			Users[path] = n - 1;
+			return;
+		}
+		Users.Remove(path);
+		Loaded.Remove(path);
+	}
 
 	/// <summary>Escena ya cargada, o null.</summary>
-	public static PackedScene Get(string path) => Loaded.TryGetValue(path, out PackedScene scene) ? scene : null;
+	public static PackedScene Get(string path) =>
+		!string.IsNullOrEmpty(path) && Loaded.TryGetValue(path, out PackedScene scene) ? scene : null;
 
 	/// <summary>Empieza a cargar <paramref name="path"/> si hace falta. Devuelve false si la ruta no existe.</summary>
 	public static bool Request(string path)
@@ -95,7 +132,8 @@ public static class PokemonModelCache
 	private static PackedScene Store(string path, PackedScene scene)
 	{
 		PrepareAnimations(scene);
-		Loaded[path] = scene;
+		if (UserCount(path) > 0)
+			Loaded[path] = scene;
 		return scene;
 	}
 

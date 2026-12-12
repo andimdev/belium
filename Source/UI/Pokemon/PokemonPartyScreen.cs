@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.Pokemon;
 using Belium.Pokemon.Species;
 using Belium.Save;
 using Belium.Save.Model;
@@ -13,6 +14,10 @@ namespace Belium.UI.Pokemon;
 ///
 /// Controles: ↑/↓ o el ratón eligen; ←/→ o arrastrar giran el modelo; clic sobre el modelo = rugido; Z o Esc
 /// emiten <see cref="CloseRequested"/> (UIRoot vuelve al menú).
+///
+/// Memoria: mientras está abierto retiene en <see cref="PokemonModelCache"/> los modelos de todo el equipo (cambiar
+/// de hueco no vuelve a leer el disco). UIRoot lo borra al cerrarlo: así se sueltan y su VRAM se libera, salvo la
+/// del modelo que siga en uso (el Pokémon seguidor).
 /// </summary>
 public partial class PokemonPartyScreen : Control
 {
@@ -37,6 +42,7 @@ public partial class PokemonPartyScreen : Control
 	private AudioStreamPlayer _click;
 	private int _selected = -1;
 	private Tween _intro;
+	private readonly List<string> _pinned = new();
 
 	public override void _Ready()
 	{
@@ -62,6 +68,34 @@ public partial class PokemonPartyScreen : Control
 	{
 		Visible = false;
 		_intro?.Kill();
+		UnpinModels();
+	}
+
+	public override void _ExitTree() => UnpinModels();
+
+	/// <summary>Modelos que retiene ahora (pruebas).</summary>
+	public int PinnedModelCount => _pinned.Count;
+
+	/// <summary>Retiene y empieza a cargar los modelos de todo el equipo.</summary>
+	private void PinModels()
+	{
+		UnpinModels();
+		foreach (PartySlotData data in _party)
+		{
+			string path = data.Species?.Visual.ModelPath ?? "";
+			if (path.Length == 0 || data.Instance.IsEgg || _pinned.Contains(path))
+				continue;
+			PokemonModelCache.Acquire(path);
+			PokemonModelCache.Request(path);
+			_pinned.Add(path);
+		}
+	}
+
+	private void UnpinModels()
+	{
+		foreach (string path in _pinned)
+			PokemonModelCache.Release(path);
+		_pinned.Clear();
 	}
 
 	/// <summary>Vuelve a leer el equipo (también sirve sin el autoload Partida: equipo vacío).</summary>
@@ -79,6 +113,7 @@ public partial class PokemonPartyScreen : Control
 		}
 		for (int i = 0; i < SlotCount; i++)
 			_cards[i].SetData(i < _party.Count ? _party[i] : null);
+		PinModels();
 
 		_emptyHint.Visible = _party.Count == 0;
 		int keep = _selected >= 0 && _selected < _party.Count ? _selected : 0;

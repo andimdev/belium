@@ -550,8 +550,12 @@ func _close_party_screen(show_menu: bool) -> void:
 	if not _party_open:
 		return
 	_party_open = false
+	# Se borra al cerrar (no queda en segundo plano): libera sus modelos 3D, texturas y el SubViewport.
+	# Se vuelve a crear al abrirlo.
 	if is_instance_valid(_party_screen):
 		_party_screen.call(&"Close")
+		_party_screen.queue_free()
+	_party_screen = null
 	if show_menu and _menu_open:
 		_menu.visible = true
 		_menu.focus_default_option()

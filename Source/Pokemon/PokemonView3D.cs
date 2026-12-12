@@ -43,6 +43,7 @@ public partial class PokemonView3D : Node3D
 	private string _modelPath = "";
 	private int _variantIndex;
 	private string _loadingPath = "";
+	private string _heldPath = "";	// ruta retenida en PokemonModelCache (se suelta al cambiar de modelo o al borrarse)
 
 	/// <summary>
 	/// Especie (<c>pm0350</c>). Al asignarla se lee su json y, si <see cref="ModelPath"/> está vacío o era el de otra
@@ -179,6 +180,7 @@ public partial class PokemonView3D : Node3D
 		ClearModel();
 		_loadingPath = "";
 		SetProcess(false);
+		Hold(_modelPath);
 		if (_modelPath.Length == 0)
 			return;
 
@@ -451,6 +453,22 @@ public partial class PokemonView3D : Node3D
 		Model.QueueFree();
 		Model = null;
 		Animations = null;
+	}
+
+	public override void _Notification(int what)
+	{
+		if (what == NotificationPredelete)
+			Hold("");
+	}
+
+	/// <summary>Retiene la ruta nueva antes de soltar la anterior (recargar la misma no la saca de la caché).</summary>
+	private void Hold(string path)
+	{
+		if (path == _heldPath)
+			return;
+		PokemonModelCache.Acquire(path);
+		PokemonModelCache.Release(_heldPath);
+		_heldPath = path ?? "";
 	}
 
 	private void Fail(string path)

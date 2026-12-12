@@ -192,6 +192,13 @@ global uniform vec4 global_reflect_actor_base;
 global uniform vec4 global_reflect_actor_quad;
 global uniform vec4 global_reflect_actor_region;
 global uniform sampler2D global_reflect_actor_texture : source_color, filter_nearest, repeat_disable;
+// Segunda ranura: modelos 3D (hoy, el Pokémon seguidor). La escribe Source/World/Water/WaterReflectionModel3D.cs:
+// una cámara en el reflejo de la cámara del juego (bajo el agua) fotografía el modelo a una textura, y aquí se usa
+// como una tarjeta vertical en el modelo, igual que el sprite. base = centro inferior de la tarjeta (w = intensidad),
+// quad = (ancho, alto, 0, 0).
+global uniform vec4 global_reflect_actor2_base;
+global uniform vec4 global_reflect_actor2_quad;
+global uniform sampler2D global_reflect_actor2_texture : source_color, filter_linear, repeat_disable;
 // 0 = esta agua no refleja personajes. WaterSurface3D lo pone a 1 con ReflectsActors (hoy solo el estanque).
 instance uniform float actor_reflection = 0.0;
 
@@ -452,6 +459,31 @@ void w_vertex_displace(inout vec3 vertex, mat4 model, out vec3 rest, out vec4 a0
 // n_swell es la normal del oleaje (Gerstner) y slope la pendiente de las arrugas finas: el reflejo sigue sobre todo a
 // las mini olas y solo un poco a las arrugas, que lo harian anicos.
 // Devuelve el color del sprite en ese punto y su opacidad (0 si el rayo no da en el personaje).
+// Punto del plano de la tarjeta (s, h en 0..1) que ve el rayo reflejado, y su distancia t. z < 0 = no da.
+vec3 w_actor_card_hit(vec3 surf_w, vec3 r, mat4 inv_view, vec3 base, vec4 q) {
+	vec3 side = cross(vec3(0.0, 1.0, 0.0), inv_view[2].xyz);
+	if (dot(side, side) < 1e-8) {
+		side = inv_view[0].xyz;
+	}
+	side = normalize(side);
+	vec3 face = cross(side, vec3(0.0, 1.0, 0.0));
+	float denom = dot(r, face);
+	if (abs(denom) < 1e-4 || q.x <= 0.0 || q.y <= 0.0) {
+		return vec3(0.0, 0.0, -1.0);
+	}
+	float t = dot(base - surf_w, face) / denom;
+	if (t <= 0.0) {
+		return vec3(0.0, 0.0, -1.0);
+	}
+	vec3 hit = surf_w + r * t;
+	float s = dot(hit - base, side) / q.x - q.z / q.x + 0.5;
+	float h = (hit.y - base.y) / q.y;
+	if (s < 0.0 || s > 1.0 || h < 0.0 || h > 1.0) {
+		return vec3(0.0, 0.0, -1.0);
+	}
+	return vec3(s, h, t);
+}
+
 vec4 w_actor_reflection(vec3 surf_w, vec3 n_swell, vec2 slope, mat4 inv_view) {
 	vec3 cam = inv_view[3].xyz;
 	// las olas del estanque son muy suaves: se exagera su pendiente solo para el reflejo
@@ -461,35 +493,34 @@ vec4 w_actor_reflection(vec3 surf_w, vec3 n_swell, vec2 slope, mat4 inv_view) {
 	if (r.y <= 0.0) {
 		return vec4(0.0);
 	}
-	vec3 side = cross(vec3(0.0, 1.0, 0.0), inv_view[2].xyz);
-	if (dot(side, side) < 1e-8) {
-		side = inv_view[0].xyz;
+	// Personaje en sprite (ranura 1) y modelo 3D (ranura 2): si los dos dan, tapa el más cercano al agua.
+	vec4 best = vec4(0.0);
+	float best_t = 1e9;
+	if (global_reflect_actor_base.w > 0.001) {
+		vec4 q = global_reflect_actor_quad;
+		vec3 hit = w_actor_card_hit(surf_w, r, inv_view, global_reflect_actor_base.xyz, q);
+		if (hit.z > 0.0) {
+			float s = q.w > 0.5 ? 1.0 - hit.x : hit.x;
+			vec4 reg = global_reflect_actor_region;
+			vec4 c = textureLod(global_reflect_actor_texture, vec2(mix(reg.x, reg.z, s), mix(reg.w, reg.y, hit.y)), 0.0);
+			float a = step(0.5, c.a) * (1.0 - hit.y * actor_reflection_fade) * global_reflect_actor_base.w;
+			if (a > 0.001) {
+				best = vec4(c.rgb, a);
+				best_t = hit.z;
+			}
+		}
 	}
-	side = normalize(side);
-	vec3 face = cross(side, vec3(0.0, 1.0, 0.0));
-	float denom = dot(r, face);
-	if (abs(denom) < 1e-4) {
-		return vec4(0.0);
+	if (global_reflect_actor2_base.w > 0.001) {
+		vec3 hit = w_actor_card_hit(surf_w, r, inv_view, global_reflect_actor2_base.xyz, global_reflect_actor2_quad);
+		if (hit.z > 0.0 && hit.z < best_t) {
+			vec4 c = textureLod(global_reflect_actor2_texture, vec2(hit.x, 1.0 - hit.y), 0.0);
+			float a = smoothstep(0.35, 0.65, c.a) * (1.0 - hit.y * actor_reflection_fade) * global_reflect_actor2_base.w;
+			if (a > 0.001) {
+				best = vec4(c.rgb, a);
+			}
+		}
 	}
-	vec4 q = global_reflect_actor_quad;
-	vec3 base = global_reflect_actor_base.xyz;
-	float t = dot(base - surf_w, face) / denom;
-	if (t <= 0.0 || q.x <= 0.0 || q.y <= 0.0) {
-		return vec4(0.0);
-	}
-	vec3 hit = surf_w + r * t;
-	float s = dot(hit - base, side) / q.x - q.z / q.x + 0.5;
-	float h = (hit.y - base.y) / q.y;
-	if (s < 0.0 || s > 1.0 || h < 0.0 || h > 1.0) {
-		return vec4(0.0);
-	}
-	if (q.w > 0.5) {
-		s = 1.0 - s;
-	}
-	vec4 reg = global_reflect_actor_region;
-	vec4 c = textureLod(global_reflect_actor_texture, vec2(mix(reg.x, reg.z, s), mix(reg.w, reg.y, h)), 0.0);
-	float a = step(0.5, c.a) * (1.0 - h * actor_reflection_fade);
-	return vec4(c.rgb, a);
+	return best;
 }
 
 // ---------------------------------------------------------------- fragment
@@ -606,9 +637,9 @@ void w_fragment(
 
 	// --- reflejo de personajes: va en el albedo para que lo ilumine la misma luz que al resto (sol, luna, faroles)
 	float actor_k = 0.0;
-	if (actor_reflection > 0.001 && global_reflect_actor_base.w > 0.001) {
+	if (actor_reflection > 0.001 && (global_reflect_actor_base.w > 0.001 || global_reflect_actor2_base.w > 0.001)) {
 		vec4 ar = w_actor_reflection(surf_w, n_swell, slope, inv_view);
-		actor_k = ar.a * actor_reflection * global_reflect_actor_base.w * actor_reflection_strength
+		actor_k = ar.a * actor_reflection * actor_reflection_strength
 			* (1.0 - foam) * smoothstep(0.0, 0.06, depth_v);
 		if (actor_k > 0.001) {
 			vec3 col = mix(ar.rgb, ar.rgb * scatter_col * 2.2, actor_reflection_tint);

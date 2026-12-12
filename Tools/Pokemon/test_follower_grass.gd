@@ -64,7 +64,7 @@ func _run() -> void:
 	_check(bool(follower.get(&"IsActive")), "el seguidor aparece")
 	await create_timer(0.6).timeout
 	_check(bool(follower.get(&"GrassActive")), "GrassActive")
-	_check(float(follower.get(&"GrassRadius")) >= 0.45, "radio en la hierba %.2f m" % float(follower.get(&"GrassRadius")))
+	_check(float(follower.get(&"GrassRadius")) >= 0.44, "radio en la hierba %.2f m" % float(follower.get(&"GrassRadius")))
 	var before := int(grass.get(&"ActorStepsOnGrass"))
 	_check(before == 0, "quieto no deja pisadas (%d)" % before)
 

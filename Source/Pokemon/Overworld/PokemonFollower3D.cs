@@ -4,6 +4,7 @@ using Belium.Save;
 using Belium.Save.Model;
 using Belium.World.Movement;
 using Belium.World.Vegetation;
+using Belium.World.Water;
 using Godot;
 
 namespace Belium.Pokemon.Overworld;
@@ -26,6 +27,17 @@ namespace Belium.Pokemon.Overworld;
 /// jugador, a la velocidad que toca; <c>turn_left</c>/<c>turn_right</c> al girar 90°; <c>idle_1</c> una vez por
 /// cada minuto seguido en reposo; <c>roar</c> con su grito (<c>Resources/Pokemon/Audio/pmXXXX.ogg</c>, bus
 /// Pokemon_Sound) cuando el jugador lo mira y pulsa Enter o F (UIRoot llama a <see cref="TryInteract"/>).
+///
+/// Aparición: cada vez que su modelo queda listo (al cargar el mapa o al cambiar de seguidor) sale como de su Poké
+/// Ball (<see cref="PokemonSummonEffect3D"/>): rayo rojo tenue desde la espalda del jugador, destello blanco y el
+/// Pokémon crece desde el destello como silueta de luz que recupera sus colores. Hasta el destello no se ve.
+///
+/// Colisiones (PokemonFollower3D.Placement.cs): no tiene colisiones propias. Consulta la física del mapa con una caja
+/// del tamaño y la forma de su cuerpo (medida de sus huesos), con la máscara de colisión del jugador. Solo sale de la
+/// Poké Ball cuando hay sitio y el jugador está quieto; si al pararse su sitio queda dentro de algo, se aparta a una
+/// casilla libre (a un lado, más atrás…) y al volver a caminar retoma el camino del jugador desde ahí.
+///
+/// Agua: se refleja en el estanque como Cynthia (<see cref="WaterReflectionModel3D"/>, nodo WaterReflection).
 ///
 /// Hierba alta: es un <see cref="IGrassActor"/> (grupo <c>grass_actors</c>), así que GrassInteraction3D abre la
 /// hierba bajo él y saca las mini hojas con sus pisadas, igual que con el jugador.
@@ -68,6 +80,10 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	public int WalkCellsBehind => _walkCells;
 	/// <summary>Distancia actual sobre el camino del jugador, en casillas (entre la de reposo y la de caminar).</summary>
 	public float CurrentCellsBehind => _player == null ? _restCells : (float)((PlayerPathDistance() - _followDistance) / _player.CellSize);
+	/// <summary>Esperando sitio libre (y al jugador quieto) para salir de la Poké Ball.</summary>
+	public bool IsWaitingForSpace => _waitingForSpace;
+	/// <summary>True mientras sale de la Poké Ball (rayo, destello y crecimiento).</summary>
+	public bool IsSummoning => _summon?.IsPlaying ?? false;
 	/// <summary>Rol de animación en curso (wait, walk, run, turn_left, idle_1, roar…).</summary>
 	public string CurrentAction => _view?.CurrentAction ?? "";
 	public PokemonView3D View => _view;
@@ -80,6 +96,14 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	public bool GrassRunning => _running;
 
 	private PokemonView3D _view;
+	private PokemonSummonEffect3D _summon;
+	private WaterReflectionModel3D _reflection;
+	private Vector3 _viewScale = Vector3.One;
+	private Vector3 _viewPosition;
+	private float _centerHeight = 0.5f;
+	private const float CatchUpFactor = 1.4f;
+	private bool _awaitingSummon;	// modelo cargado pero aún sin salir de la Poké Ball: no se dibuja
+	private int _loadToken;	// solo cuenta la última preparación del modelo (puede pedirse dos veces seguidas)
 	private AudioStreamPlayer _cry;
 	private OverworldPlayer3D _player;
 	private PokemonSpecies _species;
@@ -94,6 +118,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private double _followDistance;
 	private Vector3 _stepStart;
 	private Vector3 _stepTarget;
+	private double _linkEndDistance;	// tras apartarse: fin del tramo que lo devuelve al camino del jugador
 	private bool _playerStepping;
 	private bool _lastStepRunning;
 	private bool _running;
@@ -124,6 +149,11 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		AddChild(_view);
 		_cry = new AudioStreamPlayer { Name = "Cry", Bus = "Pokemon_Sound" };
 		AddChild(_cry);
+		_summon = new PokemonSummonEffect3D { Name = "Summon" };
+		AddChild(_summon);
+		// Reflejo en el agua (estanque de Hojaverde), como el de Cynthia: segunda ranura del shader del agua.
+		_reflection = new WaterReflectionModel3D { Name = "WaterReflection", Source = _view };
+		AddChild(_reflection);
 		Callable.From(BindPlayer).CallDeferred();
 	}
 
@@ -145,7 +175,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		if (!_active || _player == null || _view.Model == null)
 			return;
 
-		_view.Visible = _player.AnimatedSprite?.Visible ?? true;
+		// Hasta el destello de la Poké Ball no se ve.
+		_view.Visible = (_player.AnimatedSprite?.Visible ?? true) && !_awaitingSummon && _summon.IsRevealed;
 		DetectTeleport();
 		UpdateMotion((float)delta);
 	}
@@ -158,7 +189,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	/// </summary>
 	public bool TryInteract()
 	{
-		if (!IsActive || _player == null || _player.IsStepping)
+		if (!IsActive || _player == null || _player.IsStepping || IsSummoning)
 			return false;
 		Vector3 facing = _player.GetFacingVector();
 		Vector3 toPokemon = GlobalPosition - _player.GlobalPosition;
@@ -231,6 +262,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_stepTarget = target;
 		_playerStepping = true;
 		_lastStepRunning = _player.ActiveRunning;
+		OnPlayerStartedWalking();
 	}
 
 	private void OnStepCompleted(Vector3 position, Vector3 direction)
@@ -253,6 +285,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		for (int i = 0; i < _trailDistance.Count; i++)
 			_trailDistance[i] -= offset;
 		_followDistance -= offset;
+		_linkEndDistance -= offset;
 	}
 
 	/// <summary>Coloca al Pokémon detrás del jugador, en línea recta según hacia dónde mira.</summary>
@@ -261,6 +294,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_trail.Clear();
 		_trailDistance.Clear();
 		_followDistance = 0;
+		_linkEndDistance = 0;
 		if (_player == null)
 			return;
 		Vector3 back = -_player.GetFacingVector();
@@ -277,6 +311,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_playerStepping = false;
 		_segmentKey = -1;
 		_turning = false;
+		_parkMoving = false;
+		_restLagOverride = 0;
+		_restChecked = false;
 		_yaw = YawOf(-back);
 		GlobalPosition = _trail[0];
 		Rotation = new Vector3(0, _yaw, 0);
@@ -288,7 +325,10 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		if (_player.IsStepping || _playerStepping || _trail.Count == 0)
 			return;
 		if (Flat(_player.GlobalPosition - _trail[^1]).Length() > _player.CellSize * 0.5f)
+		{
 			ResetTrail();
+			RequestPlacementCheck(instant: true);
+		}
 	}
 
 	// ---------------------------------------------------------------- movimiento y animación
@@ -304,39 +344,53 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		double playerDistance = PlayerPathDistance();
 		double previous = _followDistance;
 		bool walking = _playerStepping && _player.IsStepping;
-		if (walking)
+		float stepSpeed = (walking ? _player.ActiveRunning : _lastStepRunning) ? _player.RunSpeed : _player.WalkSpeed;
+		if (_parkMoving)
+		{
+			// Apartándose a una casilla libre: el camino espera.
+		}
+		else if (walking)
 		{
 			// Al echar a andar espera quieto hasta tener la distancia de caminar; luego va al ritmo del jugador.
-			_followDistance = System.Math.Max(_followDistance, playerDistance - _walkCells * (double)cell);
+			// Si se quedó más lejos (se había apartado), lo alcanza algo más rápido, sin saltos.
+			double target = playerDistance - _walkCells * (double)cell;
+			if (target - _followDistance < 0.05)
+				_followDistance = System.Math.Max(_followDistance, target);	// a su ritmo, pegado al jugador
+			else
+				_followDistance = System.Math.Min(target, _followDistance + stepSpeed * CatchUpFactor * delta);
 		}
 		else
 		{
-			// Jugador quieto: avanza la casilla de más hasta la distancia de reposo.
-			float speed = _lastStepRunning ? _player.RunSpeed : _player.WalkSpeed;
-			double target = playerDistance - _restCells * (double)cell;
+			// Jugador quieto: avanza la casilla de más hasta la distancia de reposo (o se queda donde se apartó).
+			double target = playerDistance - System.Math.Max(_restCells * (double)cell, _restLagOverride);
 			if (_followDistance < target)
-				_followDistance = System.Math.Min(_followDistance + speed * delta, target);
+				_followDistance = System.Math.Min(_followDistance + stepSpeed * delta, target);
+			else if (!_restChecked)
+				RequestPlacementCheck(instant: false);
 		}
 		_followDistance = System.Math.Min(_followDistance, playerDistance);
 
-		Vector3 position = PathPoint(_followDistance, out Vector3 segment);
+		Vector3 pathDirection = Vector3.Zero;
+		Vector3 position = _parkMoving ? ParkMovePosition(delta) : PathPoint(_followDistance, out pathDirection);
 		Vector3 grounded = _player.GroundPosition(position);
 		if (grounded.IsFinite())
 			position.Y = grounded.Y;
+		Vector3 segment = Flat(position - GlobalPosition);
 		GlobalPosition = position;
 
-		bool moving = _followDistance - previous > 0.0001 && segment.Length() > 0.01f;
+		bool moving = segment.Length() > 0.0005f;
 		bool running = walking ? _player.ActiveRunning : _lastStepRunning;
 		_running = running;
 		if (moving)
 		{
 			_idleTime = 0;
 			// Un tramo nuevo con otra dirección: girar (clip turn_* si son 90°).
-			int key = Mathf.RoundToInt(Mathf.PosMod(Mathf.RadToDeg(YawOf(segment)), 360f) / 90f) % 4;
+			Vector3 heading = MotionHeading(walking, segment, pathDirection);
+			int key = Mathf.RoundToInt(Mathf.PosMod(Mathf.RadToDeg(YawOf(heading)), 360f) / 90f) % 4;
 			if (key != _segmentKey)
 			{
 				_segmentKey = key;
-				StartTurnIfNeeded(YawOf(segment));
+				StartTurnIfNeeded(YawOf(heading));
 			}
 		}
 
@@ -379,6 +433,34 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 				PlayRole("idle_1");
 			}
 		}
+	}
+
+	/// <summary>
+	/// Hacia dónde mira mientras se mueve. Regla fija: mientras el jugador camina o corre, el Pokémon mira y corre
+	/// en una dirección de casilla, la del tramo del camino del jugador que está pisando (las esquinas las gira donde
+	/// las giró el jugador). En el tramo que lo devuelve al camino tras apartarse de una colisión (o en cualquier tramo
+	/// que no sea de casilla) mira hacia donde va el jugador y solo se desliza de lado hasta retomarlo: nunca corre de lado.
+	/// </summary>
+	private Vector3 MotionHeading(bool walking, Vector3 segment, Vector3 pathDirection)
+	{
+		Vector3 heading = !_parkMoving && pathDirection.LengthSquared() > 1e-6f ? pathDirection : segment;
+		bool onLink = _followDistance < _linkEndDistance - 1e-4;
+		if (onLink || (walking && !IsGridDirection(heading)))
+			heading = PlayerStepDirection();
+		return heading;
+	}
+
+	private static bool IsGridDirection(Vector3 direction)
+	{
+		Vector3 d = Flat(direction);
+		float length = d.Length();
+		return length > 1e-5f && Mathf.Max(Mathf.Abs(d.X), Mathf.Abs(d.Z)) / length > 0.985f;	// < 10° de un eje
+	}
+
+	private Vector3 PlayerStepDirection()
+	{
+		Vector3 step = Flat(_stepTarget - _stepStart);
+		return step.LengthSquared() > 1e-6f ? step : Flat(_player.GetFacingVector());
 	}
 
 	/// <summary>Metros recorridos por el jugador sobre su camino (con el paso en curso, según su posición visual).</summary>
@@ -491,6 +573,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		FollowerUid = show ? pokemon.Uid : "";
 		if (!show)
 		{
+			_waitingForSpace = false;
+			_parkMoving = false;
+			_summon.Stop();
 			_view.Visible = false;
 			_view.SpeciesId = "";
 			_view.ModelPath = "";
@@ -500,8 +585,12 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		}
 		_species = species;
 		_view.Visible = false;
-		_view.Scale = Vector3.One * species.Visual.OverworldScale;
-		_view.Position = new Vector3(0, species.Visual.OverworldGroundOffset, 0);
+		_summon.Stop();
+		_awaitingSummon = true;
+		_viewScale = Vector3.One * species.Visual.OverworldScale;
+		_viewPosition = new Vector3(0, species.Visual.OverworldGroundOffset, 0);
+		_view.Scale = _viewScale;
+		_view.Position = _viewPosition;
 		_view.Gender = PokemonVisualData.NormalizeGender(pokemon.Gender);
 		_view.SpeciesId = pokemon.Species;
 		string cry = $"{CryDirectory}/{pokemon.Species}.ogg";
@@ -530,18 +619,53 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private void OnModelLoaded(Node3D model)
 	{
 		// Esperar a que la variante (sexo) y la pose de reposo estén aplicadas para medir.
+		int token = ++_loadToken;
 		GetTree().CreateTimer(0.1, processAlways: true).Timeout += () =>
 		{
-			if (_view.Model != model || !_active)
+			if (token != _loadToken || _view.Model != model || !_active)
 				return;
+			// Medir siempre con su tamaño real (no a mitad de una aparición).
+			_summon.Stop();
+			_view.Scale = _viewScale;
+			_view.Position = _viewPosition;
 			DisableRootMotion();
 			_walkClipSpeed = RoleRootSpeed("walk");
 			_runClipSpeed = RoleRootSpeed("run");
 			MeasureSize();
 			ResetTrail();
 			_appliedRole = "";
-			_view.Visible = _player?.AnimatedSprite?.Visible ?? true;
+			// Sale cuando haya sitio para su cuerpo y el jugador esté quieto (PokemonFollower3D.Placement.cs).
+			_waitingForSpace = true;
 		};
+	}
+
+	/// <summary>Sale de la Poké Ball: rayo desde la espalda del jugador, destello y crece desde el destello.</summary>
+	private void Summon()
+	{
+		_awaitingSummon = false;
+		if (_player == null)
+		{
+			_view.Visible = true;
+			return;
+		}
+		_summon.Play(_view, _viewScale, _viewPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint);
+	}
+
+	/// <summary>Espalda del jugador, a media altura de su sprite.</summary>
+	private Vector3 PlayerBackPoint()
+	{
+		if (_player == null || !IsInstanceValid(_player))
+			return GlobalPosition;
+		float height = 1.6f;
+		AnimatedSprite3D sprite = _player.AnimatedSprite;
+		if (sprite != null && IsInstanceValid(sprite))
+		{
+			Aabb box = sprite.GetAabb();
+			float h = box.Size.Y * sprite.GlobalTransform.Basis.Scale.Y;
+			if (h > 0.2f)
+				height = h;
+		}
+		return _player.GlobalPosition + Vector3.Up * (height * 0.5f) - _player.GetFacingVector() * (_player.CellSize * 0.12f);
 	}
 
 	/// <summary>
@@ -613,6 +737,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			box = box?.Expand(p) ?? new Aabb(p, Vector3.Zero);
 		}
 		Aabb b = box ?? new Aabb(Vector3.Zero, Vector3.One);
+		_bodyBox = b;
+		// Centro del cuerpo sobre los pies del modelo: de ahí crece al salir de la Poké Ball.
+		_centerHeight = Mathf.Max(b.GetCenter().Y - _viewPosition.Y, 0.15f);
 		// Distancia del centro (donde está el nodo) a lo más lejano en horizontal, con margen por el grosor.
 		float reach = 0f;
 		foreach (Vector3 corner in new[] { b.Position, b.End, new Vector3(b.Position.X, 0, b.End.Z), new Vector3(b.End.X, 0, b.Position.Z) })
@@ -637,10 +764,24 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			return null;
 		foreach (Node n in _view.Model.FindChildren("*", "Skeleton3D", true, false))
 		{
-			if (n is Skeleton3D s && s.IsVisibleInTree())
+			if (n is Skeleton3D s && IsShownInModel(s))
 				return s;
 		}
 		return null;
+	}
+
+	/// <summary>
+	/// Variante visible dentro del modelo (sin contar si el propio PokemonView3D está oculto: antes de salir de la Poké
+	/// Ball no se dibuja, pero hay que medirlo igual).
+	/// </summary>
+	private bool IsShownInModel(Node3D node)
+	{
+		for (Node n = node; n != null && n != _view; n = n.GetParent())
+		{
+			if (n is Node3D n3 && !n3.Visible)
+				return false;
+		}
+		return true;
 	}
 
 	private string RoleClip(string role)

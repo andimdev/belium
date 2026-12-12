@@ -19,6 +19,11 @@ Backgrounds
 
 - PhoenixOfLight92
 
+Music
+
+- "Road 1 chill" by Komiku (OpenGameArt.org, https://opengameart.org/content/helice-incredible-adventure-fantasy-disco-rpg-battle-music-and-midi-files-pack), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: converted from MP3 to Ogg Vorbis, credit added to the Ogg comments.
+- 
+
 3D Models
 
 - Biochao
@@ -61,6 +66,22 @@ Backgrounds
 - B07RMZ83ZY ("Beige 2-drawer beside table", title by Patch) by Amazon.com (Amazon Berkeley Objects, https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B07RMZ83ZY.glb), licensed Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/). Changed by Patch: textures capped at 2048 px, pivot moved to the bottom centre, credit added to the file, simplified LODs added.
 - "Poke Mart Frame" (https://skfb.ly/o6pFK) by whslater711 is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 - "Pokémon Healer" (https://skfb.ly/6V69M) by Bentroen is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
+- Concrete Skate Stair Set by Polyfork (https://polyfork.dev/asset/concrete-skate-stair-set-6bc9c8), CC BY 4.0. Licence: https://creativecommons.org/licenses/by/4.0/. Changed by Patch: a compressed preview copy added for the viewer (web and src are as published).
+- Grand Stair Flight (Between Levels) by Polyfork (https://polyfork.dev/asset/grand-stair-flight-between-343516), CC BY 4.0. Licence: https://creativecommons.org/licenses/by/4.0/. Changed by Patch: a compressed preview copy added for the viewer (web and src are as published).
+- furniture-kit/stairsOpenSingle.glb ("Open stairs, single", title by Patch) by Kenney (Kenney, https://kenney.nl/assets/furniture-kit), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, scaled ×2 to real-world size (calibrated on its doorway), duplicate faces removed.
+- Panteón Stair by Polyfork (https://polyfork.dev/asset/pante-n-stair-935b52), CC BY 4.0. Licence: https://creativecommons.org/licenses/by/4.0/. Changed by Patch: a compressed preview copy added for the viewer (web and src are as published).
+- Pier Access Stair by Polyfork (https://polyfork.dev/asset/pier-access-stair-7369dc), CC BY 4.0. Licence: https://creativecommons.org/licenses/by/4.0/. Changed by Patch: a compressed preview copy added for the viewer (web and src are as published).
+- Stair Core Flight by Polyfork (https://polyfork.dev/asset/stair-core-flight-35426d), CC BY 4.0. Licence: https://creativecommons.org/licenses/by/4.0/. Changed by Patch: a compressed preview copy added for the viewer (web and src are as published).
+- "Stairs closed" by Kenney (Kenney, https://kenney.nl/assets/building-kit), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×1 to real-world size (calibrated on its doors (2.1 units; already metres)).
+- "Stairs narrow" by Kay Lousberg (KayKit, https://kaylousberg.itch.io/kaykit-dungeon-pack), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, scaled ×0.75 to real-world size (calibrated on its medium table (1 unit high, 0.75 m) and walls (4 units, 3 m)).
+- "Stairs wide" by Kay Lousberg (KayKit, https://kaylousberg.itch.io/kaykit-dungeon-pack), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, scaled ×0.75 to real-world size (calibrated on its medium table (1 unit high, 0.75 m) and walls (4 units, 3 m)).
+- "Stairs wood" by Kenney (Kenney, https://kenney.nl/assets/fantasy-town-kit), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×2.5 to real-world size (calibrated on a wall (1 unit; a storey is about 2.5 m)).
+- "Stairs wide stone handrail" by Kenney (Kenney, https://kenney.nl/assets/fantasy-town-kit), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×2.5 to real-world size (calibrated on a wall (1 unit; a storey is about 2.5 m)).
+- "Stairs corner" by Kenney (Kenney, https://kenney.nl/assets/furniture-kit), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, scaled ×2 to real-world size (calibrated on its doorway).
+- "Road sign empty" by Kenney (Kenney, https://kenney.nl/assets/city-kit-roads), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×5 to real-world size (calibrated on its road signs (0.47 units; a sign post is about 2.4 m)).
+- "Road sign object street" by Kenney (Kenney, https://kenney.nl/assets/city-kit-roads), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×5 to real-world size (calibrated on its road signs (0.47 units; a sign post is about 2.4 m)).
+- "Road sign object stop" by Kenney (Kenney, https://kenney.nl/assets/city-kit-roads), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×5 to real-world size (calibrated on its road signs (0.47 units; a sign post is about 2.4 m)).
+- "Road sign object warning" by Kenney (Kenney, https://kenney.nl/assets/city-kit-roads), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: re-packed GLB, pivot moved to the bottom centre, credit added to the file, textures embedded, scaled ×5 to real-world size (calibrated on its road signs (0.47 units; a sign post is about 2.4 m)).
 - 
 
 Textures
@@ -68,6 +89,9 @@ Textures
 - Screaming Brain Studios
 - "Asphalt Track" by Dimitrios Savva (Poly Haven, https://polyhaven.com/a/asphalt_track), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file.
 - "Ground 098" by ambientCG (ambientCG, https://ambientcg.com/a/Ground098), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected from the zip, credit added to each file.
+- "Brick Pavement" by Charlotte Baglioni (Poly Haven, https://polyhaven.com/a/brick_pavement), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file.
+- "Herringbone Pavement 02" by Amal Kumar (Poly Haven, https://polyhaven.com/a/herringbone_pavement_02), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected, credit added to each file.
+- "Paving Stones 069" by ambientCG (ambientCG, https://ambientcg.com/a/PavingStones069), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps selected from the zip, credit added to each file.
 - 
 
 Materials

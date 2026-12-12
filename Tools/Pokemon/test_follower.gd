@@ -77,6 +77,14 @@ func _run() -> void:
 			break
 		await process_frame
 	_check(bool(follower.get(&"IsActive")), "el seguidor aparece")
+	# Sale de la Poké Ball: al hacerse visible aún está creciendo desde el destello.
+	var first_scale: float = (follower.get(&"View") as Node3D).scale.x
+	_check(bool(follower.get(&"IsSummoning")), "aparece con la animación de la Poké Ball")
+	_check(follower.get_node_or_null(^"Summon") != null, "nodo Summon del efecto")
+	await create_timer(1.2).timeout
+	_check(not bool(follower.get(&"IsSummoning")), "la aparición termina")
+	var final_scale: float = (follower.get(&"View") as Node3D).scale.x
+	_check(first_scale < final_scale * 0.9, "crece desde el destello (%.2f → %.2f)" % [first_scale, final_scale])
 	await _wait(0.3)
 	var cells := int(follower.get(&"RestCellsBehind"))
 	var walk_cells := int(follower.get(&"WalkCellsBehind"))

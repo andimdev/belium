@@ -158,3 +158,15 @@ global_reflect_actor_texture={
 "type": "sampler2D",
 "value": ""
 }
+global_reflect_actor2_base={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+global_reflect_actor2_quad={
+"type": "vec4",
+"value": Vector4(1, 1, 0, 0)
+}
+global_reflect_actor2_texture={
+"type": "sampler2D",
+"value": ""
+}
