@@ -28,6 +28,15 @@ public sealed class PokemonVisualData
 	/// <summary>Altura extra sobre el suelo en el overworld, en metros (<c>visual.overworld.ground_offset</c>).</summary>
 	public float OverworldGroundOffset { get; init; }
 
+	/// <summary>
+	/// Metros por segundo que avanza el clip de caminar a velocidad 1 y escala 1 (<c>visual.overworld.walk_speed</c>).
+	/// Solo hace falta si el clip no mueve el hueso raíz (Roserade): con root motion se mide del propio clip. 0 = sin dato.
+	/// </summary>
+	public float OverworldWalkSpeed { get; init; }
+
+	/// <summary>Igual que <see cref="OverworldWalkSpeed"/> para el clip de correr (<c>visual.overworld.run_speed</c>).</summary>
+	public float OverworldRunSpeed { get; init; }
+
 	/// <summary>Roles de animación por nombre (<c>wait</c>, <c>walk</c>, <c>sleep</c>…).</summary>
 	public IReadOnlyDictionary<string, PokemonAnimationRole> Animations { get; init; } =
 		new Dictionary<string, PokemonAnimationRole>();

@@ -7,7 +7,7 @@
 
   "species": {
     "types": ["agua"],
-    "base_stats": { "hp": 95, "attack": 60, "defense": 79, "special_attack": 100, "special_defense": 125, "speed": 81 },
+    "base_stats": { "hp": 105, "attack": 60, "defense": 80, "special_attack": 100, "special_defense": 125, "speed": 81 },
     "abilities": { "normal": ["escama_especial", "tenacidad"], "hidden": "gran_encanto" },
     "growth_rate": "erratic",
     "base_exp_yield": 189,

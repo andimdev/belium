@@ -1,0 +1,87 @@
+{
+  "format_version": 1,
+  "species_id": "pm0448",
+  "national_dex": 448,
+  "regional_dex": null,
+  "display_name": "Lucario",
+
+  "species": {
+    "types": ["lucha", "acero"],
+    "base_stats": { "hp": 70, "attack": 110, "defense": 70, "special_attack": 115, "special_defense": 70, "speed": 90 },
+    "abilities": { "normal": ["impasible", "fuerza_mental"], "hidden": "justiciero" },
+    "growth_rate": "parabolic",
+    "base_exp_yield": 184,
+    "ev_yield": { "special_attack": 1, "attack": 1 },
+    "catch_rate": 45,
+    "base_friendship": 50,
+    "gender_ratio_female": 0.125,
+    "egg_groups": ["humanlike", "field"],
+    "egg_cycles": 26,
+    "wild_held_items": [],
+    "evolves_from": "pm0447",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": [],
+    "level_up": [
+      [1, "ataque_rapido"], [1, "esfera_aural"], [1, "copion"], [1, "amago"], [8, "refuerzo"],
+      [1, "golpe_roca"], [1, "garra_metal"], [1, "onda_vacio"], [1, "deteccion"], [1, "inversion"],
+      [1, "chirrido"], [1, "gota_vital"], [12, "contraataque"], [16, "avivar"], [20, "palmeo"],
+      [24, "paz_mental"], [28, "eco_metalico"], [32, "anticipo"], [36, "ataque_oseo"], [40, "danza_espada"],
+      [44, "pulso_cura"], [48, "puno_meteoro"], [52, "pulso_dragon"], [56, "velocidad_extrema"], [60, "a_bocajarro"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Aura",
+    "description": "Si se ha entrenado bien, puede percibir auras e identificar y asimilar sentimientos a 1 km.",
+    "height_m": 1.2,
+    "weight_kg": 54,
+    "habitat": null
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "forms": [],
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           "defaultidle01",
+      "idle_2":           "defaultidle02",
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "eat_2":            { "start": "eat02_start", "loop": "eat02_loop", "end": "eat02_end" },
+      "rest":             { "start": "rest01_start", "loop": "rest01_loop", "end": "rest01_end" },
+      "roar":             "roar01",
+      "refresh":          "refresh01",
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             "hate01",
+      "eye":              "eye01",
+      "mouth":            "mouth01"
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 1.12, "run_speed": 2.55 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

@@ -69,6 +69,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	[Export(PropertyHint.Range, "1,3,0.05")] public float DistanceFactor { get; set; } = 1.5f;
 	/// <summary>Segundos que tarda un giro de 90° (el clip turn_* se acelera para durar esto).</summary>
 	[Export(PropertyHint.Range, "0.15,2,0.05")] public float TurnDuration { get; set; } = 0.45f;
+	/// <summary>Peso máximo del clip turn_* sobre walk/run (0 = solo walk/run, 1 = solo el giro en torso y cabeza).</summary>
+	[Export(PropertyHint.Range, "0,1,0.05")] public float TurnBlendWeight { get; set; } = 0.85f;
 
 	/// <summary>Uid del Pokémon que sigue ahora ("" si ninguno).</summary>
 	public string FollowerUid { get; private set; } = "";
@@ -82,6 +84,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	public float CurrentCellsBehind => _player == null ? _restCells : (float)((PlayerPathDistance() - _followDistance) / _player.CellSize);
 	/// <summary>Esperando sitio libre (y al jugador quieto) para salir de la Poké Ball.</summary>
 	public bool IsWaitingForSpace => _waitingForSpace;
+	/// <summary>Está girando con el clip turn_* mezclado encima de walk/run.</summary>
+	public bool IsTurnBlended => _turning && _turnBlended;
 	/// <summary>True mientras sale de la Poké Ball (rayo, destello y crecimiento).</summary>
 	public bool IsSummoning => _summon?.IsPlaying ?? false;
 	/// <summary>Rol de animación en curso (wait, walk, run, turn_left, idle_1, roar…).</summary>
@@ -129,6 +133,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private float _yaw;
 	private int _segmentKey = -1;
 	private bool _turning;
+	private bool _turnBlended;	// giro mezclado encima de walk/run (no lo sustituye)
 	private float _turnFrom;
 	private float _turnTo;
 	private float _turnT;
@@ -311,6 +316,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_playerStepping = false;
 		_segmentKey = -1;
 		_turning = false;
+		_turnBlended = false;
 		_parkMoving = false;
 		_restLagOverride = 0;
 		_restChecked = false;
@@ -390,7 +396,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			if (key != _segmentKey)
 			{
 				_segmentKey = key;
-				StartTurnIfNeeded(YawOf(heading));
+				StartTurnIfNeeded(YawOf(heading), running);
 			}
 		}
 
@@ -403,12 +409,15 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			{
 				_turning = false;
 				_yaw = _turnTo;
-				_appliedRole = "";	// volver a walk/run/wait
+				if (!_turnBlended)
+					_appliedRole = "";	// volver a walk/run/wait
+				_turnBlended = false;
 			}
 		}
 		Rotation = new Vector3(0, _yaw, 0);
 
-		if (_turning)
+		// Un giro sin mezcla (clip suelto) no deja que walk/run lo corten; uno mezclado sí sigue con walk/run debajo.
+		if (_turning && !_turnBlended)
 			return;
 
 		string current = _view.CurrentAction;
@@ -505,7 +514,10 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		return Point(points - 1);
 	}
 
-	private void StartTurnIfNeeded(float targetYaw)
+	/// <summary>Giro en el sitio (al terminar de apartarse): clip turn_* suelto, sin walk/run debajo.</summary>
+	private void StartTurnIfNeeded(float targetYaw) => StartTurnIfNeeded(targetYaw, false, moving: false);
+
+	private void StartTurnIfNeeded(float targetYaw, bool running, bool moving = true)
 	{
 		float diff = Mathf.Wrap(targetYaw - _yaw, -Mathf.Pi, Mathf.Pi);
 		if (Mathf.Abs(diff) < Mathf.DegToRad(20))
@@ -517,13 +529,34 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_turnTo = targetYaw;
 		_turnT = 0;
 		_turning = true;
-		// 90°: clip de giro (l090 gira a la izquierda = +90° en Y), acelerado para durar TurnDuration.
+		_turnBlended = false;
+		// 90°: clip de giro (l090 gira a la izquierda = +90° en Y) mezclado ENCIMA del walk o run que toque
+		// (las patas siguen caminando/corriendo; el torso, la cabeza y la cola hacen el giro) durante TurnDuration.
 		// 180°: solo se gira el modelo, sin clip.
 		if (Mathf.Abs(diff) < Mathf.DegToRad(135))
 		{
 			string role = diff > 0 ? "turn_left" : "turn_right";
+			string clip = RoleClip(role);
+			if (clip == null || RoleClipLength(role) <= 0)
+				return;
+			if (!moving)
+			{
+				if (PlayRole(role))
+					_view.AnimationSpeed = (float)Mathf.Clamp(RoleClipLength(role) / TurnDuration, 1.0, 8.0);
+				return;
+			}
+			string moveRole = running && _view.HasAction("run") ? "run" : "walk";
+			if (_appliedRole != moveRole || _view.CurrentAction != moveRole)
+				PlayRole(moveRole);
+			_view.AnimationSpeed = MoveAnimationSpeed(moveRole, running);
+			if (_view.PlayOverlayClip(clip, TurnDuration, TurnBlendWeight))
+			{
+				_turnBlended = true;
+				return;
+			}
+			// Sin mezcla posible: el clip de giro suelto, acelerado para durar TurnDuration (como antes).
 			double length = RoleClipLength(role);
-			if (length > 0 && PlayRole(role))
+			if (PlayRole(role))
 				_view.AnimationSpeed = (float)Mathf.Clamp(length / TurnDuration, 1.0, 8.0);
 		}
 	}
@@ -567,6 +600,10 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		bool show = pokemon != null && species != null && !pokemon.IsEgg && pokemon.Hp > 0 && species.Visual.OverworldFollows;
 		string key = show ? $"{pokemon.Uid}|{pokemon.Species}|{pokemon.Gender}" : "";
 		if (key == _dataKey)
+			return;
+		// Cambio de seguidor (p. ej. «Seguir» en el submenú Pokémon): espera a que se cierren los menús y el jugador
+		// recupere el control, para que el nuevo salga de su Poké Ball a la vista y no detrás de un menú.
+		if (PlayerControlLocks.IsLocked)
 			return;
 		_dataKey = key;
 		_active = show;
@@ -631,6 +668,11 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			DisableRootMotion();
 			_walkClipSpeed = RoleRootSpeed("walk");
 			_runClipSpeed = RoleRootSpeed("run");
+			// Clips sin root motion (el hueso raíz no avanza): la velocidad la da el json de la especie.
+			if (_walkClipSpeed <= 0.01f)
+				_walkClipSpeed = (_species?.Visual.OverworldWalkSpeed ?? 0f) * ModelWorldScale();
+			if (_runClipSpeed <= 0.01f)
+				_runClipSpeed = (_species?.Visual.OverworldRunSpeed ?? 0f) * ModelWorldScale();
 			MeasureSize();
 			ResetTrail();
 			_appliedRole = "";
@@ -696,6 +738,18 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	}
 
 	/// <summary>Metros por segundo que avanza el hueso raíz en el clip del rol (0 si no avanza).</summary>
+	/// <summary>Velocidad (m/s) del clip de caminar a velocidad 1, medida o del json; 0 = sin dato (pruebas).</summary>
+	public float WalkClipSpeed => _walkClipSpeed;
+	/// <summary>Velocidad (m/s) del clip de correr a velocidad 1, medida o del json; 0 = sin dato (pruebas).</summary>
+	public float RunClipSpeed => _runClipSpeed;
+
+	/// <summary>Escala del esqueleto visible en el mundo (modelo × escala del overworld).</summary>
+	private float ModelWorldScale()
+	{
+		Skeleton3D skeleton = VisibleSkeleton();
+		return skeleton != null ? skeleton.GlobalTransform.Basis.Scale.X : _view.Scale.X;
+	}
+
 	private float RoleRootSpeed(string role)
 	{
 		AnimationPlayer player = _view.Animations;

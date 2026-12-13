@@ -44,27 +44,27 @@ _subresources={
 "body_a_00": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0407/materials/body_a_00.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0407/materials/body_a_00.tres"
+"use_external/path": "uid://cc26vwrvi42lw"
 },
 "body_a_01": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0407/materials/body_a_01.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0407/materials/body_a_01.tres"
+"use_external/path": "uid://b8me8haq62iwi"
 },
 "body_b": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0407/materials/body_b.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0407/materials/body_b.tres"
+"use_external/path": "uid://b7aykv1r6guao"
 },
 "l_eye": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0407/materials/l_eye.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0407/materials/l_eye.tres"
+"use_external/path": "uid://bs44pk8hejf0v"
 },
 "r_eye": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0407/materials/r_eye.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0407/materials/r_eye.tres"
+"use_external/path": "uid://bcx52s0dd1efr"
 }
 }
 }

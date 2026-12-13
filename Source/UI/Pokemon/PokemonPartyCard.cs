@@ -12,6 +12,8 @@ public partial class PokemonPartyCard : Control
 {
 	[Signal] public delegate void HoveredEventHandler(int slot);
 	[Signal] public delegate void ClickedEventHandler(int slot);
+	/// <summary>Clic derecho: abrir el menú flotante de este Pokémon.</summary>
+	[Signal] public delegate void MenuRequestedEventHandler(int slot);
 
 	public static readonly Vector2 CardSize = new(285, 104);
 	private const float Inset = 6f;
@@ -55,6 +57,7 @@ public partial class PokemonPartyCard : Control
 		MouseFilter = MouseFilterEnum.Stop;
 		Build();
 		ApplyData();
+		SetProcess(false);
 	}
 
 	/// <summary>Pone el Pokémon de este hueco (null = vacío).</summary>
@@ -108,6 +111,33 @@ public partial class PokemonPartyCard : Control
 			EmitSignal(SignalName.Clicked, Slot);
 			AcceptEvent();
 		}
+		else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Right, Pressed: true })
+		{
+			EmitSignal(SignalName.MenuRequested, Slot);
+			AcceptEvent();
+		}
+	}
+
+	private bool _moving;
+	private float _movePulse;
+
+	/// <summary>Tarjeta que se está moviendo (Mover): borde punteado que late, hasta soltarla en otro puesto.</summary>
+	public void SetMoving(bool moving)
+	{
+		_moving = moving;
+		_movePulse = 0f;
+		SetProcess(moving);
+		QueueRedraw();
+	}
+
+	public bool IsMoving => _moving;
+
+	public override void _Process(double delta)
+	{
+		if (!_moving)
+			return;
+		_movePulse = (_movePulse + (float)delta * 4f) % Mathf.Tau;
+		QueueRedraw();
 	}
 
 	public override void _Draw()
@@ -134,6 +164,48 @@ public partial class PokemonPartyCard : Control
 			frame.ShadowColor = PartyTheme.Accent with { A = 0.45f * _selectT };
 		}
 		DrawStyleBox(frame, rect);
+		if (_moving)
+		{
+			// Borde punteado blanco y rojo que late: «esta es la tarjeta que estás moviendo».
+			float a = 0.65f + 0.35f * Mathf.Sin(_movePulse);
+			Rect2 r = rect.Grow(7);
+			var points = new List<Vector2>();
+			const float radius = 22f;
+			Vector2[] centers =
+			{
+				new(r.End.X - radius, r.Position.Y + radius), new(r.End.X - radius, r.End.Y - radius),
+				new(r.Position.X + radius, r.End.Y - radius), new(r.Position.X + radius, r.Position.Y + radius),
+			};
+			for (int c = 0; c < 4; c++)
+			{
+				for (int i = 0; i <= 8; i++)
+					points.Add(centers[c] + Vector2.FromAngle(-Mathf.Pi * 0.5f + Mathf.Pi * 0.5f * (c + i / 8f)) * radius);
+			}
+			points.Add(points[0]);
+			DrawDashedPolyline(points, PartyTheme.Accent with { A = a }, 4f, 12f, 8f);
+		}
+	}
+
+	private void DrawDashedPolyline(List<Vector2> points, Color color, float width, float dash, float gap)
+	{
+		float phase = _movePulse / Mathf.Tau * (dash + gap) * 2f;
+		float carry = -phase;
+		for (int i = 0; i < points.Count - 1; i++)
+		{
+			Vector2 a = points[i];
+			Vector2 b = points[i + 1];
+			float len = a.DistanceTo(b);
+			float t = carry;
+			while (t < len)
+			{
+				float s0 = Mathf.Max(t, 0f);
+				float s1 = Mathf.Min(t + dash, len);
+				if (s1 > s0)
+					DrawLine(a.Lerp(b, s0 / len), a.Lerp(b, s1 / len), color, width, true);
+				t += dash + gap;
+			}
+			carry = t - len;
+		}
 	}
 
 	private void SetSelectT(float t)

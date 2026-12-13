@@ -156,6 +156,17 @@ public partial class PokemonView3D : Node3D
 	public string CurrentActionPhase => (_actions?.CurrentPhase ?? PokemonActionPlayer.Phase.None).ToString();
 
 	private readonly PokemonFormSelector _variants = new();
+	private AnimationTree _overlayTree;
+	private bool _overlayActive;
+	private string _overlayClip = "";
+	private string _overlayBaseClip = "";
+	private double _overlayBaseStart;
+	private double _overlayBaseTime;
+	private double _overlayBaseLength;
+	private bool _overlayBaseLoops;
+	private double _overlayDuration;
+	private double _overlayT;
+	private float _overlayPeak;
 	private PokemonActionPlayer _actions;
 	private string _pendingAction = "";
 
@@ -201,9 +212,11 @@ public partial class PokemonView3D : Node3D
 
 	public override void _Process(double delta)
 	{
+		UpdateOverlay(delta);
 		if (_loadingPath.Length == 0)
 		{
-			SetProcess(false);
+			if (!_overlayActive)
+				SetProcess(false);
 			return;
 		}
 		switch (PokemonModelCache.Poll(_loadingPath))
@@ -241,6 +254,7 @@ public partial class PokemonView3D : Node3D
 	/// <summary>Como <see cref="PlayAction"/>, con la mezcla en segundos.</summary>
 	public bool PlayActionBlended(string role, double blendSeconds)
 	{
+		StopOverlay();
 		if (!HasAction(role))
 		{
 			if (SpeciesData != null)
@@ -289,9 +303,149 @@ public partial class PokemonView3D : Node3D
 		string clip = FindClip(name);
 		if (clip.Length == 0)
 			return false;
+		StopOverlay();
 		_actions?.Reset();
 		Animations.Play(clip, blendSeconds);
 		return true;
+	}
+
+	// ---- Capa encima del clip en curso (girar caminando) ----
+
+	/// <summary>Hay un clip mezclándose encima del que se reproduce (<see cref="PlayOverlayClip"/>).</summary>
+	public bool IsOverlayPlaying => _overlayActive;
+
+	/// <summary>Peso actual de la capa (0..1; pruebas).</summary>
+	public float OverlayWeight { get; private set; }
+
+	/// <summary>Clip de la capa en curso (pruebas).</summary>
+	public string OverlayClip => _overlayActive ? _overlayClip : "";
+
+	/// <summary>
+	/// Mezcla un clip de una vez (<paramref name="name"/>, p. ej. <c>turn_r090</c>) encima del clip en bucle que ya
+	/// suena (walk, run…), sin cortarlo: dura <paramref name="duration"/> s, entra y sale suave y pesa como máximo
+	/// <paramref name="peak"/>. Las piernas (huesos leg/foot/toe/thigh/knee/ankle) siguen con el clip de abajo, para
+	/// que no pierda el paso. Usa un AnimationTree temporal; al terminar el AnimationPlayer sigue donde iba. Cualquier
+	/// otra animación (rol o clip) corta la capa. False si no hay modelo, clip en curso o el clip pedido.
+	/// </summary>
+	public bool PlayOverlayClip(string name, double duration, float peak)
+	{
+		if (Animations == null || duration <= 0.01)
+			return false;
+		string overlay = FindClip(name);
+		string baseClip = Animations.CurrentAnimation;
+		if (overlay.Length == 0 || string.IsNullOrEmpty(baseClip))
+			return false;
+		StopOverlay();
+		Animation overlayAnim = Animations.GetAnimation(overlay);
+		Animation baseAnim = Animations.GetAnimation(baseClip);
+		if (overlayAnim == null || baseAnim == null)
+			return false;
+
+		if (_overlayTree == null || !IsInstanceValid(_overlayTree))
+		{
+			// Hermano del AnimationPlayer: así su root_node («..») apunta al mismo sitio que el del reproductor.
+			_overlayTree = new AnimationTree { Name = "OverlayTree", Active = false };
+			Animations.GetParent().AddChild(_overlayTree);
+		}
+		_overlayTree.AnimPlayer = _overlayTree.GetPathTo(Animations);
+		_overlayTree.RootNode = Animations.RootNode;
+		_overlayTree.RootMotionTrack = Animations.RootMotionTrack;
+		_overlayTree.CallbackModeProcess = Animations.CallbackModeProcess;
+
+		var tree = new AnimationNodeBlendTree();
+		tree.AddNode("base", new AnimationNodeAnimation { Animation = baseClip }, new Vector2(0, 0));
+		tree.AddNode("base_seek", new AnimationNodeTimeSeek(), new Vector2(200, 0));
+		tree.AddNode("base_scale", new AnimationNodeTimeScale(), new Vector2(400, 0));
+		tree.AddNode("over", new AnimationNodeAnimation { Animation = overlay }, new Vector2(0, 200));
+		tree.AddNode("over_seek", new AnimationNodeTimeSeek(), new Vector2(200, 200));
+		tree.AddNode("over_scale", new AnimationNodeTimeScale(), new Vector2(400, 200));
+		var blend = new AnimationNodeBlend2 { FilterEnabled = true };
+		for (int i = 0; i < overlayAnim.GetTrackCount(); i++)
+		{
+			NodePath path = overlayAnim.TrackGetPath(i);
+			string bone = path.GetSubNameCount() > 0 ? path.GetSubName(0) : "";
+			if (!IsLegBone(bone))
+				blend.SetFilterPath(path, true);
+		}
+		tree.AddNode("blend", blend, new Vector2(600, 100));
+		tree.ConnectNode("base_seek", 0, "base");
+		tree.ConnectNode("base_scale", 0, "base_seek");
+		tree.ConnectNode("over_seek", 0, "over");
+		tree.ConnectNode("over_scale", 0, "over_seek");
+		tree.ConnectNode("blend", 0, "base_scale");
+		tree.ConnectNode("blend", 1, "over_scale");
+		tree.ConnectNode("output", 0, "blend");
+		_overlayTree.TreeRoot = tree;
+
+		_overlayClip = overlay;
+		_overlayBaseClip = baseClip;
+		_overlayBaseStart = Animations.CurrentAnimationPosition;
+		_overlayBaseLength = baseAnim.Length;
+		_overlayBaseLoops = baseAnim.LoopMode != Animation.LoopModeEnum.None;
+		_overlayDuration = duration;
+		_overlayPeak = Mathf.Clamp(peak, 0f, 1f);
+		_overlayT = 0;
+		_overlayBaseTime = 0;
+		OverlayWeight = 0f;
+
+		_overlayTree.Set("parameters/base_seek/seek_request", _overlayBaseStart);
+		_overlayTree.Set("parameters/over_seek/seek_request", 0.0);
+		_overlayTree.Set("parameters/base_scale/scale", Animations.SpeedScale);
+		_overlayTree.Set("parameters/over_scale/scale", overlayAnim.Length / duration);
+		_overlayTree.Set("parameters/blend/blend_amount", 0f);
+		Animations.Active = false;	// el árbol pone la pose mientras dure
+		_overlayTree.Active = true;
+		_overlayActive = true;
+		SetProcess(true);
+		return true;
+	}
+
+	/// <summary>Quita la capa y devuelve el control al AnimationPlayer, en el punto del clip de abajo donde iba.</summary>
+	public void StopOverlay()
+	{
+		if (!_overlayActive)
+			return;
+		_overlayActive = false;
+		OverlayWeight = 0f;
+		if (_overlayTree != null && IsInstanceValid(_overlayTree))
+			_overlayTree.Active = false;
+		if (Animations == null || !IsInstanceValid(Animations))
+			return;
+		Animations.Active = true;
+		if (Animations.CurrentAnimation == _overlayBaseClip && _overlayBaseLength > 0)
+		{
+			double position = _overlayBaseStart + _overlayBaseTime;
+			position = _overlayBaseLoops ? position % _overlayBaseLength : System.Math.Min(position, _overlayBaseLength);
+			Animations.Seek(position, true);
+		}
+	}
+
+	private static bool IsLegBone(string bone)
+	{
+		string b = bone.ToLowerInvariant();
+		return b.Contains("leg") || b.Contains("foot") || b.Contains("toe") || b.Contains("thigh") || b.Contains("knee")
+			|| b.Contains("ankle") || b.Contains("hip");
+	}
+
+	private void UpdateOverlay(double delta)
+	{
+		if (!_overlayActive)
+			return;
+		if (_overlayTree == null || !IsInstanceValid(_overlayTree) || Animations == null || !IsInstanceValid(Animations))
+		{
+			_overlayActive = false;
+			return;
+		}
+		float speed = Animations.SpeedScale;
+		_overlayT += delta;
+		_overlayBaseTime += delta * speed;
+		float t = (float)(_overlayT / _overlayDuration);
+		// Entra en el primer 25 % y sale en el último 30 %: sin saltos al empezar ni al terminar.
+		OverlayWeight = _overlayPeak * Mathf.SmoothStep(0f, 0.25f, t) * (1f - Mathf.SmoothStep(0.7f, 1f, t));
+		_overlayTree.Set("parameters/blend/blend_amount", OverlayWeight);
+		_overlayTree.Set("parameters/base_scale/scale", speed);
+		if (t >= 1f)
+			StopOverlay();
 	}
 
 	/// <summary>Duración en segundos de un clip (ver <see cref="FindClip"/>), o 0 si no existe.</summary>
@@ -439,6 +593,8 @@ public partial class PokemonView3D : Node3D
 
 	private void ClearModel()
 	{
+		_overlayActive = false;
+		_overlayTree = null;	// es hijo del modelo: se va con él
 		if (_actions != null)
 		{
 			_actions.Looping -= OnActionLooping;

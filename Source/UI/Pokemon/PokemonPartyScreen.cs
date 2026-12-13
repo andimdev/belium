@@ -13,7 +13,16 @@ namespace Belium.UI.Pokemon;
 /// sus tipos abajo. Mismo fondo, fuente, pie y título que el menú principal.
 ///
 /// Controles: ↑/↓ o el ratón eligen; ←/→ o arrastrar giran el modelo; clic sobre el modelo = rugido; Z o Esc
-/// emiten <see cref="CloseRequested"/> (UIRoot vuelve al menú).
+/// emiten <see cref="CloseRequested"/> (UIRoot vuelve al menú). Enter, F o clic derecho sobre una tarjeta abren su
+/// menú flotante (<see cref="PartyActionMenu"/>): Datos, Mover, Objeto, Seguir y Salir. Mientras está abierto no se
+/// puede elegir otra tarjeta; Salir, Z o Esc lo cierran.
+/// <list type="bullet">
+/// <item>Mover: la tarjeta queda marcada y ↑/↓ o el ratón eligen otro puesto ocupado; Enter/F o clic la intercambian
+/// con ese Pokémon (Z/Esc cancela). El orden se guarda al momento (.dat, y .json en el editor).</item>
+/// <item>Seguir: ese Pokémon pasa a ser el seguidor y se guarda al momento. El seguidor del mapa cambia cuando se
+/// cierran los menús y el jugador recupera el control (PokemonFollower3D espera a que no haya bloqueos).</item>
+/// <item>Datos y Objeto todavía no hacen nada.</item>
+/// </list>
 ///
 /// Memoria: mientras está abierto retiene en <see cref="PokemonModelCache"/> los modelos de todo el equipo (cambiar
 /// de hueco no vuelve a leer el disco). UIRoot lo borra al cerrarlo: así se sueltan y su VRAM se libera, salvo la
@@ -43,6 +52,12 @@ public partial class PokemonPartyScreen : Control
 	private int _selected = -1;
 	private Tween _intro;
 	private readonly List<string> _pinned = new();
+	private PartyActionMenu _menu;
+	private Control _menuBlocker;
+	private int _menuSlot = -1;
+	private int _moveFrom = -1;
+	private Label _tip;
+	private Tween _tipTween;
 
 	public override void _Ready()
 	{
@@ -66,6 +81,8 @@ public partial class PokemonPartyScreen : Control
 
 	public void Close()
 	{
+		CloseMenu();
+		EndMove();
 		Visible = false;
 		_intro?.Kill();
 		UnpinModels();
@@ -169,27 +186,82 @@ public partial class PokemonPartyScreen : Control
 	/// <summary>Solo pruebas: hueco elegido (-1 si no hay equipo).</summary>
 	public int GetSelectedSlot() => _selected;
 
+	/// <summary>El menú flotante está abierto (pruebas).</summary>
+	public bool IsMenuOpen => _menu != null && _menu.Visible;
+
+	/// <summary>Hay una tarjeta moviéndose (pruebas).</summary>
+	public bool IsMoving => _moveFrom >= 0;
+
+	/// <summary>Solo pruebas: abre el menú flotante de un hueco como con Enter.</summary>
+	public void OpenMenuForSlot(int slot)
+	{
+		Select(slot, playSound: false);
+		OpenMenu(slot);
+	}
+
+	/// <summary>Solo pruebas: elige una opción del menú abierto (data, move, item, follow, exit).</summary>
+	public void ChooseMenuOption(string id) => _menu?.Choose(id);
+
+	/// <summary>Solo pruebas: la opción está activa en el menú abierto.</summary>
+	public bool IsMenuOptionEnabled(string id) => _menu != null && _menu.IsEnabled(id);
+
+	/// <summary>Solo pruebas: rectángulos del menú y de una tarjeta (para comprobar la alineación).</summary>
+	public Rect2 GetMenuRect() => _menu.GetRect();
+	public Rect2 GetCardRect(int slot) => _cards[slot].GetRect();
+
+	/// <summary>Solo pruebas: uid del Pokémon de cada puesto mostrado.</summary>
+	public string[] GetShownUids() => _party.ConvertAll(d => d.Instance.Uid).ToArray();
+
 	public override void _UnhandledInput(InputEvent e)
 	{
 		if (!Visible || e is not InputEventKey { Pressed: true } key)
 			return;
 		Key k = key.PhysicalKeycode != Key.None ? key.PhysicalKeycode : key.Keycode;
-		if (k is Key.Z or Key.Escape)
+		bool accept = k is Key.Enter or Key.KpEnter or Key.F;
+		if (IsMenuOpen)
+		{
+			// Con el menú flotante abierto las teclas son suyas (↑/↓, Enter/F, Z/Esc).
+			if (!key.Echo || k is Key.Up or Key.Down or Key.W or Key.S)
+				_menu.HandleKey(e.IsAction(UiUp) ? Key.Up : e.IsAction(UiDown) ? Key.Down : k);
+		}
+		else if (IsMoving)
+		{
+			if (k is Key.Z or Key.Escape)
+			{
+				if (!key.Echo)
+					CancelMove();
+			}
+			else if (accept)
+			{
+				if (!key.Echo)
+					ConfirmMove();
+			}
+			else if (e.IsAction(UiDown) || k == Key.S)
+				Move(1);
+			else if (e.IsAction(UiUp) || k == Key.W)
+				Move(-1);
+		}
+		else if (k is Key.Z or Key.Escape)
 		{
 			if (!key.Echo)
 				EmitSignal(SignalName.CloseRequested);
+		}
+		else if (accept)
+		{
+			if (!key.Echo)
+				OpenMenu(_selected);
 		}
 		else if (e.IsAction(UiDown) || k == Key.S)
 			Move(1);
 		else if (e.IsAction(UiUp) || k == Key.W)
 			Move(-1);
-		// ←/→ se leen cada frame en _Process (giro continuo); Enter/F se reservan para el siguiente submenú.
+		// ←/→ se leen cada frame en _Process (giro continuo).
 		GetViewport().SetInputAsHandled();
 	}
 
 	public override void _Process(double delta)
 	{
-		if (!Visible)
+		if (!Visible || IsMenuOpen)
 			return;
 		float dir = 0f;
 		if (Input.IsActionPressed(UiLeft) || Input.IsPhysicalKeyPressed(Key.A))
@@ -223,6 +295,201 @@ public partial class PokemonPartyScreen : Control
 			_stage.Clear();
 		if (playSound)
 			_click.Play();
+	}
+
+	// ---- Menú flotante, Mover y Seguir ----
+
+	private SaveService SaveNode => GetNodeOrNull<SaveService>("/root/Partida");
+
+	private void OnCardHovered(int slot)
+	{
+		if (IsMenuOpen)
+			return;
+		Select(slot, playSound: true);
+	}
+
+	private void OnCardClicked(int slot)
+	{
+		if (IsMenuOpen)
+			return;
+		if (IsMoving)
+		{
+			// Clic en otro puesto ocupado: el Pokémon que se mueve va ahí (en su propia tarjeta: cancelar).
+			Select(slot, playSound: false);
+			ConfirmMove();
+		}
+		else
+			Select(slot, playSound: true);
+	}
+
+	private void OnCardMenuRequested(int slot)
+	{
+		if (IsMenuOpen || IsMoving)
+			return;
+		Select(slot, playSound: false);
+		OpenMenu(slot);
+	}
+
+	private void OpenMenu(int slot)
+	{
+		if (slot < 0 || slot >= _party.Count || IsMenuOpen)
+			return;
+		PartySlotData data = _party[slot];
+		var enabled = new Dictionary<string, bool>
+		{
+			[PartyActionMenu.Move] = _party.Count > 1,
+			[PartyActionMenu.Follow] = CanFollow(data),
+		};
+		_menuSlot = slot;
+		_menu.Open(enabled);
+		PlaceMenu(slot);
+		_menuBlocker.Visible = true;
+		_click.Play();
+	}
+
+	/// <summary>Alineado con el borde de arriba de la tarjeta: a su derecha (1-3) o a su izquierda (4-6).</summary>
+	private void PlaceMenu(int slot)
+	{
+		PokemonPartyCard card = _cards[slot];
+		bool left = slot < 3;
+		float gap = 22f;
+		float cardX = card.Position.X;
+		float x = left ? cardX + PokemonPartyCard.CardSize.X + gap : cardX - PartyActionMenu.MenuWidth - gap;
+		float y = card.Position.Y;
+		float maxY = Size.Y - 48f - 10f - _menu.Size.Y;	// sin tapar el pie
+		_menu.Position = new Vector2(x, Mathf.Min(y, maxY));
+		_menu.SetPivotSide(fromLeft: left);
+	}
+
+	private void CloseMenu()
+	{
+		if (_menu == null)
+			return;
+		_menu.Close();
+		_menuBlocker.Visible = false;
+		_menuSlot = -1;
+	}
+
+	private void OnMenuOption(string id)
+	{
+		int slot = _menuSlot;
+		switch (id)
+		{
+			case PartyActionMenu.Exit:
+				CloseMenu();
+				break;
+			case PartyActionMenu.Move:
+				CloseMenu();
+				StartMove(slot);
+				break;
+			case PartyActionMenu.Follow:
+				CloseMenu();
+				SetFollower(slot);
+				break;
+			// Datos y Objeto: todavía sin pantalla.
+		}
+	}
+
+	private bool CanFollow(PartySlotData data)
+	{
+		if (data?.Species == null || data.Instance.IsEgg || data.IsFainted || !data.Species.Visual.OverworldFollows)
+			return false;
+		return SaveNode?.GetFollower() != data.Instance.Uid;
+	}
+
+	private void SetFollower(int slot)
+	{
+		SaveService partida = SaveNode;
+		if (partida == null || slot < 0 || slot >= _party.Count)
+			return;
+		PartySlotData data = _party[slot];
+		if (!partida.SetFollower(data.Instance.Uid) || !partida.WriteCurrent())
+		{
+			ShowTip("No se pudo cambiar el seguidor.", 2.2f);
+			return;
+		}
+		_click.Play();
+		ShowTip($"{data.Name} te seguirá al volver al mapa.", 2.4f);
+	}
+
+	private void StartMove(int slot)
+	{
+		if (slot < 0 || slot >= _party.Count || _party.Count < 2)
+			return;
+		_moveFrom = slot;
+		_cards[slot].SetMoving(true);
+		ShowTip($"¿A qué puesto mueves a {_party[slot].Name}?", 0f);
+		_click.Play();
+	}
+
+	private void ConfirmMove()
+	{
+		if (!IsMoving)
+			return;
+		int from = _moveFrom;
+		int to = _selected;
+		EndMove();
+		if (to == from || to < 0 || to >= _party.Count)
+			return;
+		SaveService partida = SaveNode;
+		if (partida == null || !partida.SwapPartyMembers(from, to) || !partida.WriteCurrent())
+		{
+			ShowTip("No se pudo mover al Pokémon.", 2.2f);
+			return;
+		}
+		Refresh();
+		_selected = -1;
+		Select(to, playSound: false);
+		foreach (int i in new[] { from, to })
+		{
+			PokemonPartyCard card = _cards[i];
+			card.Scale = new Vector2(0.9f, 0.9f);
+			CreateTween().SetPauseMode(Tween.TweenPauseMode.Process)
+				.TweenProperty(card, "scale", Vector2.One, 0.24f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
+			card.AnimateHp(0.05f);
+		}
+		_click.Play();
+	}
+
+	private void CancelMove()
+	{
+		if (!IsMoving)
+			return;
+		int from = _moveFrom;
+		EndMove();
+		Select(from, playSound: true);
+	}
+
+	private void EndMove()
+	{
+		if (_moveFrom >= 0 && _moveFrom < SlotCount)
+			_cards[_moveFrom].SetMoving(false);
+		_moveFrom = -1;
+		HideTip();
+	}
+
+	/// <summary>Aviso sobre los tipos; <paramref name="seconds"/> 0 = hasta que se quite.</summary>
+	private void ShowTip(string text, float seconds)
+	{
+		_tipTween?.Kill();
+		_tip.Text = text;
+		_tip.Visible = true;
+		_tip.Modulate = new Color(1, 1, 1, 0);
+		_tipTween = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+		_tipTween.TweenProperty(_tip, "modulate:a", 1f, 0.15f);
+		if (seconds > 0f)
+		{
+			_tipTween.TweenInterval(seconds);
+			_tipTween.TweenProperty(_tip, "modulate:a", 0f, 0.3f);
+			_tipTween.TweenCallback(Callable.From(() => _tip.Visible = false));
+		}
+	}
+
+	private void HideTip()
+	{
+		_tipTween?.Kill();
+		if (_tip != null)
+			_tip.Visible = false;
 	}
 
 	private void SetTypes(PokemonSpecies species)
@@ -287,11 +554,22 @@ public partial class PokemonPartyScreen : Control
 			// El arte oficial (Resources/Pokemon/Img) mira a la izquierda: las tarjetas 1-3 van en espejo (miran a la
 			// derecha, hacia el centro) y las 4-6 tal cual (miran a la izquierda, hacia el centro).
 			card.Setup(i, mirrored: i < 3);
-			card.Hovered += slot => Select(slot, playSound: true);
-			card.Clicked += slot => Select(slot, playSound: true);
+			card.Hovered += OnCardHovered;
+			card.Clicked += OnCardClicked;
+			card.MenuRequested += OnCardMenuRequested;
 			AddChild(card);
 			_cards[i] = card;
 		}
+
+		_tip = new Label
+		{
+			LabelSettings = PartyTheme.Label(26, Colors.White, 3, PartyTheme.Outline),
+			HorizontalAlignment = HorizontalAlignment.Center,
+			VerticalAlignment = VerticalAlignment.Center,
+			Visible = false,
+			MouseFilter = MouseFilterEnum.Ignore,
+		};
+		AddChild(_tip);
 
 		_emptyHint = new Label
 		{
@@ -326,6 +604,16 @@ public partial class PokemonPartyScreen : Control
 		AddChild(title);
 
 		AddChild(BuildFooter());
+
+		// Con el menú flotante abierto, una capa invisible se traga los clics fuera de él: no se puede elegir otra
+		// tarjeta ni hacer rugir al modelo hasta cerrarlo.
+		_menuBlocker = new Control { MouseFilter = MouseFilterEnum.Stop, Visible = false };
+		_menuBlocker.SetAnchorsPreset(LayoutPreset.FullRect);
+		AddChild(_menuBlocker);
+		_menu = new PartyActionMenu();
+		_menu.OptionChosen += OnMenuOption;
+		_menu.Cancelled += CloseMenu;
+		AddChild(_menu);
 
 		_click = new AudioStreamPlayer
 		{
@@ -372,6 +660,8 @@ public partial class PokemonPartyScreen : Control
 		Hint("GIRAR");
 		row.AddChild(PartyKeyChip.Text("CLIC"));
 		Hint("RUGIDO");
+		row.AddChild(PartyKeyChip.Text("F"));
+		Hint("OPCIONES");
 		row.AddChild(PartyKeyChip.Text("Z"));
 		Hint("o", spacer: false);
 		row.AddChild(PartyKeyChip.Text("ESC"));
@@ -413,6 +703,11 @@ public partial class PokemonPartyScreen : Control
 
 		_types.Position = new Vector2(centerX - 250f, stageBottom + 6f);
 		_types.Size = new Vector2(500f, PartyTypeBadge.BadgeSize.Y);
+
+		_tip.Position = new Vector2(centerX - 300f, stageBottom - 40f);
+		_tip.Size = new Vector2(600f, 36f);
+		if (IsMenuOpen)
+			PlaceMenu(_menuSlot);
 
 		_emptyHint.Position = new Vector2(centerX - 300f, size.Y * 0.5f - 30f);
 		_emptyHint.Size = new Vector2(600f, 60f);

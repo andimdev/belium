@@ -340,6 +340,25 @@ public partial class SaveService : Node
 		return true;
 	}
 
+	/// <summary>
+	/// Intercambia dos puestos del equipo (submenú Pokémon → Mover), en memoria; <see cref="WriteCurrent"/> lo guarda.
+	/// Solo puestos ocupados (0 … tamaño del equipo − 1). False y <see cref="LastError"/> si no se puede.
+	/// </summary>
+	public bool SwapPartyMembers(int from, int to)
+	{
+		if (_current == null)
+			return false;
+		var party = _current.Character.Party;
+		if (from < 0 || to < 0 || from >= party.Count || to >= party.Count)
+		{
+			LastError = $"Puestos fuera del equipo ({from} → {to}, hay {party.Count}).";
+			return false;
+		}
+		if (from != to)
+			(party[from], party[to]) = (party[to], party[from]);
+		return true;
+	}
+
 	public string GetPlayerCharacter() => _current?.PlayerCharacter ?? "";
 
 	public string GetStoryId() => _current?.StoryId ?? "";

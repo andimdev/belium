@@ -29,6 +29,8 @@ func _wait(seconds: float) -> void:
 
 var _hold_start_moved := 0.0	# cuánto se movió el Pokémon en los primeros 0,12 s del paseo
 var _hold_end_gap := 0.0	# distancia (m) justo antes de soltar
+var _turn_blends := {}	# clips turn_* mezclados vistos -> acción de debajo (walk/run)
+var _turn_peak := 0.0	# peso máximo de la mezcla del giro
 
 
 func _gap(follower: Node3D, player: Node3D) -> float:
@@ -39,12 +41,18 @@ func _hold(action: StringName, seconds: float, follower: Node3D, player: Node3D,
 	var seen := {}
 	var start_pos := follower.global_position
 	_hold_start_moved = 0.0
+	_turn_blends = {}
+	_turn_peak = 0.0
+	var view := follower.get(&"View") as Node
 	Input.action_press(action)
 	var begin := Time.get_ticks_msec()
 	var end := begin + int(seconds * 1000.0)
 	while Time.get_ticks_msec() < end:
 		await process_frame
 		seen[str(follower.get(&"CurrentAction"))] = true
+		if bool(follower.get(&"IsTurnBlended")) and bool(view.get(&"IsOverlayPlaying")):
+			_turn_blends[str(view.get(&"OverlayClip"))] = str(follower.get(&"CurrentAction"))
+			_turn_peak = maxf(_turn_peak, float(view.get(&"OverlayWeight")))
 		if Time.get_ticks_msec() - begin < 120:
 			_hold_start_moved = maxf(_hold_start_moved, follower.global_position.distance_to(start_pos))
 	_hold_end_gap = float(follower.get(&"CurrentCellsBehind"))
@@ -109,18 +117,35 @@ func _run() -> void:
 	seen = await _hold(&"move_up", 1.4, follower, player)
 	Input.action_release(&"run")
 	_check("run" in seen, "corre con run (vistos: %s)" % [seen])
-	_check("turn_left" in seen or "turn_right" in seen, "gira con turn_left/turn_right (vistos: %s)" % [seen])
+	var blended_turn := false
+	for clip in _turn_blends:
+		if "turn" in str(clip) and _turn_blends[clip] == "run":
+			blended_turn = true
+	_check(blended_turn, "corriendo, el giro turn_* se mezcla con run (mezclas: %s)" % [_turn_blends])
+	_check(not ("turn_left" in seen or "turn_right" in seen), "el giro no sustituye a run (vistos: %s)" % [seen])
+	_check(_turn_peak > 0.5, "la mezcla del giro llega a notarse (peso máx. %.2f)" % _turn_peak)
 	await _wait(0.8)
+	_check(not bool((follower.get(&"View") as Node).get(&"IsOverlayPlaying")), "la mezcla del giro termina")
 	_check(absf(_hold_end_gap - walk_cells) < 0.15, "corriendo va a %d casillas sobre el camino (%.2f)" % [walk_cells, _hold_end_gap])
 	await _wait(0.6)
 	_check(absf(float(follower.get(&"CurrentCellsBehind")) - cells) < 0.1, "al parar queda a %d casilla(s) sobre el camino" % cells)
 
-	# Mirar al Pokémon (queda abajo) e interactuar.
-	player.call(&"SetFacing", &"down")
+	# Caminar y girar: el giro se mezcla con walk.
+	seen = await _hold(&"move_left", 1.6, follower, player)
+	var walk_turn := false
+	for clip in _turn_blends:
+		if "turn" in str(clip) and _turn_blends[clip] == "walk":
+			walk_turn = true
+	_check(walk_turn, "caminando, el giro turn_* se mezcla con walk (mezclas: %s)" % [_turn_blends])
+	await _wait(1.4)
+	_check(str(follower.get(&"CurrentAction")) == "wait", "tras girar caminando vuelve a wait")
+
+	# Mirar al Pokémon (queda a la derecha tras caminar a la izquierda) e interactuar.
+	player.call(&"SetFacing", &"right")
 	_check(bool(follower.call(&"TryInteract")), "Enter/F mirándolo: lo atiende")
 	await process_frame
 	_check(str(follower.get(&"CurrentAction")) == "roar", "ruge (roar)")
-	player.call(&"SetFacing", &"up")
+	player.call(&"SetFacing", &"left")
 	_check(not bool(follower.call(&"TryInteract")), "de espaldas no lo atiende")
 
 	world.queue_free()

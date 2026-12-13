@@ -14,14 +14,14 @@ public static class PokemonStatCalculator
 		if (baseHp <= 1)
 			return 1;
 		level = Math.Clamp(level, 1, 100);
-		return (2 * baseHp + iv + ev / 4) * level / 100 + level + 10;
+		return (2 * baseHp + iv + (ev / 4)) * level / 100 + level + 10;
 	}
 
 	/// <summary>Otra estadística; <paramref name="natureMultiplier"/> es 0.9, 1 o 1.1.</summary>
 	public static int Stat(int baseStat, int iv, int ev, int level, float natureMultiplier = 1f)
 	{
 		level = Math.Clamp(level, 1, 100);
-		int raw = (2 * baseStat + iv + ev / 4) * level / 100 + 5;
+		int raw = (2 * baseStat + iv + (ev / 4)) * level / 100 + 5;
 		return (int)MathF.Floor(raw * natureMultiplier);
 	}
 }

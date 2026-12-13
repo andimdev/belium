@@ -78,6 +78,8 @@ public static class PokemonSpeciesCatalog
 					? Mathf.Max((float)scale.GetDouble(), 0.01f)
 					: 1f,
 				OverworldGroundOffset = Float(Child(visual, "overworld"), "ground_offset"),
+				OverworldWalkSpeed = Mathf.Max(Float(Child(visual, "overworld"), "walk_speed"), 0f),
+				OverworldRunSpeed = Mathf.Max(Float(Child(visual, "overworld"), "run_speed"), 0f),
 				Animations = ReadAnimations(id, Child(visual, "animations")),
 			},
 		};
