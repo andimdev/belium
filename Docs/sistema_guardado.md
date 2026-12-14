@@ -263,7 +263,7 @@ Recuerda las partidas anteriores. No se borra al empezar una partida nueva.
 
 Nada pendiente.
 
-## 10. Plan de implementación (cuando Andi dé el visto bueno)
+## 10. Plan de implementación (historial)
 
 1. Clases en `Source/Save/`: `SaveFile`, `WorldState`, `CharacterState`, `PokemonInstance`, `PcBoxes`, `DaycareState`, `BagState`, `PokedexState`, `StoryProgress`, `ProfileFile`.
 2. `SaveStore`: lectura y escritura JSON / `.dat`, escritura atómica, cifrado y firma.
@@ -272,7 +272,7 @@ Nada pendiente.
 5. Conectar `ui_root.gd`, diálogos, `load_new_play.gd` y Guardar del menú; retirar `save_manager.gd` y `player_identity.json`. *(Hecho 09-12-2026: `save_manager.gd` queda como fachada sin disco; `player_identity.json` eliminado.)*
 6. Conversor `.json` ↔ `.dat` y pruebas en `Tools/Save/`.
 
-## 11. Estado de implementación (v1, 09-12-2026)
+## 11. Estado de implementación (v1, 09-12-2026; actualizado)
 
 Pedido de Andi: archivo con el personaje elegido y su equipo (fijo: Cynthia con un Milotic `pm0350`) y que el juego
 arranque en el último lugar y CameraZone guardados, tanto desde el bootstrap como al ejecutar un mapa suelto (F6).
@@ -358,7 +358,8 @@ real, pero solo en esta fase, no en la build). `SaveStore.Write` escribe el `.da
    `record_dialogue_completed`, `update_pre_save_context`…), que ahora escribe en la partida en memoria de `Partida`
    (`story.dialogues`, `story.flags`; el área de diálogo se añade a `story.visited_zones`). Es el «pre-save»: solo
    memoria, sin archivo; llega a disco al Guardar y se pierde si se cierra sin guardar. «Partida nueva» lo reinicia
-   con la partida (semilla). `save_progress()` (mapa 2D antiguo) escribe la partida tal cual con `WriteCurrent`.
+   con la partida (semilla). `save_progress()` se mantiene como compatibilidad de la fachada y escribe la partida
+   activa con `WriteCurrent`; el flujo del mapa actual usa `Partida.SaveFromMap`.
 
 API desde GDScript (`get_node("/root/Partida").call(&"…")`): `SaveFromMap(mapa)`, `HasActiveGame()`,
 `GetContinueSummary()`, `GetLocationSummary()`, `GetPartySummary()`, `GetPlayTimeSeconds()`, `GetPlayerCharacter()`,

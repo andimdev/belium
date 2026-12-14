@@ -43,8 +43,6 @@ personaje está exactamente sobre su borde inferior.
 
 ## Validación
 
-`Tools/Overworld/validate_tall_grass_foreground.gd` comprueba entrada y salida,
-los cuatro bordes de celda, alineación a 20×20, reutilización de un único sprite,
-pisadas, personajes ocultos, NPC creados y eliminados durante la partida y un
-actor genérico con `Sprite2D` para futuros NPC Pokémon. Se ejecuta con Godot en
-modo `--headless --path . --script res://Tools/Overworld/validate_tall_grass_foreground.gd`.
+La validación específica del prototipo 2D se retiró al migrar el overworld a 3D.
+La interacción de vegetación vigente se comprueba con `GrassInteraction3D` y el
+mapa activo.

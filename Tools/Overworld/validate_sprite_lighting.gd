@@ -8,7 +8,7 @@ func _init() -> void:
 
 
 func _validate() -> void:
-	var map := load("res://Maps/map_001_3d.tscn").instantiate() as Node3D
+	var map := load("res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn").instantiate() as Node3D
 	var clock_node := map.get_node("Sky/TimeOfDay") as TimeOfDay
 	clock_node.game_time_enabled = false
 	clock_node.system_sync = false

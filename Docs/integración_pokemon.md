@@ -1,6 +1,7 @@
 # Integración de Pokémon (equipo, menús, overworld y combate)
 
-> Análisis y plan, 10-12-2026. **Sin código todavía**: se implementa paso a paso cuando Andi lo apruebe.
+> Estado actualizado: la base de Pokémon 3D ya está implementada paso a paso; este documento conserva el plan
+> para los menús, seguidores y combate que todavía faltan.
 > Relacionado: `Docs/pokemon_3d.md` (modelos y shader), `Docs/sistema_guardado.md` §4 (datos de cada Pokémon),
 > `Docs/personajes.md` (el nodo genérico de personaje, que es el modelo a seguir).
 

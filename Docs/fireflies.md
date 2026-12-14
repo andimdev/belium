@@ -1,4 +1,4 @@
-# Luciérnagas nocturnas (map_001_3d)
+# Luciérnagas nocturnas (mapa 3D principal)
 
 Nodo `Fireflies` en la raíz del mapa, script `Scripts/World/fireflies_3d.gd` (clase `Fireflies3D`, @tool) y shader `Shaders/fireflies.gdshader`.
 

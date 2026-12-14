@@ -21,6 +21,16 @@ signal active_camera_zone_changed(zone_id: StringName, display_name: String)
 ## una subregión). UIRoot lo usa para mostrar el cartel.
 signal location_name_changed(display_name: String)
 
+## Perfil de cámara de la zona activa. Las subregiones no lo modifican: solo
+## actualizan el nombre mostrado por la interfaz.
+##
+## Cada CameraZone puede definir estos metadatos:
+## - camera_offset: posición local de CameraRig/Camera3D respecto al punto de
+##   seguimiento. X/Z controlan la distancia y Y la altura/perspectiva.
+## - camera_fov: campo de visión en grados.
+## - camera_transition_seconds: duración del cambio al entrar a la zona.
+## Si faltan, se usan los valores del encuadre base de Pueblo Arena.
+
 const ZONES_GROUP := &"camera_regions"
 const SUBREGIONS_GROUP := &"camera_subregions"
 
@@ -156,3 +166,22 @@ func get_active_subregion_id() -> StringName:
 	if _active_subregion == null:
 		return &""
 	return StringName(str(_active_subregion.get_meta(&"subregion_id", "")))
+
+
+func get_active_camera_profile() -> Dictionary:
+	var profile := {
+		"camera_offset": Vector3(-12.0, 12.0, 0.0),
+		"camera_fov": 42.0,
+		"camera_transition_seconds": 1.35,
+	}
+	if _active_zone == null:
+		return profile
+	var offset = _active_zone.get_meta(&"camera_offset", profile["camera_offset"])
+	if offset is Vector3:
+		profile["camera_offset"] = offset
+	profile["camera_fov"] = float(_active_zone.get_meta(&"camera_fov", profile["camera_fov"]))
+	profile["camera_transition_seconds"] = maxf(
+		0.1,
+		float(_active_zone.get_meta(&"camera_transition_seconds", profile["camera_transition_seconds"]))
+	)
+	return profile

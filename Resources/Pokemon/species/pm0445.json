@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "species_id": "pm0445",
+  "national_dex": 445,
+  "regional_dex": null,
+  "display_name": "Garchomp",
+
+  "species": {
+    "types": ["dragon", "tierra"],
+    "base_stats": { "hp": 108, "attack": 130, "defense": 95, "special_attack": 80, "special_defense": 85, "speed": 102 },
+    "abilities": { "normal": ["velo_arena", "piel_tosca"], "hidden": "" },
+    "growth_rate": "slow",
+    "base_exp_yield": 300,
+    "ev_yield": { "attack": 3 },
+    "catch_rate": 45,
+    "base_friendship": 50,
+    "gender_ratio_female": 0.5,
+    "egg_groups": ["monster", "dragon"],
+    "egg_cycles": 41,
+    "wild_held_items": [],
+    "evolves_from": "pm0444",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": ["triturar"],
+    "level_up": [
+      [1, "ataque_arena"], [1, "placaje"], [1, "dragoaliento"], [1, "bucle_arena"], [18, "terratemblor"],
+      [27, "mordisco"], [34, "cuchillada"], [42, "garra_dragon"], [52, "excavar"], [62, "tormenta_arena"],
+      [66, "terremoto"], [72, "carga_dragon"], [76, "enfado"], [82, "velocidad_extrema"], [88, "tierra_viva"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Mach",
+    "description": "Se dice que, cuando va a velocidad máxima, sus alas crean cuchillas de viento que talan cualquier árbol.",
+    "height_m": 1.9,
+    "weight_kg": 95,
+    "habitat": "caverna_profunda"
+  },
+
+  "visual": {
+    "gender_differences": true,
+    "model_variants": { "male": 0, "female": 1 },
+    "forms": [],
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           "defaultidle01",
+      "idle_2":           "defaultidle02",
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "rest":             { "start": "rest01_start", "loop": "rest01_loop", "end": "rest01_end" },
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          "refresh01",
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             "hate01",
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            "mouth01",
+      "addition_base":    null
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 1.8, "run_speed": 7.0 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

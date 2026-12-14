@@ -44,42 +44,42 @@ _subresources={
 "body_a_00": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/body_a_00.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/body_a_00.tres"
+"use_external/path": "uid://dfulbwl3c8c17"
 },
 "body_a_01": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/body_a_01.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/body_a_01.tres"
+"use_external/path": "uid://c5nr4rwq7shrh"
 },
 "body_b": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/body_b.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/body_b.tres"
+"use_external/path": "uid://5ygsao7h1vo7"
 },
 "body_b.001": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/body_b_001.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/body_b_001.tres"
+"use_external/path": "uid://cmduf31rog5lg"
 },
 "l_eye": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/l_eye.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/l_eye.tres"
+"use_external/path": "uid://4vkg6sx8n80e"
 },
 "l_eye.001": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/l_eye_001.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/l_eye_001.tres"
+"use_external/path": "uid://bhyxbblc3hjew"
 },
 "r_eye": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/r_eye.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/r_eye.tres"
+"use_external/path": "uid://s4gp7vt3etgb"
 },
 "r_eye.001": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0445/materials/r_eye_001.tres",
-"use_external/path": "res://Resources/Pokemon/3D/pm0445/materials/r_eye_001.tres"
+"use_external/path": "uid://d33fppog1pfpk"
 }
 }
 }

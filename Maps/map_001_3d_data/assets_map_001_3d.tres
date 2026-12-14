@@ -1,6 +1,5 @@
 [gd_resource type="Terrain3DAssets" format=3 uid="uid://c4fo1duk4q7o4"]
 
-[ext_resource type="Texture2D" uid="uid://bx5poxitmx1au" path="res://Maps/map_001_3d_data/grass_ground.tres" id="1_e5mtw"]
 [ext_resource type="Texture2D" uid="uid://1t8i8gg5kwmp" path="res://Maps/map_001_3d_data/dirt_ground.tres" id="2_mtjmn"]
 [ext_resource type="Texture2D" uid="uid://bawxnhabxe5n4" path="res://Resources/Materials/3D/Textures/FoliageGrass_albedo_height.png" id="32_fg_albedo"]
 [ext_resource type="Texture2D" uid="uid://cwrypmqdxx4op" path="res://Resources/Materials/3D/Textures/FoliageGrass_normal_roughness.png" id="33_fg_normal"]
@@ -116,12 +115,6 @@ albedo_texture = ExtResource("2_mtjmn")
 normal_texture = ExtResource("34_flat_normal_256")
 uv_scale = 0.25
 
-[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_xs85h"]
-name = "Grass Ground"
-id = 2
-albedo_texture = ExtResource("1_e5mtw")
-normal_texture = ExtResource("34_flat_normal_256")
-
 [resource]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_do0q7"), SubResource("Terrain3DMeshAsset_tg_b"), SubResource("Terrain3DMeshAsset_tg_c"), SubResource("Terrain3DMeshAsset_tg_d"), SubResource("Terrain3DMeshAsset_dg_a"), SubResource("Terrain3DMeshAsset_dg_b"), SubResource("Terrain3DMeshAsset_dg_c"), SubResource("Terrain3DMeshAsset_dg_d")])
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_0oe1h"), SubResource("Terrain3DTextureAsset_k213q"), SubResource("Terrain3DTextureAsset_xs85h")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_0oe1h"), SubResource("Terrain3DTextureAsset_k213q")])

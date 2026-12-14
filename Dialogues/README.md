@@ -236,7 +236,7 @@ El progreso se guarda por área, personaje, NPC y capítulo:
   "dialogue_progress": {
     "areas": {
       "leaftown": {
-        "map_id": "map_001_leaftown_201_sandtown_202",
+        "map_id": "map_001_leaftown_201_verity_sandgem_town_202",
         "area_type": "town",
         "characters": {
           "01Cynthia": {
@@ -487,11 +487,9 @@ escribir estos recursos. Los JSON de edición siguen excluidos por `.gdignore`.
 Esto conserva el pipeline de recursos existente; compresión `.res` no equivale
 por sí sola a cifrado PCK.
 
-Prueba de integración:
-
-```powershell
-Godot_v4.7.2-stable_mono_win64.exe --headless --path . --script res://Tools/Dialogue/validate_object_dialogue.gd
-```
+La prueba de integración específica del prototipo 2D se retiró junto con su escena
+antigua. La lectura actual se comprueba dentro del mapa 3D vigente y mediante el
+compilador de recursos de diálogo.
 
 ## 15. Colores y citas dentro del texto
 

@@ -12,7 +12,7 @@ func _init() -> void:
 
 
 func _validate() -> void:
-	var map := load("res://Maps/map_001_3d.tscn").instantiate() as Node3D
+	var map := load("res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn").instantiate() as Node3D
 	root.add_child(map)
 	_actor = map.get_node("World/Player3D")
 	_camera = map.get_node("CameraRig/Camera3D")
@@ -77,8 +77,8 @@ func _validate() -> void:
 	await _frames(50)
 	if "--capture" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("res://.godot/map_001_3d_preview.png")
-		print("CAPTURE res://.godot/map_001_3d_preview.png")
+		root.get_texture().get_image().save_png("res://.godot/map_001_leaftown_201_verity_sandgemtown_202_preview.png")
+		print("CAPTURE res://.godot/map_001_leaftown_201_verity_sandgemtown_202_preview.png")
 	map.free()
 	if _failures.is_empty():
 		print("PASS: fachadas sur, cámara fija y seguimiento, cuatro direcciones, pasos cortos, correr, movimiento sostenido, apoyo y colisiones.")

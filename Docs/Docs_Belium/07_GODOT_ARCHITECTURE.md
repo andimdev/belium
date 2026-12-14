@@ -4,14 +4,15 @@
 
 Current direction:
 
-- Godot 4.x
-- project owner reports Godot 4.7.2 available
-- Godot .NET 4.7.2 also available
+- Godot 4.7.2 .NET
+- renderer Forward+ y física Jolt
+- presentación 2.5D: mapa y combates 3D, personajes y NPC 2D dentro del mundo 3D
 
-Primary implementation recommendation:
+Estado de implementación:
 
-- start mainly in **GDScript**;
-- introduce C# selectively if a system materially benefits from stronger typing or scale.
+- GDScript sigue a cargo de SceneLoader, UI, diálogos y coordinación de efectos.
+- C# ya se usa en guardado, movimiento y cámara 3D, personajes, Pokémon 3D,
+  hierba y luciérnagas.
 
 The project owner is an experienced software engineer but a Godot beginner, so architecture should be clean without over-engineering early.
 
@@ -56,7 +57,20 @@ Belium/
 └── project.godot
 ```
 
-Actual project structure should adapt to what already exists.
+La estructura actual conserva esas responsabilidades con los nombres ya presentes:
+
+```text
+Belium/
+├── Maps/                  mapas 3D y subescenas de zonas
+├── Scenes/                escenas reutilizables de personaje, interfaz y mundo
+├── Scripts/               coordinación GDScript, UI, diálogos y efectos
+├── Source/                sistemas C# y modelos de guardado
+├── Resources/             datos, audio, materiales y modelos
+├── Shaders/               shaders 2D y 3D
+├── Tools/                 validadores y pruebas headless
+├── Docs/                  documentación de diseño y técnica
+└── project.godot
+```
 
 ---
 
@@ -179,77 +193,36 @@ Exact class/resource design: **TBD**.
 
 # 7. Character controller
 
-Expected early Godot nodes:
+The active overworld controller is 3D:
 
-- `CharacterBody2D`
-- `AnimatedSprite2D`
-- `CollisionShape2D`
-- `RayCast2D` or equivalent interaction detection
-- `Camera2D`
+- `CharacterBody3D` with `OverworldPlayer3D` (`Source/World/Movement/`);
+- `MovementGrid3D` for cardinal steps on the terrain;
+- `CharacterVisual3D` para el billboard 2D y sus animaciones;
+- `CameraRig/Camera3D` with `FixedFollowCamera3D`;
+- `World/Player3D` inside the current map
+  `Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn`.
 
-Grid vs free movement is not yet explicitly fixed.
-
-## Initial movement prototype
-
-The first free-movement prototype is implemented with:
-
-- `scenes/character/cyrus_player.tscn` as the reusable player scene;
-- `CharacterBody2D` movement and a feet-level collision shape;
-- a lightweight `IDLE` / `WALK` / `RUN` state machine;
-- strictly cardinal movement with one active axis at a time;
-- independent walking and running speeds;
-- a following `Camera2D`;
-- `scenes/overworld/movement_prototype.tscn` as the empty test environment.
-
-Current default controls are WASD or arrow keys for movement and Shift for running.
-The controller registers these temporary prototype bindings at runtime; a future
-input-settings system can replace them without changing movement-state logic.
-
-Adult Cyrus and Cynthia share the same controller. Enter switches the active
-character in place, transferring position and facing while enabling only the
-selected character's input, collision, visibility, and camera.
+The player advances one grid cell at a time, interpolates the visual position and
+keeps the camera facing forward without orbiting. Collision and interaction are
+resolved in the 3D world. The former 2D controller remains only as historical
+prototype code; it is not part of the active map flow.
 
 ---
 
 # 8. Maps
 
-The project owner already knows how to create maps.
+The active overworld is `Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn`.
+It uses Terrain3D for the terrain, Sky3D/TimeOfDay for the sky and clock, and
+subscenes in `Maps/WorldMaps/` for Leaftown, Route 201, Lake Verity and SandGem
+Town. The zones are loaded by `ZoneStreamer3D` according to the camera regions.
 
-Current map tooling/content:
+The scene also contains `World/Player3D`, `World/CameraZones`, `CameraRig` and
+the world systems for wind, grass interaction, cloud shadows, fireflies and
+music. The UI remains in `UIRoot`, independent of the world geometry.
 
-- `TileMapLayer`;
-- large custom TileSet;
-- centers;
-- shops;
-- houses;
-- bridges;
-- miscellaneous environment assets.
-
-Animated environment content should use:
-
-- animated tiles where appropriate;
-- `AnimatedSprite2D` for stand-alone animated objects;
-- shaders for effects where useful.
-
-## Initial map-layer contract
-
-`scenes/map/basic_map.tscn` establishes the first reusable map composition.
-Its playable area is 1600×1200 pixels on a 16×16 base grid and its ordered
-layers are:
-
-1. `background_bottom` — base terrain such as grass;
-2. `background_upon` — paths, flowers, stones, and terrain decoration;
-3. `buildings` — buildings and their local collision bodies;
-4. `character` — player and map actors;
-5. `details` — atmospheric and story-relevant visual effects;
-6. `limit` — map-border collision and future forest/mountain blockers.
-
-The prototype fills `background_bottom` at runtime through a `TileSetAtlasSource`
-backed by `set1.png`. Grass and two flower variants are selected through stable
-atlas-coordinate constants. The first red Pokémon Center uses a 96×128 atlas
-region with map-authored scale. The `limit` layer generates a perimeter of trees
-backed by inset physical boundaries. The `character` layer contains Cyrus, adult
-Cynthia, young Belium, and young Cynthia as separate reusable scenes.
+Animated environment content is implemented with 3D shaders, C# world systems and
+the resources attached to the relevant model or zone; it is not tied to the old
+2D TileMap composition.
 
 ---
 
@@ -289,16 +262,11 @@ This command-based system is a recommendation, not yet implemented.
 
 # 10. C# usage
 
-C# is optional.
-
-Potential future candidates:
-
-- large battle simulation systems;
-- AI evaluation;
-- complex data processing;
-- tooling.
-
-Do not mix C# and GDScript without a concrete reason.
+C# is already part of the active implementation where typed, reusable systems
+benefit from it: save/load, player movement and camera, character visuals, Pokémon
+views, grass interaction and fireflies. GDScript remains for the existing scene,
+UI, dialogue and effect coordination. New code should follow the same boundary
+instead of duplicating a system in both languages.
 
 ---
 

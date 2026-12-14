@@ -1,6 +1,6 @@
 # Sombras de nubes (29-11-2026)
 
-**Archivos:** `Shaders/cloud_shadows.gdshader`, `Scripts/World/cloud_shadows_3d.gd` (clase `CloudShadows3D`), nodo `CloudShadows` en la raíz de `Maps/map_001_3d.tscn`.
+**Archivos:** `Shaders/cloud_shadows.gdshader`, `Scripts/World/cloud_shadows_3d.gd` (clase `CloudShadows3D`), nodo `World/Systems/CloudShadows` en `Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn`.
 
 ## Cómo funciona
 - Es un pase de pantalla completa, igual que la niebla de Sky3D: lee el depth buffer, reconstruye la posición de cada píxel y lanza un rayo hacia el sol (de día) o la luna (de noche) hasta la capa de nubes.

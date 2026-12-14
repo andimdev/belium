@@ -6,7 +6,7 @@
 [ext_resource type="Shader" uid="uid://cwafajjok8tgs" path="res://Shaders/eye_shadows.gdshader" id="5_eye_shadows"]
 [ext_resource type="AudioStream" uid="uid://blpnyvrgclynl" path="res://Resources/Audio/SFX/sinnohvation/Press_Start.ogg" id="6_5qx6m"]
 [ext_resource type="Shader" uid="uid://dov03vtiy35ne" path="res://Shaders/screen_glows.gdshader" id="6_screen_glows"]
-[ext_resource type="AudioStream" path="res://Resources/Audio/Pokemon/houndoom-mega.ogg" id="7_houndoom"]
+[ext_resource type="AudioStream" path="res://Resources/Pokemon/Audio/houndoom-mega.ogg" id="7_houndoom"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_eye_shadows"]
 shader = ExtResource("5_eye_shadows")

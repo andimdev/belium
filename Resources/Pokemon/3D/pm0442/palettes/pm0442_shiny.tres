@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="PokemonPalette" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]
+
+[sub_resource type="Resource" id="colors_0"]
+script = ExtResource("2_colors")
+MaterialName = "body_b_00"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer3 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer4 = Color(0.000000, 0.000000, 0.000000, 1)
+
+[sub_resource type="Resource" id="colors_1"]
+script = ExtResource("2_colors")
+MaterialName = "body_b_03"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer3 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer4 = Color(0.000000, 0.000000, 0.000000, 1)
+
+[sub_resource type="Resource" id="colors_2"]
+script = ExtResource("2_colors")
+MaterialName = "body_a_01"
+Layer1 = Color(1.000000, 0.979049, 0.988905, 1)
+Layer2 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer3 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer4 = Color(0.000000, 0.000000, 0.000000, 1)
+
+[sub_resource type="Resource" id="colors_3"]
+script = ExtResource("2_colors")
+MaterialName = "body_b_01"
+Layer1 = Color(0.505858, 0.760482, 0.380574, 1)
+Layer2 = Color(0.992134, 0.843114, 0.337151, 1)
+Layer3 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer4 = Color(0.000000, 0.000000, 0.000000, 1)
+
+[sub_resource type="Resource" id="colors_4"]
+script = ExtResource("2_colors")
+MaterialName = "body_b_02"
+Layer1 = Color(0.505858, 0.760482, 0.380574, 1)
+Layer2 = Color(0.992134, 0.843114, 0.337151, 1)
+Layer3 = Color(0.000000, 0.000000, 0.000000, 1)
+Layer4 = Color(0.000000, 0.000000, 0.000000, 1)
+
+[resource]
+script = ExtResource("1_palette")
+PaletteName = "shiny"
+Materials = Array[Resource]([SubResource("colors_0"), SubResource("colors_1"), SubResource("colors_2"), SubResource("colors_3"), SubResource("colors_4")])

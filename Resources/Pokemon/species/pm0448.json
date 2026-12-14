@@ -23,7 +23,7 @@
   },
 
   "learnset": {
-    "evolution": [],
+    "evolution": ["ultra_puno"],
     "level_up": [
       [1, "ataque_rapido"], [1, "esfera_aural"], [1, "copion"], [1, "amago"], [8, "refuerzo"],
       [1, "golpe_roca"], [1, "garra_metal"], [1, "onda_vacio"], [1, "deteccion"], [1, "inversion"],
@@ -80,7 +80,7 @@
       "eye":              "eye01",
       "mouth":            "mouth01"
     },
-    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 1.12, "run_speed": 2.55 },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 1.12, "run_speed": 5 },
     "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
     "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
   }

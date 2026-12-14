@@ -58,7 +58,9 @@ Para gritos usa sonidos cortos y sin bucle. El script desactiva el bucle en una 
 
 Ejecuta el mapa, acércate a una celda de distancia, mira al Pokémon y prueba Enter y F. Comprueba que mira hacia ti, no camina durante el grito, no suenan dos copias al pulsar de nuevo y vuelve a pasear cuando termina. Alejándote o dándole la espalda, Enter/F conservan el comportamiento normal del menú si no hay otro interactuable enfrente.
 
-La prueba automática `validate_pokemon_npc.gd`, en `Tools/Overworld`, verifica además colisiones, alineación y continuidad del diálogo de Harry. Usa rutas de prueba independientes: no modifica la partida real.
+La prueba automática del NPC Pokémon del prototipo 2D se retiró al migrar el
+overworld a 3D. La comprobación vigente se realiza sobre los actores Pokémon 3D
+del mapa activo y sus recursos de sonido.
 
 ## Si no se reproduce el grito
 

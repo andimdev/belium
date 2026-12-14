@@ -1,76 +1,78 @@
-# Regiones de cámara: Pueblo Arena como ejemplo
+# Regiones de cámara 3D: Pueblo Arena como ejemplo
 
 ## Qué se configura y dónde
 
-Abre `Maps/map_001_leaftown_201_sandtown_202.tscn`. En el árbol de la escena,
-despliega el primer nodo (el nombre largo del mapa), después `CameraZones` y
-selecciona `SandTown`. Los parámetros del script aparecen en el Inspector.
+Abre `Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn`. En el árbol de la escena,
+despliega `World/CameraZones` y selecciona `SandGem Town`. Los metadatos de la zona
+y los parámetros del `Area3D` aparecen en el Inspector.
 
-**Hay dos rectángulos diferentes**:
+**Hay dos referencias diferentes**:
 
-- `SandTown/RegionShape`: dónde deben estar los pies del personaje para considerar
-  que entró al pueblo. Se edita seleccionando ese hijo y sus tiradores en la vista 2D.
-- `SandTown > Camera Bounds`: hasta dónde puede mirar la cámara en esa región.
-  Puede incluir árboles de borde y un poco de la región vecina. No cambia las
-  colisiones ni el lugar donde aparece el aviso «Pueblo Arena».
+- `SandGem Town/RegionShape`: dónde deben estar los pies del personaje para considerar
+  que entró al pueblo. Se edita seleccionando el `CollisionShape3D` hijo y su caja en la vista 3D.
+- El sistema 3D calcula el encuadre permitido según la zona y el terreno. Puede
+  incluir árboles de borde y un poco de la región vecina. No cambia las colisiones
+  ni el lugar donde aparece el aviso «Pueblo Arena».
 
-El Area2D y CameraZones conservan posición `(0, 0)` y escala `(1, 1)`.
-Así las coordenadas siguientes coinciden con las del mapa. No copies el escalado
-1.25 de los tiles a CameraZones: las celdas del mundo ya miden 20px.
+Las zonas son `Area3D` con `collision_layer = 0`, `collision_mask = 0`,
+`monitoring = false` y `monitorable = false`: el mapa comprueba la posición
+directamente. No copies escalas de modelos o del terreno a las cajas de zona.
 
 ## Configuración actual
 
 | Selección / propiedad | Valor | Significado |
 | --- | --- | --- |
-| SandTown / Zone Id | `sand_town` | Identificador estable. |
-| SandTown / Display Name | `Pueblo Arena` | Nombre que muestra la interfaz. |
-| SandTown / Camera Bounds / Position | X `1420`, Y `-780` | Esquina superior izquierda del encuadre permitido, antes de ocultar filas. |
-| SandTown / Camera Bounds / Size | X `1200`, Y `1060` | Ancho y alto, **no** coordenadas de la esquina inferior derecha. |
-| SandTown / Hidden Boundary Rows | X `0`, Y `5`, Z `5`, W `5` | Filas ocultas: izquierda, arriba, derecha, abajo. |
-| SandTown / Transition Duration | `2` | Cambio gradual de cámara en segundos. |
-| SandTown / Priority | `10` | Si dos zonas se superponen, gana la de mayor prioridad. Evitar empates en zonas superpuestas. |
-| RegionShape / Transform / Position | X `2070`, Y `-414` | Centro del rectángulo de detección que dibujaste. Se conservó. |
-| RegionShape / Shape / Size | X `1100`, Y `732` | Ancho y alto de la detección. Se conservó. |
+| SandGem Town / `zone_id` | `sandgem_town` | Identificador estable. |
+| SandGem Town / `display_name` | `Pueblo Arena` | Nombre que muestra la interfaz. |
+| SandGem Town / `priority` | `10` | Si dos zonas se superponen, gana la de mayor prioridad. Evitar empates. |
+| SandGem Town / `camera_offset` | `(-12, 12, 0)` | Posición local de `Camera3D` respecto al rig. Mantiene el mismo eje horizontal; X/Z controlan la distancia y Y la altura. |
+| SandGem Town / `camera_fov` | `42` | Campo de visión del perfil. |
+| SandGem Town / `camera_transition_seconds` | `1.35` | Duración del cambio suave al entrar a la zona. |
+| `RegionShape` / tipo | `BoxShape3D` | Volumen de detección de la zona. |
+| SandGem Town / colisiones | capa y máscara `0` | La zona no bloquea ni detecta cuerpos físicos. |
 
-`Camera Bounds` abarca desde `(1420, -780)` hasta `(2620, 280)`. Las cinco filas
-excluidas equivalen a 100px por lado. El límite final queda desde `(1420, -680)`
-hasta `(2520, 180)`. El mapa tiene terreno dibujado en todo ese rectángulo.
+La cámara 3D usa `CameraRig/Camera3D` y el mapa aplica sus límites según la zona
+activa y el terreno visible. Se mantiene el seguimiento suave del jugador y el
+acercamiento global configurado en el rig.
 
-El límite izquierdo incluye 100px de la Ruta 201 para dar margen a la entrada.
-Allí no se ocultan filas porque hay una conexión, no un borde exterior. Por la
-misma razón, Ruta 201 ahora tiene `Hidden Boundary Rows / Z = 0`: su salida hacia
-Pueblo Arena no debe quedar detrás del límite de cámara.
+El perfil se aplica únicamente cuando cambia la `camera_region` principal. Una
+`camera_subregion` (por ejemplo `Verity Lakefront` dentro de `Route 201`) puede
+cambiar el nombre del lugar, pero conserva la misma perspectiva de la ruta.
 
-Se mantiene el acercamiento global del 15% (`Camera Zoom Multiplier = 1.15` en el
-nodo principal del mapa). No hace falta calcular un zoom distinto en cada área:
-se adapta al rectángulo y a la proporción de la ventana para no mostrar el vacío.
+Perfiles actuales:
+
+| Zona | `camera_offset` | Intención |
+| --- | --- | --- |
+| Pueblo Hojaverde | `(-12, 15, 0)` | Un poco más cenital. |
+| Ruta 201 | `(-10, 8.5, 0)` | Más cercana y más horizontal. |
+| Pueblo Arena | `(-12, 12, 0)` | Encuadre base actual. |
+| Lago Veraz | `(-16, 6.5, 0)` | Más alejada y casi horizontal. |
+
+Para ajustar una zona nueva, modifica esos tres metadatos en el `Area3D` de
+`World/CameraZones`. No los pongas en una subregión si no quieres que cambie la
+cámara al entrar en ella. La cámara interpola posición, orientación y FOV con
+smoothstep; su objetivo de mirada sigue siendo el rig (la posición visual de
+Cynthia), por lo que cambiar un perfil no la desplaza fuera de la pantalla ni
+altera el eje horizontal original. El seguimiento del rig usa suavizado
+independiente y estable frente a distintas tasas de fotogramas.
 
 ## Cómo configurar otra zona
 
-1. Dentro de `CameraZones`, duplica una región configurada. Ponle un `Zone Id` único
-   y el nombre visible. Si duplicaste el Shape, usa **Hacer único / Make Unique**
-   antes de cambiar su tamaño para no redimensionar también la zona original.
-2. Selecciona su hijo `RegionShape` y dibuja dónde empieza y termina esa región.
-   En un rectángulo, Position es el **centro** y Shape / Size su tamaño.
-3. Selecciona el Area2D padre. En `Camera Bounds`, Position es la **esquina
-   superior izquierda**, no el centro. Size es el ancho y alto del terreno que
-   puede verse. No lo dejes en ceros.
-4. Si quieres empezar usando las mismas dimensiones de un RegionShape rectangular
-   sin rotación ni escalado: `Position = centro − tamaño / 2`, y `Size = tamaño`.
-   Después amplía el encuadre si hace falta mostrar más entorno. Para el RegionShape
-   actual de Arena, esta cuenta da Position `(1520, -780)`, Size `(1100, 732)`;
-   el encuadre configurado es más amplio a propósito.
-5. En `Hidden Boundary Rows`, usa 5 donde el borde tenga ocho **celdas** de
-   profundidad y quieras ocultar las cinco externas. Usa 0 en las conexiones.
-   Los recortes combinados nunca deben consumir todo el ancho o el alto.
-6. Prueba entrando desde cada acceso y acercándote a los extremos. Conserva 2s
-   de transición o aumenta el tiempo si quieres un cambio más lento.
+1. Dentro de `World/CameraZones`, duplica un `Area3D` configurado. Ponle un
+   `zone_id` y `display_name` únicos. Si duplicaste el `CollisionShape3D`, usa
+   **Hacer único / Make Unique** antes de cambiar su forma.
+2. Selecciona el `CollisionShape3D` hijo y ajusta su `BoxShape3D` para cubrir el
+   espacio donde deben estar los pies del jugador.
+3. Mantén `collision_layer`, `collision_mask`, `monitoring` y `monitorable` en 0/
+   desactivado. La detección la realiza `MapZones3D` por posición.
+4. Conecta el nombre de la zona con la subescena de `Maps/WorldMaps/` que tenga el
+   mismo nombre; `ZoneStreamer3D` la carga y descarga por distancia.
+5. Prueba entrando desde cada acceso y acercándote a los extremos. Conserva la
+   transición suave configurada en el rig y revisa que el encuadre no muestre el
+   exterior del terreno.
 
-Estas regiones no necesitan colisión física: Collision Layer y Mask quedan en 0,
-y Monitoring/Monitorable desactivados. El mapa comprueba la posición directamente.
-
-La parte sur que queda fuera de tu RegionShape de Arena sigue fuera de esta región.
-Cuando diseñes la siguiente ruta, agrega su propia zona o amplía la actual según
+La parte que queda fuera de la caja de `RegionShape` sigue fuera de esta región.
+Cuando diseñes la siguiente ruta, agrega su propia zona o ajusta la actual según
 dónde quieras que cambie el nombre y el encuadre.
 
 ## Aviso de escena grande al guardar
@@ -97,8 +99,9 @@ puede dejar coordenadas fuera de la imagen; mover los dibujos dentro del lienzo
 puede cambiar lo que representa cada tile, aunque sus coordenadas sigan siendo
 válidas. Para conservar un mapa existente, mantén el tamaño y la posición de los
 tiles cuando sea posible. Después de recortar, revisa las fuentes afectadas y
-las celdas que las utilizan. `Tools/Overworld/validate_tileset_bounds.gd` verifica
-los límites y las referencias del mapa sin ejecutar la partida ni modificarlo.
+las celdas que las utilizan. Las validaciones antiguas de TileMap y de la escena
+2D se retiraron al migrar el overworld a 3D; las comprobaciones actuales se
+realizan sobre Terrain3D, las zonas y los sistemas del mapa vigente.
 
 Al seguir ampliando el mapa, los datos de celdas también crecerán y el aviso puede
 volver. En ese momento se puede separar el mapa en escenas de sectores, o evaluar

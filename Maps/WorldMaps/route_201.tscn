@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://xwq18ucoaxp2v"]
+[gd_scene format=3 uid="uid://qbtpis5vqhjb"]
 
 [ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
 [ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
@@ -12,11 +12,12 @@
 [ext_resource type="Texture2D" uid="uid://cbj8eet2tec38" path="res://Resources/Materials/3D/Textures/route201_raised_ledge_path.png" id="51_r201_raised_ledge_path"]
 [ext_resource type="Texture2D" uid="uid://c8gbhe4a8hti0" path="res://Resources/Materials/3D/Textures/route201_south_loop_path.png" id="52_r201_south_loop_path"]
 [ext_resource type="Texture2D" uid="uid://cethhlhc2uiwf" path="res://Resources/Materials/3D/Textures/route201_ledge_edge_strip.png" id="53_r201_ledge_edge_strip"]
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_flusx"]
-size = Vector3(25.667305, 5.648468, 51.432407)
+size = Vector3(25.667305, 5.648468, 47.89243)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_mkmjy"]
-size = Vector3(14.1763, 5.5111847, 38.674953)
+size = Vector3(14.1763, 5.5111847, 46.479572)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_vcpo2"]
 size = Vector3(7.9162674, 5.3485413, 15.499512)
@@ -26,6 +27,42 @@ size = Vector3(3.444458, 5.3510666, 6.0275574)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_by70p"]
 size = Vector3(10.148254, 4.8812256, 2.8656158)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ktss0"]
+size = Vector3(35.460564, 5.72937, 13.3497925)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fw3xl"]
+size = Vector3(28.495209, 5.5234833, 8.151733)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_pp8w2"]
+size = Vector3(5.9688263, 5.045021, 10.806335)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_0fjio"]
+size = Vector3(3.5083008, 5.222168, 37.810867)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_eoamy"]
+size = Vector3(2.4310913, 5.1671753, 17.087639)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2x3sq"]
+size = Vector3(6.5903625, 5.319336, 36.67964)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cminx"]
+size = Vector3(3.9364166, 5.368622, 25.987217)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mi0gk"]
+size = Vector3(10.5692215, 5.398926, 19.909988)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_cfwot"]
+size = Vector3(7.343506, 5.6589355, 4.099636)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wslre"]
+size = Vector3(4.2578125, 5.784731, 3.3988037)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2sjjw"]
+size = Vector3(3.258667, 5.6514893, 10.56073)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dmkdt"]
+size = Vector3(3.293457, 5.4438477, 3.5394897)
 
 [node name="Route 201" type="Node3D" unique_id=1331191057]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.260117, 0, 0)
@@ -308,12 +345,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.703594, 0, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.55851, 10, 0)
 
 [node name="TreesRegionA1" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=821988939]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.862797, 2.324234, -11.034014)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.862797, 2.324234, -9.264025)
 shape = SubResource("BoxShape3D_flusx")
 debug_color = Color(1, 0.4392157, 0, 0.41960785)
 
 [node name="TreesRegionA2" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=320757783]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.637424, 2.2555923, 34.041275)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 21.637424, 2.2555923, 37.94358)
 shape = SubResource("BoxShape3D_mkmjy")
 debug_color = Color(1, 0.4392157, 0, 0.41960785)
 
@@ -331,3 +368,67 @@ debug_color = Color(1, 0.4392157, 0, 0.41960785)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.721344, 1.9406128, 51.564407)
 shape = SubResource("BoxShape3D_by70p")
 debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionB1" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=1300984430]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.477, 2.36, 66.995)
+shape = SubResource("BoxShape3D_ktss0")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionB2" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=433943479]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.998474, 2.2604132, 77.76151)
+shape = SubResource("BoxShape3D_fw3xl")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionB3" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=1467541743]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.222975, 2.0363188, 54.909)
+shape = SubResource("BoxShape3D_pp8w2")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionC1" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=780768902]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.578384, 2.111084, 30.611456)
+shape = SubResource("BoxShape3D_0fjio")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionC2" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=564492579]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.55627, 2.0835876, 23.809383)
+shape = SubResource("BoxShape3D_eoamy")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionC3" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=133931252]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22.049877, 2.159668, -14.925636)
+shape = SubResource("BoxShape3D_2x3sq")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionC4" type="CollisionShape3D" parent="Collisions/Route 201" unique_id=1225852533]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.822815, 2.184311, -20.315592)
+shape = SubResource("BoxShape3D_cminx")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="Orilla Veraz" type="StaticBody3D" parent="Collisions" unique_id=497816283]
+
+[node name="TreesRegionD1" type="CollisionShape3D" parent="Collisions/Orilla Veraz" unique_id=1249561468]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.616436, 12.101681, -43.291237)
+shape = SubResource("BoxShape3D_mi0gk")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionD2" type="CollisionShape3D" parent="Collisions/Orilla Veraz" unique_id=34361804]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6629677, 12.166935, -51.148193)
+shape = SubResource("BoxShape3D_cfwot")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionD3" type="CollisionShape3D" parent="Collisions/Orilla Veraz" unique_id=1127367894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4429283, 12.233262, -47.48983)
+shape = SubResource("BoxShape3D_wslre")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="TreesRegionD4" type="CollisionShape3D" parent="Collisions/Orilla Veraz" unique_id=1389849166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.204369, 12.341345, -38.59414)
+shape = SubResource("BoxShape3D_2sjjw")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Collisions/Orilla Veraz" unique_id=114834550]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.224457, 12.213165, -51.624226)
+shape = SubResource("BoxShape3D_dmkdt")
+debug_color = Color(1, 0.4392157, 0, 0.41960785)
+
+[node name="Lamparas" type="StaticBody3D" parent="Collisions" unique_id=865621598]

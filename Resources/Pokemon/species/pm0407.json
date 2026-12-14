@@ -36,7 +36,7 @@
 
   "pokedex": {
     "category": "Pokémon Ramillete",
-    "description": "Cada una de sus manos contiene toxinas diferentes, pero ambas tienen un poder casi mortífero",
+    "description": "Cada una de sus manos contiene toxinas diferentes, pero ambas tienen un poder casi mortífero.",
     "height_m": 0.9,
     "weight_kg": 14.5,
     "habitat": "bosque"

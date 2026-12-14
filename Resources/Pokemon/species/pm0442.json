@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "species_id": "pm0442",
+  "national_dex": 442,
+  "regional_dex": null,
+  "display_name": "Spiritomb",
+
+  "species": {
+    "types": ["fantasma", "siniestro"],
+    "base_stats": { "hp": 75, "attack": 100, "defense": 108, "special_attack": 100, "special_defense": 108, "speed": 25 },
+    "abilities": { "normal": ["presion", "allanamiento"], "hidden": "bromista" },
+    "growth_rate": "medium",
+    "base_exp_yield": 170,
+    "ev_yield": { "defense": 1, "special_defense": 1 },
+    "catch_rate": 100,
+    "base_friendship": 50,
+    "gender_ratio_female": 0.5,
+    "egg_groups": ["amorfo"],
+    "egg_cycles": 31,
+    "wild_held_items": [],
+    "evolves_from": null,
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": null,
+    "level_up": [
+      [1, "tinieblas"], [1, "rayo_confuso"], [5, "sombra_vil"], [10, "rencor"], [15, "vendetta"],
+      [20, "maquinacion"], [25, "infortunio"], [30, "legado"], [35, "golpe_bajo"], [40, "maldicion"],
+      [45, "bola_sombra"], [50, "pulso_umbrio"], [55, "hipnosis"], [60, "come_suenos"], [65, "fuego_fatuo"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Prohibido",
+    "description": "Por sus constantes fechorías se le acabó uniendo a una Piedra Espíritu con un misterioso hechizo.",
+    "height_m": 1,
+    "weight_kg": 108,
+    "habitat": null
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "forms": [],
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           "defaultidle01",
+      "idle_2":           "defaultidle02",
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          "refresh01",
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             "hate01",
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            "mouth01",
+      "addition_base":    null
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0, "run_speed": 0 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

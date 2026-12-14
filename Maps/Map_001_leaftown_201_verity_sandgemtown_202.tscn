@@ -52,12 +52,12 @@ shader_parameter/atm_darkness = 0.5
 shader_parameter/atm_sun_intensity = 18.0
 shader_parameter/atm_day_tint = Color(0.807843, 0.909804, 1, 1)
 shader_parameter/atm_horizon_light_tint = Color(0.980392, 0.635294, 0.462745, 1)
-shader_parameter/atm_night_tint = Color(0.15907997, 0.18867676, 0.23677045, 0.94338375)
+shader_parameter/atm_night_tint = Color(0.019988494, 0.023707349, 0.029750349, 0.11853674)
 shader_parameter/atm_level_params = Vector3(1, 0, 0)
 shader_parameter/atm_thickness = 0.7
 shader_parameter/atm_beta_ray = Vector3(5.804544e-06, 1.3562913e-05, 3.311258e-05)
 shader_parameter/atm_beta_mie = Vector3(3.038e-08, 3.038e-08, 3.038e-08)
-shader_parameter/sun_light_color = Color(0.98, 0.523, 0.294, 1)
+shader_parameter/sun_light_color = Color(0.98725855, 0.696116, 0.5502261, 1)
 shader_parameter/sun_disk_color = Color(0.996094, 0.541334, 0.140076, 1)
 shader_parameter/sun_disk_intensity = 25.0
 shader_parameter/sun_disk_size = 0.02
@@ -71,7 +71,7 @@ shader_parameter/moon_texture_flip_u = false
 shader_parameter/moon_texture_flip_v = false
 shader_parameter/moon_size = 0.07
 shader_parameter/atm_moon_mie_tint = Color(0.137255, 0.184314, 0.292196, 1)
-shader_parameter/atm_moon_mie_intensity = 0.0
+shader_parameter/atm_moon_mie_intensity = 0.0829757100343704
 shader_parameter/atm_moon_partial_mie_phase = Vector3(0.36, 1.64, 1.6)
 shader_parameter/starmap_color = Color(0.709804, 0.709804, 0.709804, 0.854902)
 shader_parameter/starmap_texture = ExtResource("7_40paa")
@@ -95,8 +95,8 @@ shader_parameter/cirrus_absorption = 2.0
 shader_parameter/cirrus_sky_tint_fade = 0.5
 shader_parameter/cirrus_size = 1.0
 shader_parameter/cirrus_uv = Vector2(0.16, 0.11)
-shader_parameter/cirrus_position1 = Vector2(0.6104312, 0.6104312)
-shader_parameter/cirrus_position2 = Vector2(0.6104312, 0.6104312)
+shader_parameter/cirrus_position1 = Vector2(0.13136612, 0.13136612)
+shader_parameter/cirrus_position2 = Vector2(0.13136612, 0.13136612)
 shader_parameter/cirrus_texture = ExtResource("2_7p1g2")
 shader_parameter/cumulus_visible = true
 shader_parameter/cumulus_intensity = 0.6
@@ -106,7 +106,7 @@ shader_parameter/cumulus_absorption = 2.0
 shader_parameter/cumulus_noise_freq = 2.7
 shader_parameter/cumulus_sky_tint_fade = 0.0
 shader_parameter/cumulus_size = 0.5
-shader_parameter/cumulus_position = Vector2(3.0521352, 3.0521352)
+shader_parameter/cumulus_position = Vector2(0.6567434, 0.6567434)
 shader_parameter/cumulus_texture = ExtResource("3_d408n")
 shader_parameter/cumulus_partial_mie_phase = Vector3(0.957564, 1.042436, 0.412)
 shader_parameter/cumulus_mie_intensity = 1.0
@@ -116,7 +116,7 @@ shader_parameter/azimuthal_grid_rotation_offset = 0.03
 shader_parameter/show_equatorial_grid = false
 shader_parameter/equatorial_grid_color = Color(0, 0.75, 1, 1)
 shader_parameter/equatorial_grid_rotation_offset = 0.03
-shader_parameter/moon_matrix = Basis(-0.27647337, 0.75729525, -0.59166396, -0.8375106, 0.11207609, 0.5348037, 0.47131562, 0.6433838, 0.6032569)
+shader_parameter/moon_matrix = Basis(-0.4831467, -0.6899345, 0.539036, -0.6324648, 0.7007578, 0.3300406, -0.6054401, -0.18146318, -0.7749281)
 
 [sub_resource type="Sky" id="Sky_do0q7"]
 sky_material = SubResource("ShaderMaterial_k213q")
@@ -125,8 +125,7 @@ sky_material = SubResource("ShaderMaterial_k213q")
 background_mode = 2
 sky = SubResource("Sky_do0q7")
 ambient_light_source = 3
-ambient_light_color = Color(0.235156, 0.27890673, 0.35, 1)
-ambient_light_sky_contribution = 0.7
+ambient_light_color = Color(0.58242047, 0.41468823, 0.33238786, 1)
 reflected_light_source = 2
 tonemap_mode = 3
 tonemap_white = 6.0
@@ -146,7 +145,7 @@ size = Vector3(48.16718, 9.350804, 87.08865)
 size = Vector3(23.92996, 9.350804, 9.568883)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_g5c3x"]
-size = Vector3(31.399876, 9.493774, 19.823853)
+size = Vector3(31.399876, 9.493774, 55.310455)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ck03m"]
 size = Vector3(34.22644, 16.505066, 49.01247)
@@ -172,27 +171,27 @@ metadata/_edit_lock_ = true
 environment = SubResource("Environment_dv1rp")
 camera_attributes = SubResource("CameraAttributesPractical_0oe1h")
 script = ExtResource("8_cv4p5")
-current_time = 23.46963999999711
+editor_time_enabled = false
+current_time = 9.497
 update_interval = 0.04
 skydome_energy = 4.0
 wind_direction = 2.35619451204804
 metadata/_custom_type_script = "uid://deo0gxkmk2ahd"
 
 [node name="SunLight" type="DirectionalLight3D" parent="Sky" unique_id=915098441]
-transform = Transform3D(-0.7880108, -0.3961066, -0.47131586, 0, 0.7655439, -0.6433838, 0.61566144, -0.50699335, -0.6032568, -0.47131583, -0.64338374, -0.60325676)
-light_color = Color(0.98, 0.523, 0.294, 1)
-light_energy = 0.0
+transform = Transform3D(0.7880108, -0.11171995, 0.60544014, 0, 0.98339784, 0.18146327, -0.6156615, -0.14299501, 0.77492803, 0.6054401, 0.18146326, 0.774928)
+light_color = Color(0.98725855, 0.696116, 0.5502261, 1)
 light_specular = 3.0
+shadow_enabled = true
 directional_shadow_mode = 1
 directional_shadow_split_1 = 0.55
 directional_shadow_max_distance = 42.0
 
 [node name="MoonLight" type="DirectionalLight3D" parent="Sky" unique_id=1170852975]
-transform = Transform3D(0, -0.8819646, 0.47131577, 0.6839921, 0.3438199, 0.64338386, -0.72948945, 0.32237625, 0.6032568, 0.47131574, 0.6433838, 0.60325676)
+transform = Transform3D(0, -0.7958909, -0.60544, -0.9736611, 0.1380404, -0.18146323, 0.22800012, 0.5894934, -0.77492803, -0.60544, -0.18146323, -0.77492803)
 light_color = Color(0.572549, 0.776471, 0.956863, 1)
-light_energy = 0.18208733
+light_energy = 0.0
 light_specular = 4.0
-shadow_enabled = true
 directional_shadow_mode = 0
 directional_shadow_max_distance = 42.0
 
@@ -200,20 +199,21 @@ directional_shadow_max_distance = 42.0
 script = ExtResource("9_p1eac")
 exposure = 4.0
 sun_azimuth = 0.6632251
-sun_altitude = -2.2697065
+sun_altitude = 1.3883221
 sun_disk_intensity = 25.0
 moon_azimuth = 3.8048177
-moon_altitude = 5.411299
+moon_altitude = 1.7532705
 fog_density = 0.01
 fog_rayleigh_depth = 0.0934091
 wind_direction = 2.35619451204804
 
 [node name="TimeOfDay" type="Node" parent="Sky" unique_id=1957572454]
 script = ExtResource("10_xs85h")
+editor_time_enabled = false
 dome_path = NodePath("../SkyDome")
 update_interval = 0.04
-current_time = 23.46963999999711
-day = 6
+current_time = 9.497
+day = 17
 month = 6
 year = 2026
 celestials_calculations = 0
@@ -232,6 +232,9 @@ monitorable = false
 priority = 10
 metadata/zone_id = "leaftown"
 metadata/display_name = "Pueblo Hojaverde"
+metadata/camera_offset = Vector3(-12, 15, 0)
+metadata/camera_fov = 42.0
+metadata/camera_transition_seconds = 1.35
 
 [node name="RegionShape" type="CollisionShape3D" parent="World/CameraZones/Leaftown" unique_id=670258913]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.77, 11, 7.374)
@@ -246,6 +249,9 @@ monitorable = false
 priority = 10
 metadata/zone_id = "route_201"
 metadata/display_name = "Ruta 201"
+metadata/camera_offset = Vector3(-10, 8.5, 0)
+metadata/camera_fov = 42.0
+metadata/camera_transition_seconds = 1.35
 
 [node name="RegionShape1" type="CollisionShape3D" parent="World/CameraZones/Route 201" unique_id=1433787769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.433434, 10.966417, 10.055298)
@@ -267,7 +273,7 @@ metadata/subregion_id = "lake_verity_shore"
 metadata/display_name = "Orilla Veraz"
 
 [node name="RegionShape" type="CollisionShape3D" parent="World/CameraZones/Route 201/Verity Lakefront" unique_id=1234074818]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.084785, 10.900452, -43.435577)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.084785, 10.900452, -61.17888)
 shape = SubResource("BoxShape3D_g5c3x")
 debug_color = Color(0.9647059, 0, 0.5921569, 0.6156863)
 
@@ -280,6 +286,9 @@ monitorable = false
 priority = 10
 metadata/zone_id = "sandgem_town"
 metadata/display_name = "Pueblo Arena"
+metadata/camera_offset = Vector3(-12, 12, 0)
+metadata/camera_fov = 42.0
+metadata/camera_transition_seconds = 1.35
 
 [node name="RegionShape" type="CollisionShape3D" parent="World/CameraZones/SandGem Town" unique_id=1081282456]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.333557, 7.752533, 0.6945648)
@@ -295,6 +304,9 @@ monitorable = false
 priority = 10
 metadata/zone_id = "lake_verity"
 metadata/display_name = "Lago Veraz"
+metadata/camera_offset = Vector3(-16, 6.5, 0)
+metadata/camera_fov = 42.0
+metadata/camera_transition_seconds = 1.35
 
 [node name="RegionShape" type="CollisionShape3D" parent="World/CameraZones/Lake Verity" unique_id=458558908]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5039978, 7.185669, 2.8778)

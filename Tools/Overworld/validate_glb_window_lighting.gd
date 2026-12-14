@@ -1,6 +1,6 @@
 extends SceneTree
 
-const MAP_PATH := "res://Maps/map_001_3d.tscn"
+const MAP_PATH := "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn"
 const CONTROLLER_PATH := "World/Leaftown/Buildings/lucas_dawn_house"
 const LIGHTS_PATH := "World/Leaftown/Lights"
 

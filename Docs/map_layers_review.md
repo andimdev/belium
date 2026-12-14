@@ -1,6 +1,12 @@
-# Guía de capas del mapa: revisión y crecimiento
+# Guía de capas del mapa: revisión histórica del prototipo 2D
 
-Revisión: 9 de octubre de 2026. Mapa: `map_001_leaftown_201_sandtown_202`.
+Revisión: 9 de octubre de 2026. Mapa revisado: prototipo 2D anterior.
+
+El mapa activo es `Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn` y se
+construye enteramente en 3D con Terrain3D y subescenas de zonas. Las reglas de
+profundidad, apoyo y colisión de este documento conservan su valor conceptual,
+pero el inventario de `TileMapLayer`, Z Index y Y-sort que sigue no describe el
+árbol activo del mapa 3D.
 
 ## Conclusión
 
@@ -201,7 +207,8 @@ Mover nodos sin actualizar esas referencias puede romper efectos, cámara o inte
 
 `MovementGridGuide` también configura la cuadrícula compartida de los actores. **No borres su script ni su nodo para ocultar las líneas.** En el estado revisado, `show_grid=false` oculta la visual y omite el recorrido que construye las celdas alcanzables, pero mantiene la configuración de los actores.
 
-Para la demo final convendrá ocultarla con esa propiedad. Separar su inicialización de movimiento de su dibujo de diagnóstico sería una mejora futura; no se hizo en esta revisión.
+Para la demo final convendrá ocultarla con esa propiedad en el prototipo 2D. En el
+mapa 3D activo la cuadrícula y sus validaciones pertenecen a `MovementGrid3D`.
 
 ## 10. Orden de trabajo recomendado
 

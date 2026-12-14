@@ -2,6 +2,10 @@
 
 [ext_resource type="Script" uid="uid://b8f652tehryv2" path="res://Scripts/Import/glb_layer_controller.gd" id="16_cv4p5"]
 [ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_no_shadow.tscn" id="22_dybxd"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ktss0"]
+size = Vector3(32.264236, 7.0817566, 35.578857)
+
 [node name="Outskirts" type="Node3D" unique_id=1450876193]
 editor_description = "Relleno de bosque fuera de toda CameraZone. Árboles sueltos a propósito: están sujetos a cambios."
 
@@ -2058,3 +2062,11 @@ transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 122.4
 
 [node name="tree_791" parent="Vegetation/Trees" unique_id=334005228 instance=ExtResource("22_dybxd")]
 transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 118.707634, 10, 122.47382)
+
+[node name="Collisions" type="Node3D" parent="." unique_id=1084614119]
+
+[node name="Orilla Veraz" type="StaticBody3D" parent="Collisions" unique_id=558473408]
+
+[node name="TreesRegionA1" type="CollisionShape3D" parent="Collisions/Orilla Veraz" unique_id=647216668]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.535233, 12.070558, -70.51934)
+shape = SubResource("BoxShape3D_ktss0")

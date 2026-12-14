@@ -10,12 +10,12 @@
 
 Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no está importada aquí):
 - `Docs/Docs_Belium/00_PROJECT_BIBLE.md` … `12_ROADMAP.md`: canon narrativo, personajes, sistemas, audio, producción.
-- `Docs/Docs_Belium/07_GODOT_ARCHITECTURE.md` y `08_ASSET_PIPELINE.md`: arquitectura y pipeline de assets. Describen el plan 2D inicial; el mapa actual es 3D, así que pueden estar desactualizados.
+- `Docs/Docs_Belium/07_GODOT_ARCHITECTURE.md` y `08_ASSET_PIPELINE.md`: arquitectura y pipeline de assets, sincronizados con el mapa 3D vigente.
 - `Docs/camera_regions.md`, `map_layers_review.md`, `pokemon_npcs.md`, `sistema_guardado.md`, `scene_loader.md`, `tall_grass.md`.
 
 ## 2. Stack y entorno
 
-- **Godot 4.7.2**, Forward Plus, **Jolt Physics**, D3D12 en Windows, MSAA 3D = 3. Viewport 1080×720, stretch `canvas_items`/`expand`. Escena principal: `res://Scenes/bootstrap.tscn`. Se programa en GDScript.
+- **Godot 4.7.2**, Forward Plus, **Jolt Physics**, D3D12 en Windows, MSAA 3D = 3. Viewport 1080×720, stretch `canvas_items`/`expand`. Escena principal: `res://Scenes/bootstrap.tscn`. GDScript coordina escenas/UI y C# implementa los sistemas 3D y de guardado.
 - **Autoloads**: `Partida` (`Source/Save/SaveService.cs`, guardado), `SceneLoader` (`Scripts/SceneLoader/scene_loader.gd`), `SaveManager` (`Scripts/Save/save_manager.gd`, fachada de diálogos/NPC sobre `Partida`, sin disco), `Ambiente` (`Scenes/Overworld/world_environment.tscn`), `Viento` (`Scripts/World/wind_manager.gd`, viento global; ver §4.8).
 - **Guardado** (v1, 2026-12-09): autoload C# `Partida` (`Source/Save/`) con `user://Saved/partida.dat` (AES-GCM), y, **solo en desarrollo** (binario del editor, `OS.HasFeature("editor")`), su espejo legible `partida.json` en cada escritura; una build exportada escribe solo el `.dat` (2026-12-09, pedido de Andi; ningún otro archivo de guardado; el juego solo lee el `.dat`; `json2dat` ya no borra el `.json`), semilla `Resources/Save/partida_inicial.json` (`cynthia_grown` + Milotic pm0350). Paso 1 (2026-12-09): `story_id` fijo (`cynthia`, `belium`, `lucas_dawn`) y 6 `player_character` validados contra su historia (`Source/Save/PlayableCharacters.cs`; `SetPlayerCharacter` para time lapses); `trainer_id` de 8 dígitos y `secret_trainer_id` de 64 hex generados al crear la partida (`TrainerIds.cs`), también en `original_trainer` (sin `character`); `map_id` del mapa principal = `map_001_leaftown_201_verity_sandgem_town_202` (clave de `SceneLoader`; el `.tscn` no se renombró). Coloca al jugador al entrar cualquier mapa (también F6); Guardar del menú y Continuar ya lo usan. Conversor y prueba en `Tools/Save/`. Diseño y estado: `Docs/sistema_guardado.md` §11. Diálogos/NPC: `SaveManager` es una fachada que escribe en `story.flags`/`story.dialogues`/`story.visited_zones` de la partida en memoria (el «pre-save» ya no tiene archivo); llegan al `.dat` al Guardar. Los guardados viejos (`save_slot_1.json`, `pre_save_slot_1.json`, `player_identity.json`) se borraron (copia en `belium_backups/save_only_dat_20261209/`).
 - **Addons habilitados** (`project.godot`): `belium_dialogue_compiler`, `road-generator`, `sky_3d`, `terrain_3d` (**Terrain3D 1.1.0**). Presente pero **no habilitado**: `godot_ai` (ver §8).
@@ -34,7 +34,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
   - `Textures/` guarda las texturas canónicas (`Grass Ground.png`, `Dirt Ground.png`…). No duplicar texturas con prefijo.
   - `Shared/Materials/*.tres` son materiales externos enlazados por el nombre exacto del material dentro del GLB (`_subresources.materials` del `.glb.import`).
   - Las cabañas usan `gltf/embedded_image_handling=0`. `tree_1.glb.import` tiene `generate_lods=true` por defecto.
-- Herramientas headless existentes: `Tools/Overworld/validate_map_001_3d.gd` y otros `validate_*.gd` (patrón `extends SceneTree`), `Tools/fill_tree_gap.gd` (edita regiones de Terrain3D y guarda con `ResourceSaver.save`), `Tools/inspect_terrain_instances.gd`.
+- Herramientas headless existentes: validadores 3D en `Tools/Overworld/` y `Tools/Characters/` (patrón `extends SceneTree`), `Tools/fill_tree_gap.gd` (edita regiones de Terrain3D y guarda con `ResourceSaver.save`) y `Tools/inspect_terrain_instances.gd`.
 - Shaders propios: `Shaders/water_pond.gdshader` (3D); viento: `tree_wind`, `grass_wind`, `wind_lines` (§4.8). El resto son shaders 2D de UI (`eye_shadows`, `menu_icon_silhouette`, `screen_glows`).
 
 ## 3. Reglas de trabajo (no negociables)
@@ -52,7 +52,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 
 ## 4. Estado del trabajo por área
 
-### 4.1 Estanque de Hojaverde (`map_001_3d`) — hecho, agua por validar
+### 4.1 Estanque de Hojaverde (mapa 3D principal) — hecho, agua por validar
 - La meseta del mundo está a **y = 10** y el estanque es un hueco de 3 m (fondo a **y = 7**), hecho solo con alturas de Terrain3D (sin mallas ni huecos/`holes`).
 - Datos: `Maps/map_001_3d_data/terrain3d-01_00.res` (región x=−1, z=0; tamaño 256, espaciado 1 m).
   - Boca: x −18…−8, z 3…13 (10×10 m). Fondo plano: x −17…−9, z 4…12 (8×8 m). Centro (−13, 8).
@@ -67,7 +67,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - Pendiente: decidir si el jugador puede entrar al agua (las paredes de ~71° probablemente lo impiden) y si se añade rampa.
 
 ### 4.2 Textura FoliageGrass en Terrain3D — hecho
-- Ranura nueva «Foliage Grass» (id 2, `uv_scale = 0.25`) en `Maps/map_001_3d.tscn`.
+- Ranura nueva «Foliage Grass» (id 2, `uv_scale = 0.25`) en el mapa 3D principal.
 - Archivos en `Resources/Materials/3D/Textures/`: `FoliageGrass_albedo_height.png`, `FoliageGrass_normal_roughness.png` y `flat_normal_256.png` (las ranuras 0 y 1 ahora usan ese normal plano de 256 px; el antiguo `flat_normal.png` era de 16×16 y rompía el array). Todo a 256×256, BPTC, con `.import` propios.
 - Procedimiento completo y script de empaquetado en §5.2.
 
@@ -86,7 +86,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - Cada puerta es un `DoorEntrance` (`Scripts/Overworld/door_entrance.gd`, `Area3D`) con un hijo `Trigger` (caja 1×1.5×1 m) sobre la baldosa frente a la puerta. El Area3D no usa física; solo se lee la forma.
 - Secuencia: Cynthia empuja hacia la puerta (+X) → el edificio bloquea y el jugador emite `StepBlocked` → `DoorEntrance` comprueba dirección y que el centro del jugador esté en la caja → desactiva control, `Door_Open`, `WalkScripted()` (espera la señal `ScriptedWalkFinished`) hasta el centro de la hoja, oculta el sprite, `Door_Close`, `_finish_entry()`.
 - `Source/World/Movement/OverworldPlayer3D.cs` (C# desde 09-12-2026): señal `StepBlocked`, `_scriptedMotion`, `WalkScripted(destino, duración)` (tween en física, sin colisión) + señal `ScriptedWalkFinished`.
-- Nodos en `Maps/map_001_3d.tscn`: `World/Leaftown/Doors/{DoorLucasDawnHouse, DoorBarryHouse, DoorHouse1, DoorHouse2}`. Centros de caja (x, z): (−1, 18), (14, −5), (−1, −5), (14, 18).
+- Nodos en el mapa 3D principal: `World/Leaftown/Doors/{DoorLucasDawnHouse, DoorBarryHouse, DoorHouse1, DoorHouse2}`. Centros de caja (x, z): (−1, 18), (14, −5), (−1, −5), (14, 18).
 - Las colisiones de los edificios son `CollisionShape3D` de un único `StaticBody3D` (`World/Leaftown/Collisions/LeafTown`); no se tocaron.
 - **Variante TEMPORAL a retirar**: `DoorEntrance._temporary_fade_and_quit()` (fundido + `get_tree().quit()`), usada mientras `interior_scene_id` esté vacío. Para sustituirla: registrar el mapa del interior en `SceneLoader` como `MAP`, asignar `interior_scene_id` e `interior_spawn` en cada puerta, y borrar la función y su llamada en `_finish_entry()`.
 - Por verificar: que cada caja esté sobre el camino, que la caminata deje a Cynthia en el centro de la puerta y que exista `walk_up` (hoy la crea el catálogo de personajes, §2). Falta la secuencia de **salida** del interior.
@@ -109,7 +109,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - 156 decales planos del usuario (bajo `World/Leaftown/Roads/Leaftown`) → **un solo `Decal` `DirtRoad`** con borde oscuro horneado en la textura (un `Decal` no admite shaders).
 - Textura nueva `Resources/Materials/3D/Textures/dirt_road_leaftown.png` (1391×1766, ≈56 px/m). Nodo: centro (6.4898257, 0, 7.9204874), size (24.845583, 1, 31.53736), `cull_mask = 524288` (capa 20), `normal_fade = 0.5`, distance fade 80/20.
 - No se tocó `dirt_road.png` (el usuario lo necesita para futuros caminos) ni los nodos ocultos `DirtRoad2/3/4`.
-- Respaldo de la escena: `Maps/map_001_3d.tscn.before_dirtroad_leaftown.bak`.
+- El respaldo de trabajo de ese cambio se conserva fuera de la escena activa.
 - Por validar: orientación (se asumió u = +X, v = +Z del decal sin rotación), aspecto del borde y nitidez (56 px/m).
 - Técnica y script en §5.3.
 
@@ -121,9 +121,9 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 ### 4.8 Viento global y líneas de viento — implementado 2026-11-28, **por validar en Godot**
 - Autoload `Viento` con 3 estados (`State.NIGHT_BREEZE`, `MODERATE_BREEZE`, `STORM`), valores en `Resources/Wind/*.tres` (`WindPreset`), transición suave de 4 s. Publica uniforms globales `global_wind_direction/strength/time/gust/turbulence` (declarados en `[shader_globals]` de `project.godot`).
 - Vegetación: `tree_wind.gdshader` usa el viento global; la hierba alta de Terrain3D usa `tall_grass_wind.tres` (`grass_wind.gdshader`) en lugar del StandardMaterial3D.
-- Líneas: nodo `WindLines` (`WindLines3D`) en la raíz de `map_001_3d`, sigue a Cynthia; shader `wind_lines.gdshader`.
+- Líneas: nodo `World/Systems/WindLines` (`WindLines3D`) en el mapa 3D principal, sigue a Cynthia; shader `wind_lines.gdshader`.
 - Teclas de prueba en debug: F2/F3/F4. Detalle y API para el clima en `Docs/wind_system.md`.
-- Shaders compilados sin errores con Godot 4.7.2 (Vulkan/Forward+) en una escena de prueba fuera del proyecto. Respaldo: `Maps/map_001_3d.tscn.before_wind.bak`.
+- Shaders compilados sin errores con Godot 4.7.2 (Vulkan/Forward+) en una escena de prueba fuera del proyecto.
 
 ### 4.9 Agua v5 (estanque y Lago Veraz) — rehecha 2026-12-06, **validada por Andi** («se ve hermoso»)
 - Núcleo común `Shaders/Water/water_core.gdshaderinc`; `water_pond.gdshader` y `water_lake_verity.gdshader` solo fijan valores con `#define W_*` (los defaults viven en el shader; los `.tres` solo referencian el shader).
@@ -161,7 +161,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
    - La librería no trae mapa de altura: se **reconstruye desde el normal** (Frankot-Chellappa por FFT, periódico) y se normaliza con percentiles 1–99 al rango 0.15–1.0, para que el alfa nunca sea 0 (de ahí venía el albedo «transparente»).
    - También se genera `flat_normal_<tamaño>.png` (127, 127, 255, 255).
 5. **`.import`** junto a cada PNG, sin `uid` ni `path` (Godot los completa): `importer="texture"`, `compress/mode=2`, `compress/high_quality=true`, `compress/normal_map=2` (**Disabled**, también para el normal empaquetado), `mipmaps/generate=true`, `process/fix_alpha_border=false`.
-6. **Ranura en Terrain3D**: en el editor (nodo `Terrain` → Textures → Add New) o editando `Maps/map_001_3d.tscn`: `ext_resource` nuevos más un `Terrain3DTextureAsset` (`name`, `id`, `albedo_texture`, `normal_texture`, `uv_scale`).
+6. **Ranura en Terrain3D**: en el editor (nodo `Terrain` → Textures → Add New) o en el recurso de datos del mapa: `ext_resource` nuevos más un `Terrain3DTextureAsset` (`name`, `id`, `albedo_texture`, `normal_texture`, `uv_scale`).
 7. **Verificar**: los `.import` reescritos con `uid`/`path.bptc`, y los `.bptc.ctex` en `.godot/imported/` (un 256×256 BPTC con mipmaps pesa 87 460 bytes).
 - Errores que ya ocurrieron: albedo 2048 en DXT5 frente a ranuras 256 BPTC; alfa en 0 sin mapa de altura; normal plano de 16×16 junto a uno de 256; importar el normal con «Normal Map = Enable».
 - Para subir la resolución hay que subir **todas** las texturas del terreno al mismo tamaño y reimportarlas igual.
@@ -197,7 +197,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - El color de instancia del MultiMesh se multiplica por el `COLOR` del vértice.
 - Viento/interacción no vienen incluidos: van en un `ShaderMaterial` como `material_override`.
 - Viento 2D existente (UI, no 3D): `Scripts/Overworld/overworld_wind_effect.gd` y `Scripts/wind_particles.gd` (`wind_direction = Vector2(1.0, −0.055)`, ráfaga `0.91 + sin(t*0.34)*0.07 + sin(t*0.13 + 1.7)*0.035`). Sky3D tiene `wind_direction = 2.356` rad (135°).
-- Cámara del mapa: `CameraRig/Camera3D` fov 42°, pitch 45°, a (−12, 12, 0) del jugador, far 256. Jugador `Player3D` (antes `CynthiaPlayer3D`) en (−1.965, 0, 14.485).
+- Cámara del mapa: `CameraRig/Camera3D` fov base 42°, far 256 y seguimiento visual suavizado. El perfil cambia por `CameraZone` principal mediante `camera_offset`, `camera_fov` y `camera_transition_seconds`; `SandGem Town` conserva (−12, 12, 0), y la referencia de los demás perfiles está en `Docs/camera_regions.md`. Jugador `Player3D` (antes `CynthiaPlayer3D`) en (−1.965, 0, 14.485).
 
 ### 5.7 Trampas de Blender ya resueltas
 - Instancias por partículas: escala = `particle_size × hair_length × (1 − random)`, con `hair_length = normal_factor*4` (fijar `normal_factor` DESPUÉS de `hair_length`).
@@ -276,8 +276,8 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 
 ## 10. Archivos sobrantes (los borra el usuario a mano)
 
-- Estanque: `Scenes/World/pond_basin.tscn`, `Maps/map_001_3d_data/terrain3d-01_00.res.before_pond_hole.bak`, `Maps/map_001_3d_data/terrain3d-01_00.res.before_pond_square.bak`, `Maps/map_001_3d.tscn.before_pond_hole.bak`, `Maps/map_001_3d.tscn.before_pond_brim.bak`.
-- Camino: `Maps/map_001_3d.tscn.before_dirtroad.bak` y `…before_dirtroad_leaftown.bak` (cuando valide).
+- Estanque: `Scenes/World/pond_basin.tscn` y respaldos históricos de la región de Terrain3D.
+- Camino: respaldos históricos del proceso de horneado (se conservan fuera de la escena activa).
 - Hierba descartada: `Scripts/Overworld/grass_field_populator.gd`, `Shaders/vegetation_wind.gdshader`, `Resources/Materials/3D/Shared/Materials/hierba.tres` y `tulipan.tres`, `Resources/Materials/3D/Models/hierba_mechon.glb` y `tulipan.glb` (con sus PNG duplicados `hierba_mechon_hierba_degradado.png` y `tulipan_tulipan_paleta.png`), `Resources/Materials/3D/Textures/hierba_degradado.png` y `tulipan_paleta.png`, `Resources/Vegetation/hierba_plano_instancias.json`.
 - Antes de borrar nada, confirma con `git status` y con el usuario que no los usa.
 
