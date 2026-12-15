@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "species_id": "pm0315",
+  "national_dex": 315,
+  "regional_dex": null,
+  "display_name": "Roselia",
+
+  "species": {
+    "types": ["planta", "veneno"],
+    "base_stats": { "hp": 50, "attack": 60, "defense": 45, "special_attack": 100, "special_defense": 80, "speed": 65 },
+    "abilities": { "normal": ["cura_natural", "punto_toxico"], "hidden": "defensa_hoja" },
+    "growth_rate": "parabolic",
+    "base_exp_yield": 140,
+    "ev_yield": { "special_attack": 2 },
+    "catch_rate": 150,
+    "base_friendship": 50,
+    "gender_ratio_female": 0.5,
+    "egg_groups": ["planta", "hada"],
+    "egg_cycles": 21,
+    "wild_held_items": ["flecha_venenosa", "tuberculo"],
+    "evolves_from": "pm0406",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": ["polvo_veneno", "picotazo_veneno"],
+    "level_up": [
+      [1, "absorber"], [1, "desarrollo"], [1, "paralizador"], [1, "abatidoras"], [5, "megaagotar"],
+      [10, "drenadoras"], [15, "hoja_magica"], [20, "puas_toxicas"], [25, "dulce_aroma"], [30, "gigadrenado"],
+      [35, "sintesis"], [40, "toxico"], [45, "tormenta_floral"], [50, "aromaterapia"], [55, "arraigo"], [60, "danza_petalo"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Espina",
+    "description": "Si goza de mejor salud, el aroma de sus flores será más agradable. Es un aroma que relaja a la gente.",
+    "height_m": 0.3,
+    "weight_kg": 2,
+    "habitat": "pradera"
+  },
+
+  "visual": {
+    "gender_differences": true,
+    "model_variants": { "male": 0, "female": 1 },
+    "forms": [],
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      null,
+      "idle_1":           null,
+      "idle_2":           null,
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           "strife_r180_loop",
+      "step_out":         { "start": "stepout01_start", "loop": "stepout01_loop", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "rest":             { "start": "rest_start", "loop": "rest_loop", "end": "rest_end" },
+      "fatigue":          "fatigue_loop",
+      "roar":             "roar01",
+      "refresh":          null,
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     { "start": "rangeattack01_start", "loop": "rangeattack01_loop", "end": "rangeattack01_end" },
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      { "start": "rushcharge_start", "loop": "rushcharge_loop" },
+      "rush":             { "start": "rush_start", "loop": "rush_loop" },
+      "rush_land":        { "start": "rushland_start", "loop": "rushland_loop", "end": "rushland_end" },
+      "damage":           { "start": "damage01_start", "loop": "damage01_loop", "end": "damage01_end" },
+      "damage_effective": null,
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             null,
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            "mouth01",
+      "addition_base":    "additionbase_loop"
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.58, "run_speed": 3 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

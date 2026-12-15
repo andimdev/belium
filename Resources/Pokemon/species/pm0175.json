@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "species_id": "pm0175",
+  "national_dex": 175,
+  "regional_dex": null,
+  "display_name": "Togepi",
+
+  "species": {
+    "types": ["hada"],
+    "base_stats": { "hp": 35, "attack": 20, "defense": 65, "special_attack": 40, "special_defense": 65, "speed": 20 },
+    "abilities": { "normal": ["entusiasmo", "dicha"], "hidden": "" },
+    "growth_rate": "fast",
+    "base_exp_yield": 49,
+    "ev_yield": { "special_defense": 1 },
+    "catch_rate": 190,
+    "base_friendship": 50,
+    "gender_ratio_female": 0.125,
+    "egg_groups": ["hada"],
+    "egg_cycles": 11,
+    "wild_held_items": [],
+    "evolves_from": "",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": null,
+    "level_up": [
+      [1, "grunido"], [1, "destructor"], [4, "beso_dulce"], [8, "gota_vital"], [12, "encanto"],
+      [16, "poder_pasado"], [20, "bostezo"], [24, "metronomo"], [28, "cede_paso"], [32, "doble_filo"],
+      [36, "velo_sagrado"], [40, "senuelo"], [44, "relevo"], [48, "ultima_baza"], [52, "deseo"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Bolapicuda",
+    "description": "Transforma la bondad y alegría de los demás en felicidad y la almacena en su cascarón.",
+    "height_m": 0.3,
+    "weight_kg": 1.5,
+    "habitat": "bosque"
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "forms": [],
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           "play01",
+      "idle_2":           "lonely01",
+      "turn_left":        null,
+      "turn_right":       null,
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         null,
+      "jump_up":          null,
+      "jump_down":        null,
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          null,
+      "attack_1":         "attack01",
+      "attack_2":         null,
+      "range_attack":     "rangeattack01",
+      "range_charge":     null,
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": null,
+      "stun":             null,
+      "faint":            "down01",
+      "glad":             "glad01",
+      "notice":           null,
+      "hate":             "hate01",
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            "mouth01",
+      "addition_base":    null
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0, "run_speed": 0 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

@@ -39,7 +39,13 @@ def img(ins, key):
     v = ins.get(key)
     return v.get("image") if isinstance(v, dict) and v.get("image") and not v["image"].startswith("MISSING") else None
 
-def write_material(pid, mat_name, group, path):
+def mirrored_color(info):
+    # Albedo o lym leídos con la salida «Tex Vector» del grupo mirrorTexture: u = pingpong(2u), v igual.
+    return any(isinstance(i, dict) and i.get("vector") == "mirrorTexture:Tex Vector" and
+               any(t in ("Group:Albedo", "Group:Lym_color") for t in i.get("to", []))
+               for i in (info or {}).get("images", {}).values())
+
+def write_material(pid, mat_name, group, path, mirrored=False):
     ins = group["inputs"]; eye = group["tree"].startswith("ScViEye")
     tex = {}  # uniform -> png
     for uni, key in (("albedo_texture", "Albedo"), ("layer_mask", "Lym_color"), ("normal_texture", "NormalMap"),
@@ -52,13 +58,18 @@ def write_material(pid, mat_name, group, path):
         rid = f"{i + 2}_{uni}"
         ext.append(f'[ext_resource type="Texture2D" path="res://{ROOT}/{pid}/textures/{png}" id="{rid}"]')
         params.append(f'shader_parameter/{uni} = ExtResource("{rid}")')
+    if mirrored:  # solo albedo, capas y brillo usan la UV reflejada; normal/rgn/mtl leen la UV directa
+        params += ["shader_parameter/uv_scale = Vector2(2, 1)", "shader_parameter/uv_pingpong_u = true",
+                   "shader_parameter/uv_remap_surface_maps = false"]
     params.append(f"shader_parameter/multiply_layers = {'false' if eye else 'true'}")
     if "layer_mask" in tex:
         for n in range(1, 5):
             params.append(f"shader_parameter/layer{n}_color = {color(ins['BaseColorLayer%d' % n])}")
     if isinstance(ins.get("BaseColor"), list):
         params.append(f"shader_parameter/base_tint = {color(ins['BaseColor'])}")
-    params.append(f"shader_parameter/mask_color = {color(ins['Mask_color'])}")
+    # Mask_color puede venir enlazado a una textura (p. ej. l_eye.001 de pm0315): entonces se queda en blanco.
+    mask_color = ins.get("Mask_color")
+    params.append(f"shader_parameter/mask_color = {color(mask_color) if isinstance(mask_color, list) else 'Color(1, 1, 1, 1)'}")
     rough = ins.get("Roughness"); metal = ins.get("Metallic")
     params.append(f"shader_parameter/roughness = {1.0 if isinstance(rough, dict) else float(rough):.4f}")
     params.append(f"shader_parameter/metallic = {1.0 if isinstance(metal, dict) else float(metal):.4f}")
@@ -147,7 +158,8 @@ for pid, glb in find_glbs().items():
                 if write_mirror_material(pid, name, info, os.path.join(pdir, "materials", safe(name) + ".tres")):
                     mapping[name] = res
             continue
-        has_layers, ins = write_material(pid, name, groups[0], os.path.join(pdir, "materials", safe(name) + ".tres"))
+        has_layers, ins = write_material(pid, name, groups[0], os.path.join(pdir, "materials", safe(name) + ".tres"),
+                                         mirrored_color(info))
         mapping[name] = res
         if has_layers: layered.append((name, ins))
     hidden = data.get("hidden_meshes", [])

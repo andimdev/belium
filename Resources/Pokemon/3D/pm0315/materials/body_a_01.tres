@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/Pokemon/pokemon_layered.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0315/textures/pm0315_01_00_body_a_lym.png" id="2_layer_mask"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0315/textures/pm0315_01_00_body_a_nrm.png" id="3_normal_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0315/textures/pm0315_01_00_body_a_rgn.png" id="4_roughness_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0315/textures/pm0315_01_00_body_a_mtl.png" id="5_metallic_texture"]
+
+[resource]
+resource_name = "body_a_01"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/layer_mask = ExtResource("2_layer_mask")
+shader_parameter/normal_texture = ExtResource("3_normal_texture")
+shader_parameter/roughness_texture = ExtResource("4_roughness_texture")
+shader_parameter/metallic_texture = ExtResource("5_metallic_texture")
+shader_parameter/uv_scale = Vector2(2, 1)
+shader_parameter/uv_pingpong_u = true
+shader_parameter/uv_remap_surface_maps = false
+shader_parameter/multiply_layers = true
+shader_parameter/layer1_color = Color(0.539507, 0.637506, 0.361851, 1)
+shader_parameter/layer2_color = Color(0.292868, 0.550857, 0.218333, 1)
+shader_parameter/layer3_color = Color(0.713438, 0.609598, 0.303528, 1)
+shader_parameter/layer4_color = Color(0.192571, 0.219292, 0.189966, 1)
+shader_parameter/base_tint = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/mask_color = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/roughness = 1.0000
+shader_parameter/metallic = 1.0000

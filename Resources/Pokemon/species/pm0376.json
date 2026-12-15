@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "species_id": "pm0376",
+  "national_dex": 376,
+  "regional_dex": null,
+  "display_name": "Metagross",
+
+  "species": {
+    "types": ["acero", "psiquico"],
+    "base_stats": { "hp": 80, "attack": 135, "defense": 130, "special_attack": 95, "special_defense": 90, "speed": 70 },
+    "abilities": { "normal": ["cuerpo_puro", "metal_liviano"], "hidden": "garra_dura" },
+    "growth_rate": "slow",
+    "base_exp_yield": 300,
+    "ev_yield": { "defense": 3 },
+    "catch_rate": 3,
+    "base_friendship": 35,
+    "gender_ratio_female": 0,
+    "egg_groups": ["mineral"],
+    "egg_cycles": 41,
+    "wild_held_items": ["revestimiento_metalico"],
+    "evolves_from": "pm0375",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": ["afila_garras", "machada"],
+    "level_up": [
+      [1, "placaje"], [1, "confusion"], [1, "garra_metal"], [1, "puno_bala"], [6, "cabezazo_zen"],
+      [12, "leviton"], [16, "foco_resplandor"], [26, "derribo"], [34, "psiquico"], [42, "cara_susto"],
+      [50, "puno_meteoro"], [60, "defensa_ferrea"], [70, "agilidad"], [80, "hiperrayo"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Pata Hierro",
+    "description": "Está formado por varios Metang. Con cuatro cerebros, tiene la inteligencia de un superordenador.",
+    "height_m": 1.6,
+    "weight_kg": 550,
+    "habitat": "campo"
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "forms": [],
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           "defaultidle01",
+      "idle_2":           "defaultidle02",
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          "refresh01",
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             "hate01",
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            "mouth01",
+      "addition_base":    null
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.59, "run_speed": 2.93 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

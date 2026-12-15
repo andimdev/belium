@@ -16,7 +16,7 @@
     "base_friendship": 50,
     "gender_ratio_female": 0.5,
     "egg_groups": ["water_1", "dragon"],
-    "egg_cycles": 20,
+    "egg_cycles": 21,
     "wild_held_items": [],
     "evolves_from": "pm0349",
     "evolutions": []

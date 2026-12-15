@@ -41,6 +41,9 @@ uniform bool uv_pingpong_u = false;
 uniform vec2 uv_offset = vec2(0.0);
 /// Fuera de 0–1 repite en espejo (Extension = Mirror) en lugar de repetir.
 uniform bool uv_mirror_wrap = false;
+/// true: normal, rugosidad, metálico y emisión usan también la UV remapeada. false: solo albedo, capas y
+/// brillo la usan y el resto lee la UV directa (cuerpos con «mirrorTexture» en albedo/lym, p. ej. pm0315).
+uniform bool uv_remap_surface_maps = true;
 
 group_uniforms layers;
 /// true en el cuerpo (capa = albedo × color), false en los ojos (capa = color).
@@ -74,6 +77,7 @@ vec2 remap_uv(vec2 uv) {
 
 void fragment() {
 	vec2 uv = remap_uv(UV);
+	vec2 suv = uv_remap_surface_maps ? uv : UV;
 	vec3 base = texture(albedo_texture, uv).rgb * base_tint.rgb;
 	vec4 layers = clamp(texture(layer_mask, uv) * layer_mask_gain, 0.0, 1.0);
 
@@ -96,9 +100,9 @@ void fragment() {
 	color = mix(color, mask_color.rgb, texture(highlight_mask, uv).r);
 
 	ALBEDO = color;
-	ROUGHNESS = roughness * texture(roughness_texture, uv).r;
-	METALLIC = metallic * texture(metallic_texture, uv).r;
-	NORMAL_MAP = texture(normal_texture, uv).rgb;
+	ROUGHNESS = roughness * texture(roughness_texture, suv).r;
+	METALLIC = metallic * texture(metallic_texture, suv).r;
+	NORMAL_MAP = texture(normal_texture, suv).rgb;
 	NORMAL_MAP_DEPTH = normal_strength;
-	EMISSION = texture(emission_texture, uv).rgb * emission_strength;
+	EMISSION = texture(emission_texture, suv).rgb * emission_strength;
 }

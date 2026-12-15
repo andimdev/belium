@@ -1,0 +1,19 @@
+[gd_resource type="ShaderMaterial" load_steps=5 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/Pokemon/pokemon_layered.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0444/textures/pm0444_00_00_body_b_alb.png" id="2_albedo_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0444/textures/pm0444_00_00_body_b_nrm.png" id="3_normal_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0444/textures/pm0444_00_00_body_b_rgn.png" id="4_roughness_texture"]
+
+[resource]
+resource_name = "body_b.001"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo_texture")
+shader_parameter/normal_texture = ExtResource("3_normal_texture")
+shader_parameter/roughness_texture = ExtResource("4_roughness_texture")
+shader_parameter/multiply_layers = true
+shader_parameter/base_tint = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/mask_color = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/roughness = 1.0000
+shader_parameter/metallic = 0.0000

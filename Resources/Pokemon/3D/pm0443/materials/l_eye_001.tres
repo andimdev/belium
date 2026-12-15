@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" load_steps=6 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/Pokemon/pokemon_layered.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0443/textures/pm0443_00_00_eye_alb.png" id="2_albedo_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0443/textures/pm0443_00_00_eye_lym.png" id="3_layer_mask"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0443/textures/pm0443_00_00_eye_nrm.png" id="4_normal_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0443/textures/pm0443_00_00_eye_msk.png" id="5_highlight_mask"]
+
+[resource]
+resource_name = "l_eye.001"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo_texture")
+shader_parameter/layer_mask = ExtResource("3_layer_mask")
+shader_parameter/normal_texture = ExtResource("4_normal_texture")
+shader_parameter/highlight_mask = ExtResource("5_highlight_mask")
+shader_parameter/multiply_layers = false
+shader_parameter/layer1_color = Color(0.941171, 0.941171, 0.941171, 1)
+shader_parameter/layer2_color = Color(0.274407, 0.274407, 0.274407, 1)
+shader_parameter/layer3_color = Color(0.117186, 0.117186, 0.117186, 1)
+shader_parameter/layer4_color = Color(0.117186, 0.117186, 0.117186, 1)
+shader_parameter/mask_color = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/roughness = 0.5000
+shader_parameter/metallic = 0.0000

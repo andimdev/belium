@@ -8,9 +8,15 @@ using Godot;
 namespace Belium.UI.Pokemon;
 
 /// <summary>
-/// Submenú Pokémon (Scenes/GUI/pokemon_party_screen.tscn). Seis huecos fijos (1-3 a la izquierda con el arte en
+/// Submenú Pokémon (Scenes/GUI/sub_menu_pokemon.tscn). Seis huecos fijos (1-3 a la izquierda con el arte en
 /// espejo, 4-6 a la derecha) con el equipo de la partida, el modelo 3D del elegido en el centro, su nombre arriba y
 /// sus tipos abajo. Mismo fondo, fuente, pie y título que el menú principal.
+///
+/// Escena: las piezas fijas están en la escena, como en el menú principal (Background, Emblem, Title, Footer y
+/// GUI_Click), y se ven desde el primer fotograma. Este script crea lo que depende de la partida dentro de
+/// <c>Content</c> (escenario 3D, tarjetas, nombre, tipos, avisos) y el menú flotante dentro de <c>Overlay</c>; la
+/// animación de entrada solo hace aparecer <c>Content</c> (antes se desvanecía la pantalla entera y dejaba ver el
+/// mapa una fracción de segundo).
 ///
 /// Controles: ↑/↓ o el ratón eligen; ←/→ o arrastrar giran el modelo; clic sobre el modelo = rugido; Z o Esc
 /// emiten <see cref="CloseRequested"/> (UIRoot vuelve al menú). Enter, F o clic derecho sobre una tarjeta abren su
@@ -44,7 +50,9 @@ public partial class PokemonPartyScreen : Control
 	private readonly PokemonPartyCard[] _cards = new PokemonPartyCard[SlotCount];
 	private readonly List<PartySlotData> _party = new();
 	private PokemonPartyStage _stage;
-	private PartyEmblem _emblem;
+	private Control _emblem;
+	private Control _content;
+	private Control _overlay;
 	private PartyNameHeader _header;
 	private HBoxContainer _types;
 	private Label _emptyHint;
@@ -511,8 +519,10 @@ public partial class PokemonPartyScreen : Control
 	{
 		_intro?.Kill();
 		_intro = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process).SetParallel();
-		Modulate = new Color(1, 1, 1, 0);
-		_intro.TweenProperty(this, "modulate:a", 1f, 0.16f);
+		// Solo el contenido: el fondo, el emblema, el título y el pie ya se ven (no se trasluce el mapa).
+		Modulate = Colors.White;
+		_content.Modulate = new Color(1, 1, 1, 0);
+		_intro.TweenProperty(_content, "modulate:a", 1f, 0.16f);
 
 		_header.Position = _header.Position with { Y = 10 };
 		_intro.TweenProperty(_header, "position:y", 26f, 0.28f).SetTrans(Tween.TransitionType.Cubic).SetEase(Tween.EaseType.Out);
@@ -534,19 +544,37 @@ public partial class PokemonPartyScreen : Control
 
 	private void Build()
 	{
-		// Mismo fondo que el menú principal (Scripts/menu_background.gd), creado en la escena como «Background».
-		_emblem = new PartyEmblem();
-		AddChild(_emblem);
+		// Piezas fijas de la escena (si falta alguna, p. ej. al crear el nodo sin escena, se crea aquí).
+		_emblem = GetNodeOrNull<Control>("Emblem") ?? AddPart(new Control { Name = "Emblem" });
+		_emblem.MouseFilter = MouseFilterEnum.Ignore;
+		_content = GetNodeOrNull<Control>("Content") ?? AddPart(new Control { Name = "Content" });
+		_overlay = GetNodeOrNull<Control>("Overlay") ?? AddPart(new Control { Name = "Overlay" });
+		foreach (Control layer in new[] { _content, _overlay })
+		{
+			layer.SetAnchorsPreset(LayoutPreset.FullRect);
+			layer.MouseFilter = MouseFilterEnum.Ignore;
+		}
+		_click = GetNodeOrNull<AudioStreamPlayer>("GUI_Click");
+		if (_click == null)
+		{
+			_click = new AudioStreamPlayer
+			{
+				Name = "GUI_Click",
+				Stream = ResourceLoader.Load<AudioStream>("res://Resources/Audio/GUI/GUI_Click.wav"),
+				Bus = "Map_Sound",
+			};
+			AddChild(_click);
+		}
 
 		_stage = new PokemonPartyStage();
-		AddChild(_stage);
+		_content.AddChild(_stage);
 
 		_types = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center, MouseFilter = MouseFilterEnum.Ignore };
 		_types.AddThemeConstantOverride("separation", 22);
-		AddChild(_types);
+		_content.AddChild(_types);
 
 		_header = new PartyNameHeader();
-		AddChild(_header);
+		_content.AddChild(_header);
 
 		for (int i = 0; i < SlotCount; i++)
 		{
@@ -557,7 +585,7 @@ public partial class PokemonPartyScreen : Control
 			card.Hovered += OnCardHovered;
 			card.Clicked += OnCardClicked;
 			card.MenuRequested += OnCardMenuRequested;
-			AddChild(card);
+			_content.AddChild(card);
 			_cards[i] = card;
 		}
 
@@ -569,7 +597,7 @@ public partial class PokemonPartyScreen : Control
 			Visible = false,
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
-		AddChild(_tip);
+		_content.AddChild(_tip);
 
 		_emptyHint = new Label
 		{
@@ -580,93 +608,23 @@ public partial class PokemonPartyScreen : Control
 			Visible = false,
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
-		AddChild(_emptyHint);
-
-		var title = new Label
-		{
-			Text = "POKÉMON",
-			LabelSettings = new LabelSettings
-			{
-				Font = PartyTheme.Font,
-				FontSize = 60,
-				FontColor = new Color(0.035f, 0.025f, 0.045f, 0.92f),
-				OutlineSize = 2,
-				OutlineColor = new Color(1, 1, 1, 0.12f),
-			},
-			VerticalAlignment = VerticalAlignment.Center,
-			MouseFilter = MouseFilterEnum.Ignore,
-		};
-		title.SetAnchorsPreset(LayoutPreset.BottomLeft);
-		title.OffsetLeft = 90;
-		title.OffsetTop = -117;
-		title.OffsetRight = 382;
-		title.OffsetBottom = -33;
-		AddChild(title);
-
-		AddChild(BuildFooter());
+		_content.AddChild(_emptyHint);
 
 		// Con el menú flotante abierto, una capa invisible se traga los clics fuera de él: no se puede elegir otra
 		// tarjeta ni hacer rugir al modelo hasta cerrarlo.
 		_menuBlocker = new Control { MouseFilter = MouseFilterEnum.Stop, Visible = false };
 		_menuBlocker.SetAnchorsPreset(LayoutPreset.FullRect);
-		AddChild(_menuBlocker);
+		_overlay.AddChild(_menuBlocker);
 		_menu = new PartyActionMenu();
 		_menu.OptionChosen += OnMenuOption;
 		_menu.Cancelled += CloseMenu;
-		AddChild(_menu);
-
-		_click = new AudioStreamPlayer
-		{
-			Stream = ResourceLoader.Load<AudioStream>("res://Resources/Audio/GUI/GUI_Click.wav"),
-			Bus = "Map_Sound",
-		};
-		AddChild(_click);
+		_overlay.AddChild(_menu);
 	}
 
-	private Control BuildFooter()
+	private Control AddPart(Control part)
 	{
-		var footer = new Panel { MouseFilter = MouseFilterEnum.Ignore };
-		footer.AddThemeStyleboxOverride("panel", new StyleBoxFlat { BgColor = PartyTheme.FooterBg });
-		footer.SetAnchorsPreset(LayoutPreset.BottomWide);
-		footer.OffsetTop = -48;
-
-		var margin = new MarginContainer { MouseFilter = MouseFilterEnum.Ignore };
-		margin.SetAnchorsPreset(LayoutPreset.FullRect);
-		margin.AddThemeConstantOverride("margin_right", 24);
-		footer.AddChild(margin);
-
-		var row = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.End, MouseFilter = MouseFilterEnum.Ignore };
-		row.AddThemeConstantOverride("separation", 8);
-		margin.AddChild(row);
-
-		void Hint(string text, bool spacer = true)
-		{
-			row.AddChild(new Label
-			{
-				Text = text,
-				LabelSettings = PartyTheme.Label(23, new Color(0.97f, 0.97f, 0.985f)),
-				VerticalAlignment = VerticalAlignment.Center,
-				MouseFilter = MouseFilterEnum.Ignore,
-			});
-			if (spacer)
-				row.AddChild(new Control { CustomMinimumSize = new Vector2(18, 0), MouseFilter = MouseFilterEnum.Ignore });
-		}
-
-		row.AddChild(PartyKeyChip.Arrow(Vector2.Up));
-		row.AddChild(PartyKeyChip.Arrow(Vector2.Down));
-		Hint("ELEGIR");
-		row.AddChild(PartyKeyChip.Arrow(Vector2.Left));
-		row.AddChild(PartyKeyChip.Arrow(Vector2.Right));
-		Hint("GIRAR");
-		row.AddChild(PartyKeyChip.Text("CLIC"));
-		Hint("RUGIDO");
-		row.AddChild(PartyKeyChip.Text("F"));
-		Hint("OPCIONES");
-		row.AddChild(PartyKeyChip.Text("Z"));
-		Hint("o", spacer: false);
-		row.AddChild(PartyKeyChip.Text("ESC"));
-		Hint("VOLVER", spacer: false);
-		return footer;
+		AddChild(part);
+		return part;
 	}
 
 	/// <summary>Coloca las piezas según el tamaño de la pantalla (la base es 1080×720 y se ensancha).</summary>
@@ -700,6 +658,8 @@ public partial class PokemonPartyScreen : Control
 		float emblem = Mathf.Min(size.X - (SideMargin + cardW) * 2f + 60f, _stage.Size.Y + 30f);
 		_emblem.Position = new Vector2(centerX - emblem * 0.5f, stageTop + (_stage.Size.Y - emblem) * 0.5f + 10f);
 		_emblem.Size = new Vector2(emblem, emblem);
+		if (_emblem.Material is ShaderMaterial emblemShader)
+			emblemShader.SetShaderParameter("rect_size", emblem);
 
 		_types.Position = new Vector2(centerX - 250f, stageBottom + 6f);
 		_types.Size = new Vector2(500f, PartyTypeBadge.BadgeSize.Y);

@@ -13,7 +13,9 @@ namespace Belium.Pokemon.Overworld;
 /// <item>El Pokémon crece desde el centro del destello como una silueta de luz blanca con borde rojizo y recupera
 /// sus colores (summon_materialize.gdshader como material_overlay de sus mallas).</item>
 /// </list>
-/// Lo usa <see cref="PokemonFollower3D"/> cada vez que su modelo queda listo. No sabe nada de la partida: recibe el
+/// También hace lo contrario, la vuelta a la Poké Ball (<see cref="PlayRecall"/>): rayo rojo desde la espalda del
+/// jugador hasta el Pokémon, el Pokémon se llena de luz blanca, se encoge hacia su centro y desaparece en un destello.
+/// Lo usa <see cref="PokemonFollower3D"/> cada vez que su modelo queda listo (aparición) y al cambiar de seguidor (vuelta). No sabe nada de la partida: recibe el
 /// <see cref="PokemonView3D"/>, de dónde sale el rayo y el tamaño del Pokémon.
 /// </summary>
 public partial class PokemonSummonEffect3D : Node3D
@@ -35,6 +37,20 @@ public partial class PokemonSummonEffect3D : Node3D
 	private const float EnergyFadeEnd = 1.36f;	// colores originales
 	private const float ShadowBackAt = 0.35f;	// energía por debajo de la cual vuelve a hacer sombra
 	private const float Total = 1.42f;
+
+	// Vuelta a la Poké Ball (segundos desde PlayRecall).
+	private const float RecallBeamGrowEnd = 0.22f;	// el rayo llega al Pokémon
+	private const float RecallEnergyStart = 0.10f;	// empieza a llenarse de luz
+	private const float RecallEnergyFull = 0.46f;	// silueta blanca del todo
+	private const float RecallShrinkStart = 0.46f;
+	private const float RecallShrinkEnd = 0.82f;	// ya no se ve
+	private const float RecallFlashStart = 0.72f;
+	private const float RecallFlashPeak = 0.82f;
+	private const float RecallFlashEnd = 1.08f;
+	private const float RecallBeamFadeStart = 0.84f;
+	private const float RecallBeamFadeEnd = 1.02f;
+	private const float RecallTotal = 1.12f;
+	private const float RecallFlashStrength = 0.8f;	// un poco más suave que el de salida
 	/// <summary>Paso máximo de la línea de tiempo: un tirón (carga, shaders) no se salta el rayo ni el crecimiento.</summary>
 	private const float MaxStep = 1f / 30f;
 
@@ -47,9 +63,14 @@ public partial class PokemonSummonEffect3D : Node3D
 	/// <summary>Se emite al terminar (el Pokémon ya está normal).</summary>
 	public event Action Finished;
 
-	/// <summary>True mientras dura la aparición.</summary>
+	/// <summary>True mientras dura la aparición o la vuelta a la Poké Ball.</summary>
 	public bool IsPlaying { get; private set; }
-	/// <summary>True desde el destello: el Pokémon ya debe dibujarse.</summary>
+	/// <summary>True mientras dura la vuelta a la Poké Ball.</summary>
+	public bool IsRecalling => IsPlaying && _recall;
+	/// <summary>
+	/// True si el Pokémon debe dibujarse: en la aparición, desde el destello; en la vuelta, hasta que se ha encogido
+	/// del todo.
+	/// </summary>
 	public bool IsRevealed { get; private set; } = true;
 	/// <summary>Segundos de la aparición ya recorridos (pruebas y capturas).</summary>
 	public float ElapsedTime => _time;
@@ -78,6 +99,17 @@ public partial class PokemonSummonEffect3D : Node3D
 	private readonly Vector3[] _mainOffsets = new Vector3[BeamPoints];
 	private readonly Vector3[] _faintOffsets = new Vector3[BeamPoints];
 	private float _flicker = 1f;
+	private bool _recall;
+	private Action _recallDone;
+	// Línea de tiempo del modo en curso (aparición o vuelta).
+	private float _beamGrowEnd = BeamGrowEnd;
+	private float _beamFadeStart = BeamFadeStart;
+	private float _beamFadeEnd = BeamFadeEnd;
+	private float _flashStart = FlashStart;
+	private float _flashPeak = FlashPeak;
+	private float _flashEnd = FlashEnd;
+	private float _flashStrength = 1f;
+	private float _total = Total;
 
 	public override void _Ready()
 	{
@@ -168,6 +200,8 @@ public partial class PokemonSummonEffect3D : Node3D
 		_time = 0f;
 		_jitterIn = 0f;
 		_revealSent = false;
+		_recall = false;
+		SetTimeline(BeamGrowEnd, BeamFadeStart, BeamFadeEnd, FlashStart, FlashPeak, FlashEnd, 1f, Total);
 		IsPlaying = true;
 		IsRevealed = false;
 		ApplyGrowth(StartScale);
@@ -175,11 +209,57 @@ public partial class PokemonSummonEffect3D : Node3D
 		SetProcess(true);
 	}
 
+	/// <summary>
+	/// Vuelve a la Poké Ball: el rayo sale de la espalda del jugador (<paramref name="source"/>, se consulta cada
+	/// fotograma) hasta el Pokémon, que se llena de luz blanca, se encoge hacia su centro y desaparece en un destello.
+	/// Al terminar (o si se corta con <see cref="Stop"/>) llama a <paramref name="done"/>; el Pokémon queda con su
+	/// escala normal y <see cref="IsRevealed"/> en true, así que quien llama debe ocultarlo ahí.
+	/// </summary>
+	public void PlayRecall(PokemonView3D view, Vector3 baseScale, Vector3 basePosition, float centerHeight, float size, Func<Vector3> source, Action done)
+	{
+		Stop();
+		_view = view;
+		_baseScale = baseScale;
+		_basePosition = basePosition;
+		_centerHeight = Mathf.Max(centerHeight, 0.1f);
+		_size = Mathf.Clamp(size, 0.5f, 3f);
+		_source = source;
+		_time = 0f;
+		_jitterIn = 0f;
+		_revealSent = false;
+		_recall = true;
+		_recallDone = done;
+		SetTimeline(RecallBeamGrowEnd, RecallBeamFadeStart, RecallBeamFadeEnd, RecallFlashStart, RecallFlashPeak,
+			RecallFlashEnd, RecallFlashStrength, RecallTotal);
+		IsPlaying = true;
+		IsRevealed = true;
+		_beamInstance.Visible = true;
+		SetProcess(true);
+	}
+
+	private void SetTimeline(float beamGrowEnd, float beamFadeStart, float beamFadeEnd, float flashStart, float flashPeak,
+		float flashEnd, float flashStrength, float total)
+	{
+		_beamGrowEnd = beamGrowEnd;
+		_beamFadeStart = beamFadeStart;
+		_beamFadeEnd = beamFadeEnd;
+		_flashStart = flashStart;
+		_flashPeak = flashPeak;
+		_flashEnd = flashEnd;
+		_flashStrength = flashStrength;
+		_total = total;
+	}
+
 	/// <summary>Termina en el acto: el Pokémon queda normal y no queda nada del efecto.</summary>
-	public void Stop()
+	public void Stop() => Stop(notify: true);
+
+	private void Stop(bool notify)
 	{
 		if (!IsPlaying)
 			return;
+		Action recallDone = _recallDone;
+		_recallDone = null;
+		_recall = false;
 		IsPlaying = false;
 		IsRevealed = true;
 		SetProcess(false);
@@ -194,9 +274,11 @@ public partial class PokemonSummonEffect3D : Node3D
 		_flash.Visible = false;
 		_light.Visible = false;
 		_light.LightEnergy = 0f;
+		if (notify)
+			recallDone?.Invoke();
 	}
 
-	public override void _ExitTree() => Stop();
+	public override void _ExitTree() => Stop(notify: false);
 
 	public override void _Process(double delta)
 	{
@@ -212,12 +294,17 @@ public partial class PokemonSummonEffect3D : Node3D
 
 		UpdateBeam(dt, center);
 		UpdateFlash(center);
-		UpdateModel();
+		if (_recall)
+			UpdateRecallModel();
+		else
+			UpdateModel();
 
-		if (_time >= Total)
+		if (_time >= _total)
 		{
+			bool recall = _recall;
 			Stop();
-			Finished?.Invoke();
+			if (!recall)
+				Finished?.Invoke();
 		}
 	}
 
@@ -225,7 +312,7 @@ public partial class PokemonSummonEffect3D : Node3D
 
 	private void UpdateBeam(float dt, Vector3 end)
 	{
-		float fade = 1f - Smooth(BeamFadeStart, BeamFadeEnd, _time);
+		float fade = 1f - Smooth(_beamFadeStart, _beamFadeEnd, _time);
 		if (fade <= 0.01f || _source == null)
 		{
 			_beamMesh.ClearSurfaces();
@@ -241,7 +328,7 @@ public partial class PokemonSummonEffect3D : Node3D
 			_flicker = _rng.RandfRange(0.7f, 1f);
 		}
 		Vector3 start = _source();
-		float head = EaseOutCubic(Mathf.Clamp(_time / BeamGrowEnd, 0f, 1f));
+		float head = EaseOutCubic(Mathf.Clamp(_time / _beamGrowEnd, 0f, 1f));
 		Camera3D camera = GetViewport()?.GetCamera3D();
 		Vector3 eye = camera?.GlobalPosition ?? start + Vector3.Back * 5f;
 
@@ -330,7 +417,7 @@ public partial class PokemonSummonEffect3D : Node3D
 
 	private void UpdateFlash(Vector3 center)
 	{
-		if (_time < FlashStart || _time > FlashEnd)
+		if (_time < _flashStart || _time > _flashEnd)
 		{
 			_flash.Visible = false;
 			_light.Visible = false;
@@ -347,9 +434,9 @@ public partial class PokemonSummonEffect3D : Node3D
 			_sparks.Restart();
 		}
 		// Sube muy rápido y se apaga más despacio.
-		float rise = Smooth(FlashStart, FlashPeak, _time);
-		float fall = 1f - Smooth(FlashPeak, FlashEnd, _time);
-		float k = rise * fall;
+		float rise = Smooth(_flashStart, _flashPeak, _time);
+		float fall = 1f - Smooth(_flashPeak, _flashEnd, _time);
+		float k = rise * fall * _flashStrength;
 		_flash.Visible = true;
 		_flash.GlobalPosition = center;
 		float scale = _size * (0.9f + 1.4f * rise) * (0.85f + 0.15f * fall);
@@ -384,6 +471,39 @@ public partial class PokemonSummonEffect3D : Node3D
 		// La silueta de luz no hace sombra; la recupera cuando vuelve a ser el Pokémon.
 		if (!_shadowsBack && energy < ShadowBackAt)
 			RestoreShadows();
+	}
+
+	/// <summary>
+	/// Vuelta a la Poké Ball: se llena de luz blanca (con su sombra hasta que es casi todo luz), se estira un poco y se
+	/// encoge hacia su centro; al acabar de encogerse deja de dibujarse y queda el destello.
+	/// </summary>
+	private void UpdateRecallModel()
+	{
+		if (!_revealSent)
+		{
+			_revealSent = true;
+			ApplyOverlay();
+			_materialize?.SetShaderParameter("energy", 0f);
+			RestoreShadows();
+		}
+		float energy = Smooth(RecallEnergyStart, RecallEnergyFull, _time);
+		_materialize?.SetShaderParameter("energy", energy);
+		if (_shadowsBack && energy > ShadowBackAt)
+			HideShadows();
+		float s = Mathf.Clamp((_time - RecallShrinkStart) / (RecallShrinkEnd - RecallShrinkStart), 0f, 1f);
+		ApplyGrowth(Mathf.Lerp(1f, StartScale, EaseInBack(s)));
+		if (_time >= RecallShrinkEnd)
+			IsRevealed = false;
+	}
+
+	private void HideShadows()
+	{
+		_shadowsBack = false;
+		foreach ((GeometryInstance3D mesh, Material _, GeometryInstance3D.ShadowCastingSetting _) in _overlaid)
+		{
+			if (IsInstanceValid(mesh))
+				mesh.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+		}
 	}
 
 	private void RestoreShadows()
@@ -454,6 +574,14 @@ public partial class PokemonSummonEffect3D : Node3D
 	{
 		float u = 1f - t;
 		return 1f - u * u * u;
+	}
+
+	/// <summary>Se estira un poco antes de encogerse (como si el rayo tirara de él).</summary>
+	private static float EaseInBack(float t)
+	{
+		const float c1 = 1.25f;
+		const float c3 = c1 + 1f;
+		return c3 * t * t * t - c1 * t * t;
 	}
 
 	private static float EaseOutBack(float t)

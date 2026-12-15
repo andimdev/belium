@@ -1,0 +1,246 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Source/UI/Pokemon/PokemonPartyScreen.cs" id="1_screen"]
+[ext_resource type="Script" uid="uid://dpcr2610f8rlq" path="res://Scripts/menu_background.gd" id="2_bg"]
+[ext_resource type="FontFile" uid="uid://bfrm17shhfj72" path="res://Resources/Font/SmoochSans-Regular.ttf" id="3_font"]
+[ext_resource type="Script" path="res://Source/UI/Pokemon/PartyKeyChip.cs" id="4_chip"]
+[ext_resource type="AudioStream" uid="uid://13bxfaur4kwp" path="res://Resources/Audio/GUI/GUI_Click.wav" id="5_click"]
+[ext_resource type="Shader" path="res://Shaders/UI/pokeball_emblem.gdshader" id="6_emblem"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_emblem"]
+shader = ExtResource("6_emblem")
+shader_parameter/rect_size = 400.0
+shader_parameter/line_px = 10.0
+shader_parameter/spin_speed = 0.05
+shader_parameter/line_color = Color(1, 1, 1, 0.16)
+shader_parameter/core_color = Color(1, 1, 1, 0.06)
+
+[sub_resource type="LabelSettings" id="LabelSettings_title"]
+font = ExtResource("3_font")
+font_size = 60
+font_color = Color(0.035, 0.025, 0.045, 0.92)
+outline_size = 2
+outline_color = Color(1, 1, 1, 0.12)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_footer"]
+bg_color = Color(0.025, 0.022, 0.035, 0.98)
+
+[sub_resource type="LabelSettings" id="LabelSettings_hint"]
+font = ExtResource("3_font")
+font_size = 23
+font_color = Color(0.97, 0.97, 0.985, 1)
+
+[node name="SubMenuPokemon" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_bg")
+
+[node name="Emblem" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_emblem")
+layout_mode = 0
+offset_left = 340.0
+offset_top = 160.0
+offset_right = 740.0
+offset_bottom = 560.0
+mouse_filter = 2
+
+[node name="Content" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 90.0
+offset_top = -117.0
+offset_right = 382.0
+offset_bottom = -33.0
+grow_vertical = 0
+mouse_filter = 2
+text = "POKÉMON"
+label_settings = SubResource("LabelSettings_title")
+vertical_alignment = 1
+
+[node name="Footer" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_footer")
+
+[node name="HintMargin" type="MarginContainer" parent="Footer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_right = 24
+
+[node name="Hints" type="HBoxContainer" parent="Footer/HintMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+
+[node name="KeyUp" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+ArrowDirection = Vector2(0, -1)
+
+[node name="KeyDown" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+ArrowDirection = Vector2(0, 1)
+
+[node name="ChooseLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "ELEGIR"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Space1" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KeyLeft" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+ArrowDirection = Vector2(-1, 0)
+
+[node name="KeyRight" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+ArrowDirection = Vector2(1, 0)
+
+[node name="RotateLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "GIRAR"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Space2" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KeyClick" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "CLIC"
+
+[node name="RoarLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "RUGIDO"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Space3" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KeyF" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "F"
+
+[node name="OptionsLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "OPCIONES"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Space4" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KeyZ" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "Z"
+
+[node name="OrLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "o"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="KeyEscape" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "ESC"
+
+[node name="BackLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "VOLVER"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Overlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="GUI_Click" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_click")
+bus = &"Map_Sound"

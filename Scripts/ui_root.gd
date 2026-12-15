@@ -22,7 +22,7 @@ const CONTROL_LOCK_MENU := &"menu"
 const CONTROL_LOCK_DIALOGUE := &"dialogue"
 const CONTROL_LOCK_BATTLE := &"battle"
 ## Submenú Pokémon (C#: Source/UI/Pokemon/PokemonPartyScreen.cs). Se crea la primera vez que se abre.
-const PARTY_SCREEN_SCENE := "res://Scenes/GUI/pokemon_party_screen.tscn"
+const PARTY_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_pokemon.tscn"
 
 ## Raíz persistente de la interfaz del mapa. Los elementos que se agreguen a
 ## Interface permanecen en coordenadas de pantalla, independientes de la

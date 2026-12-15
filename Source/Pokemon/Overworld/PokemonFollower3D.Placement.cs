@@ -72,7 +72,7 @@ public partial class PokemonFollower3D
 			return;
 		}
 
-		if (!_placementRequested || _player.IsStepping || _parkMoving || IsSummoning)
+		if (!_placementRequested || _player.IsStepping || _parkMoving || IsSummoning || _recalling)
 			return;
 		_placementRequested = false;
 		_restChecked = true;

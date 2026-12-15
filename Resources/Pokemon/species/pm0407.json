@@ -84,7 +84,7 @@
       "mouth":            "mouth01",
       "addition_base":    "additionbase_loop"
     },
-    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.58, "run_speed": 1.54 },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.58, "run_speed": 3 },
     "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
     "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
   }

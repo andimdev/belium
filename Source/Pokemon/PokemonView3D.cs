@@ -134,6 +134,34 @@ public partial class PokemonView3D : Node3D
 	}
 	private float _animationSpeed = 1f;
 
+	/// <summary>
+	/// Pestañeo automático cada <see cref="BlinkIntervalMin"/>–<see cref="BlinkIntervalMax"/> s (rol <c>eye</c>, o el
+	/// clip <c>eye01</c> sin especie). Se mezcla encima de cualquier animación: solo mueve los huesos que el clip de
+	/// pestañeo anima de verdad (párpados). Durante <see cref="NoBlinkRoles"/> (idle, dormir, descansar, debilitado)
+	/// no pestañea y el contador vuelve a empezar. Sin efecto en el editor o si el Pokémon no tiene ese clip.
+	/// </summary>
+	[Export] public bool AutoBlink { get; set; } = true;
+	[Export(PropertyHint.Range, "1,30,0.5")] public float BlinkIntervalMin { get; set; } = 5f;
+	[Export(PropertyHint.Range, "1,30,0.5")] public float BlinkIntervalMax { get; set; } = 10f;
+
+	/// <summary>Roles durante los que no pestañea (y el contador se reinicia).</summary>
+	public static readonly HashSet<string> NoBlinkRoles = new() { "idle_1", "idle_2", "sleep", "rest", "faint", "eye" };
+
+	/// <summary>El modelo tiene un pestañeo utilizable (clip con párpados que se mueven).</summary>
+	public bool CanBlink => _blinkPlayer != null && IsInstanceValid(_blinkPlayer);
+
+	/// <summary>Está pestañeando ahora.</summary>
+	public bool IsBlinking => CanBlink && _blinkPlayer.IsPlaying();
+
+	/// <summary>Pistas del clip de pestañeo que se usan (huesos que se mueven; pruebas).</summary>
+	public int BlinkTrackCount { get; private set; }
+
+	/// <summary>Segundos que faltan para el próximo pestañeo (pruebas).</summary>
+	public double BlinkCountdown => _blinkIn;
+
+	/// <summary>Pestañeos hechos desde que se cargó el modelo (pruebas).</summary>
+	public int BlinkCount { get; private set; }
+
 	/// <summary>En el juego, true carga en segundo plano. En el editor siempre se carga al momento.</summary>
 	[Export] public bool LoadInBackground { get; set; } = true;
 
@@ -169,6 +197,10 @@ public partial class PokemonView3D : Node3D
 	private float _overlayPeak;
 	private PokemonActionPlayer _actions;
 	private string _pendingAction = "";
+	private AnimationPlayer _blinkPlayer;	// hermano del AnimationPlayer del modelo; solo anima los párpados
+	private double _blinkIn;
+	private readonly RandomNumberGenerator _blinkRng = new();
+	private const string BlinkAnimation = "blink";
 
 	public override void _Ready()
 	{
@@ -213,9 +245,10 @@ public partial class PokemonView3D : Node3D
 	public override void _Process(double delta)
 	{
 		UpdateOverlay(delta);
+		UpdateBlink(delta);
 		if (_loadingPath.Length == 0)
 		{
-			if (!_overlayActive)
+			if (!_overlayActive && !CanBlink)
 				SetProcess(false);
 			return;
 		}
@@ -448,6 +481,139 @@ public partial class PokemonView3D : Node3D
 			StopOverlay();
 	}
 
+	// ---- Pestañeo ----
+
+	/// <summary>Pestañea ahora (si puede) y vuelve a empezar el contador. False si el modelo no tiene pestañeo.</summary>
+	public bool Blink()
+	{
+		if (!CanBlink)
+			return false;
+		// Último hermano: se aplica después del AnimationPlayer (y del árbol del giro), así sus párpados ganan.
+		Node parent = _blinkPlayer.GetParent();
+		parent.MoveChild(_blinkPlayer, parent.GetChildCount() - 1);
+		_blinkPlayer.Stop();
+		_blinkPlayer.Play(BlinkAnimation);
+		BlinkCount++;
+		ResetBlinkTimer();
+		return true;
+	}
+
+	private void ResetBlinkTimer()
+	{
+		float min = Mathf.Max(0.5f, Mathf.Min(BlinkIntervalMin, BlinkIntervalMax));
+		float max = Mathf.Max(min, BlinkIntervalMax);
+		_blinkIn = _blinkRng.RandfRange(min, max);
+	}
+
+	private void UpdateBlink(double delta)
+	{
+		if (!CanBlink || !AutoBlink)
+			return;
+		if (NoBlinkRoles.Contains(CurrentAction))
+		{
+			// En idle, durmiendo… los ojos los lleva su propio clip: sin pestañeo y el contador vuelve a empezar.
+			if (_blinkPlayer.IsPlaying())
+				_blinkPlayer.Stop();
+			ResetBlinkTimer();
+			return;
+		}
+		if (_blinkPlayer.IsPlaying() || !IsVisibleInTree())
+			return;
+		_blinkIn -= delta;
+		if (_blinkIn <= 0)
+			Blink();
+	}
+
+	/// <summary>
+	/// Prepara el pestañeo del modelo: copia del clip de pestañeo solo con las pistas que cambian (los párpados; el
+	/// glb trae todas las pistas muestreadas, quietas), en un AnimationPlayer propio hermano del del modelo.
+	/// </summary>
+	private void SetupBlink()
+	{
+		if (_blinkPlayer != null && IsInstanceValid(_blinkPlayer))
+			_blinkPlayer.QueueFree();
+		_blinkPlayer = null;
+		BlinkTrackCount = 0;
+		if (Engine.IsEditorHint() || Animations == null || !IsInstanceValid(Animations))
+			return;
+		string name = "eye01";
+		PokemonAnimationRole role = SpeciesData?.Visual.GetRole("eye");
+		if (role != null)
+			name = role.Main ?? role.Loop ?? role.Start ?? name;
+		else if (SpeciesData != null && SpeciesData.Visual.Animations.ContainsKey("eye"))
+			return;	// la especie dice que no tiene (null)
+		string clip = FindClip(name);
+		if (clip.Length == 0)
+			return;
+		Animation source = Animations.GetAnimation(clip);
+		if (source == null)
+			return;
+		var blink = (Animation)source.Duplicate(true);
+		blink.LoopMode = Animation.LoopModeEnum.None;
+		for (int i = blink.GetTrackCount() - 1; i >= 0; i--)
+		{
+			if (!TrackMoves(blink, i) || IsRootMotionTrack(blink.TrackGetPath(i)))
+				blink.RemoveTrack(i);
+		}
+		if (blink.GetTrackCount() == 0)
+			return;	// p. ej. ojos por textura: el glb no trae nada que mover
+		var library = new AnimationLibrary();
+		library.AddAnimation(BlinkAnimation, blink);
+		_blinkPlayer = new AnimationPlayer
+		{
+			Name = "BlinkPlayer",
+			RootNode = Animations.RootNode,
+			CallbackModeProcess = Animations.CallbackModeProcess,
+			Deterministic = false,
+		};
+		_blinkPlayer.AddAnimationLibrary("", library);
+		Animations.GetParent().AddChild(_blinkPlayer);
+		_blinkPlayer.SpeedScale = 1f;
+		BlinkTrackCount = blink.GetTrackCount();
+		BlinkCount = 0;
+		ResetBlinkTimer();
+		SetProcess(true);
+	}
+
+	private bool IsRootMotionTrack(NodePath path)
+	{
+		string root = Animations.RootMotionTrack.ToString();
+		return root.Length > 0 && path.ToString() == root;
+	}
+
+	/// <summary>True si la pista tiene al menos dos claves distintas (se mueve).</summary>
+	private static bool TrackMoves(Animation anim, int track)
+	{
+		int count = anim.TrackGetKeyCount(track);
+		if (count < 2)
+			return false;
+		Variant first = anim.TrackGetKeyValue(track, 0);
+		for (int k = 1; k < count; k++)
+		{
+			Variant v = anim.TrackGetKeyValue(track, k);
+			switch (first.VariantType)
+			{
+				case Variant.Type.Quaternion:
+					if (!first.AsQuaternion().IsEqualApprox(v.AsQuaternion()) && Mathf.Abs(first.AsQuaternion().Dot(v.AsQuaternion())) < 0.99999f)
+						return true;
+					break;
+				case Variant.Type.Vector3:
+					if (first.AsVector3().DistanceTo(v.AsVector3()) > 1e-4f)
+						return true;
+					break;
+				case Variant.Type.Float:
+					if (Mathf.Abs(first.AsSingle() - v.AsSingle()) > 1e-4f)
+						return true;
+					break;
+				default:
+					if (!first.Equals(v))
+						return true;
+					break;
+			}
+		}
+		return false;
+	}
+
 	/// <summary>Duración en segundos de un clip (ver <see cref="FindClip"/>), o 0 si no existe.</summary>
 	public double GetClipLength(string name)
 	{
@@ -507,6 +673,7 @@ public partial class PokemonView3D : Node3D
 		}
 		_variants.Show(Model, _variantIndex);
 		StartAutoplay();
+		SetupBlink();
 		EmitSignal(SignalName.ModelLoaded, model);
 	}
 
@@ -534,6 +701,7 @@ public partial class PokemonView3D : Node3D
 	private void ApplyVariant()
 	{
 		_variants.Show(Model, _variantIndex);
+		SetupBlink();	// el clip de pestañeo es de la variante visible
 		if (Animations == null || !Animations.IsPlaying())
 			return;
 		if (_actions != null && _actions.CurrentPhase != PokemonActionPlayer.Phase.None)
@@ -595,6 +763,8 @@ public partial class PokemonView3D : Node3D
 	{
 		_overlayActive = false;
 		_overlayTree = null;	// es hijo del modelo: se va con él
+		_blinkPlayer = null;	// también
+		BlinkTrackCount = 0;
 		if (_actions != null)
 		{
 			_actions.Looping -= OnActionLooping;

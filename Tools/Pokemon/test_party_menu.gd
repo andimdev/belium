@@ -5,7 +5,7 @@ extends SceneTree
 ## Parte de la partida real en memoria pero guarda en user://_test_party_menu (se borra al final): la partida del
 ## jugador no se toca. Necesita al menos 2 Pokémon en el equipo.
 
-const SCENE := "res://Scenes/GUI/pokemon_party_screen.tscn"
+const SCENE := "res://Scenes/GUI/sub_menu_pokemon.tscn"
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const TEST_DIR := "user://_test_party_menu"
 const SHOTS := "res://Tools/Pokemon/_shots"

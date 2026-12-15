@@ -87,7 +87,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	/// <summary>Está girando con el clip turn_* mezclado encima de walk/run.</summary>
 	public bool IsTurnBlended => _turning && _turnBlended;
 	/// <summary>True mientras sale de la Poké Ball (rayo, destello y crecimiento).</summary>
-	public bool IsSummoning => _summon?.IsPlaying ?? false;
+	public bool IsSummoning => (_summon?.IsPlaying ?? false) && !_summon.IsRecalling;
+	/// <summary>True mientras vuelve a su Poké Ball porque se eligió otro seguidor (o ya no hay ninguno).</summary>
+	public bool IsRecalling => _recalling;
 	/// <summary>Rol de animación en curso (wait, walk, run, turn_left, idle_1, roar…).</summary>
 	public string CurrentAction => _view?.CurrentAction ?? "";
 	public PokemonView3D View => _view;
@@ -107,6 +109,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private float _centerHeight = 0.5f;
 	private const float CatchUpFactor = 1.4f;
 	private bool _awaitingSummon;	// modelo cargado pero aún sin salir de la Poké Ball: no se dibuja
+	private bool _recalling;	// volviendo a la Poké Ball antes de cambiar de seguidor
+	private bool _recalled;	// ya volvió a la Poké Ball: no se dibuja hasta que se aplique el cambio
+	private const string RecalledKey = "\u0001recalled";	// fuerza a aplicar el seguidor tras la vuelta
 	private int _loadToken;	// solo cuenta la última preparación del modelo (puede pedirse dos veces seguidas)
 	private AudioStreamPlayer _cry;
 	private OverworldPlayer3D _player;
@@ -181,7 +186,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			return;
 
 		// Hasta el destello de la Poké Ball no se ve.
-		_view.Visible = (_player.AnimatedSprite?.Visible ?? true) && !_awaitingSummon && _summon.IsRevealed;
+		_view.Visible = (_player.AnimatedSprite?.Visible ?? true) && !_awaitingSummon && !_recalled && _summon.IsRevealed;
 		DetectTeleport();
 		UpdateMotion((float)delta);
 	}
@@ -194,7 +199,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	/// </summary>
 	public bool TryInteract()
 	{
-		if (!IsActive || _player == null || _player.IsStepping || IsSummoning)
+		if (!IsActive || _player == null || _player.IsStepping || IsSummoning || _recalling)
 			return false;
 		Vector3 facing = _player.GetFacingVector();
 		Vector3 toPokemon = GlobalPosition - _player.GlobalPosition;
@@ -603,8 +608,16 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			return;
 		// Cambio de seguidor (p. ej. «Seguir» en el submenú Pokémon): espera a que se cierren los menús y el jugador
 		// recupere el control, para que el nuevo salga de su Poké Ball a la vista y no detrás de un menú.
-		if (PlayerControlLocks.IsLocked)
+		if (PlayerControlLocks.IsLocked || _recalling)
 			return;
+		// El que estaba a la vista vuelve antes a su Poké Ball (rayo rojo, luz blanca, se encoge y destello); al
+		// terminar se aplica el cambio y el nuevo sale con su aparición de siempre.
+		if (CanRecall())
+		{
+			StartRecall();
+			return;
+		}
+		_recalled = false;
 		_dataKey = key;
 		_active = show;
 		FollowerUid = show ? pokemon.Uid : "";
@@ -635,6 +648,27 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_appliedRole = "";
 		if (_view.Model != null && !_view.IsLoading)
 			OnModelLoaded(_view.Model);
+	}
+
+	/// <summary>Solo vuelve a la Poké Ball el que ya está fuera y se ve (no uno a medio salir o esperando sitio).</summary>
+	private bool CanRecall() =>
+		_active && !_recalled && _player != null && _view.Model != null && !_view.IsLoading && !_awaitingSummon
+		&& !_waitingForSpace && !_summon.IsPlaying && _view.Visible;
+
+	private void StartRecall()
+	{
+		_recalling = true;
+		_summon.PlayRecall(_view, _viewScale, _viewPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint, OnRecalled);
+	}
+
+	private void OnRecalled()
+	{
+		_recalling = false;
+		_recalled = true;
+		_view.Visible = false;
+		// Aunque mientras tanto se haya vuelto a elegir al mismo, se aplica (y sale otra vez de su Poké Ball).
+		_dataKey = RecalledKey;
+		RefreshFromSave();
 	}
 
 	private PokemonInstance FindFollower()
@@ -711,7 +745,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	}
 
 	/// <summary>
-	/// Los clips mueven y giran el hueso raíz (<c>origin</c>): walk avanza el modelo y turn_* lo gira 90°. Aquí la
+	/// Los clips mueven y giran el hueso raíz (<c>origin</c>; en modelos de otras generaciones <c>Origin</c>): walk avanza el modelo y turn_* lo gira 90°. Aquí la
 	/// posición y el giro los pone el código, así que esa pista se usa como root motion y no se aplica al hueso.
 	/// </summary>
 	private void DisableRootMotion()
@@ -728,7 +762,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		for (int i = 0; i < animation.GetTrackCount(); i++)
 		{
 			NodePath path = animation.TrackGetPath(i);
-			if (path.GetSubNameCount() == 0 || path.GetSubName(0) != "origin")
+			if (path.GetSubNameCount() == 0 || !string.Equals(path.GetSubName(0), "origin", System.StringComparison.OrdinalIgnoreCase))
 				continue;
 			if (root.GetNodeOrNull(new NodePath(path.GetConcatenatedNames())) != skeleton)
 				continue;

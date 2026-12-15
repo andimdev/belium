@@ -1,0 +1,141 @@
+extends SceneTree
+## Prueba: Togepi (pm0175) listo para el seguidor genérico (Source/Pokemon/Overworld/PokemonFollower3D.cs).
+##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_togepi.gd
+## Usa la partida real: Togepi (uid c0175001) debe estar en el equipo. Lo pone de seguidor solo en memoria
+## (SetFollower, sin guardar) y comprueba modelo, clips de cada rol, velocidad de caminar y que siga al jugador.
+
+const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
+const TOGEPI := "c0175001"
+const ROLE_CLIPS := [
+	"defaultwait01_loop", "battlewait01_loop", "walk01_loop", "run01_loop", "sleep01_start", "sleep01_loop",
+	"sleep01_end", "eat01_start", "eat01_loop", "eat01_end", "roar01", "attack01", "rangeattack01", "damage01",
+	"down01", "glad01", "hate01", "eye01", "mouth01", "play01", "lonely01", "land01_start",
+]
+var _ok := 0
+var _max_drift := 0.0
+var _fail := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+	create_timer(120.0).timeout.connect(func():
+		print("Togepi seguidor: tiempo agotado")
+		quit(2))
+
+
+## Distancia horizontal entre el seguidor y el hueso raíz (Origin) del esqueleto visible.
+func _sample_drift(follower: Node3D, view: Node3D) -> void:
+	for sk in view.find_children("*", "Skeleton3D", true, false):
+		var skeleton := sk as Skeleton3D
+		if not skeleton.is_visible_in_tree():
+			continue
+		var bone := skeleton.find_bone("Origin")
+		if bone < 0:
+			bone = skeleton.find_bone("origin")
+		if bone < 0:
+			return
+		var p := skeleton.global_transform * skeleton.get_bone_global_pose(bone).origin
+		var d := Vector2(p.x - follower.global_position.x, p.z - follower.global_position.z).length()
+		_max_drift = maxf(_max_drift, d)
+		return
+
+
+func _check(cond: bool, what: String) -> void:
+	if cond:
+		_ok += 1
+	else:
+		_fail += 1
+		print("  FALLA: ", what)
+
+
+func _run() -> void:
+	var partida := root.get_node_or_null(^"Partida")
+	_check(partida != null, "autoload Partida")
+	if partida == null:
+		_finish()
+		return
+	var original := str(partida.call(&"GetFollower"))
+	var in_party := false
+	for p in partida.call(&"GetPartySummary"):
+		if str((p as Dictionary).get("uid", "")) == TOGEPI:
+			in_party = true
+	_check(in_party, "Togepi (%s) está en el equipo" % TOGEPI)
+	print("  seguidor guardado: ", original)
+	_check(bool(partida.call(&"SetFollower", TOGEPI)), "Togepi puede ser seguidor")
+
+	var world := Node3D.new()
+	root.add_child(world)
+	var camera := Camera3D.new()
+	world.add_child(camera)
+	camera.position = Vector3(0, 8, 8)
+	camera.look_at(Vector3.ZERO)
+	var player := (load(PLAYER_SCENE) as PackedScene).instantiate() as Node3D
+	world.add_child(player)
+	await process_frame
+	var follower := player.get_node_or_null(^"PokemonFollower") as Node3D
+	_check(follower != null, "player_3d.tscn tiene PokemonFollower")
+	if follower == null:
+		_finish()
+		return
+	for i in 900:
+		if bool(follower.get(&"IsActive")) and not bool(follower.get(&"IsSummoning")):
+			break
+		await process_frame
+	_check(bool(follower.get(&"IsActive")), "Togepi aparece")
+	var view := follower.get(&"View") as Node3D
+	_check(str(view.get(&"SpeciesId")) == "pm0175", "el modelo es pm0175 (%s)" % view.get(&"SpeciesId"))
+	var anims := view.get(&"Animations") as AnimationPlayer
+	var count := anims.get_animation_list().size() if anims else 0
+	print("  clips en el modelo: ", count)
+	_check(count >= 33, "el glb trae todas las animaciones (%d)" % count)
+	var missing: Array[String] = []
+	for clip in ROLE_CLIPS:
+		if str(view.call(&"FindClip", clip)).is_empty():
+			missing.append(clip)
+	_check(missing.is_empty(), "todos los clips de los roles existen (faltan %s)" % [missing])
+	var walk_clip := str(view.call(&"FindClip", "walk01_loop"))
+	_check(walk_clip.begins_with("pm0175_00_00_00030"), "clips renombrados, juego 00xxx (%s)" % walk_clip)
+	_check(anims.get_animation(walk_clip).loop_mode != Animation.LOOP_NONE, "walk en bucle")
+	var walk_speed := float(follower.get(&"WalkClipSpeed"))
+	var run_speed := float(follower.get(&"RunClipSpeed"))
+	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %d" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), int(follower.get(&"WalkCellsBehind"))])
+	_check(walk_speed > 0.1 and run_speed > walk_speed, "velocidades de caminar y correr (root motion)")
+	_check(int(follower.get(&"RestCellsBehind")) >= 1, "distancia de reposo")
+
+	var start := follower.global_position
+	var seen := {}
+	Input.action_press(&"move_right")
+	var end := Time.get_ticks_msec() + 1500
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		seen[str(view.get(&"CurrentAction"))] = true
+		_sample_drift(follower, view)
+	Input.action_release(&"move_right")
+	# Girar caminando: el giro turn_* se mezcla encima de walk.
+	var blended := false
+	Input.action_press(&"move_up")
+	end = Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		seen[str(view.get(&"CurrentAction"))] = true
+		_sample_drift(follower, view)
+		if bool(follower.get(&"IsTurnBlended")) and "turn" in str(view.get(&"OverlayClip")):
+			blended = true
+	Input.action_release(&"move_up")
+	await create_timer(1.5).timeout
+	_check(_max_drift < 0.35, "el modelo no se adelanta: el hueso raíz queda sobre el seguidor (máx. %.2f m)" % _max_drift)
+	print("  acciones vistas: ", seen.keys())
+	_check(seen.has("walk"), "camina con su clip de caminar")
+	_check(follower.global_position.distance_to(start) > 1.0, "sigue al jugador")
+	_check(absf(float(follower.get(&"CurrentCellsBehind")) - float(follower.get(&"RestCellsBehind"))) < 0.15, "vuelve a su distancia de reposo")
+
+	partida.call(&"SetFollower", original)
+	_check(str(partida.call(&"GetFollower")) == original, "seguidor original restaurado (sin guardar)")
+	world.queue_free()
+	await process_frame
+	_finish()
+
+
+func _finish() -> void:
+	print("Togepi seguidor: %d correctas, %d fallos" % [_ok, _fail])
+	quit(0 if _fail == 0 else 1)

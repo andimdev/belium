@@ -1,11 +1,11 @@
 extends SceneTree
-## Prueba del submenú Pokémon (Scenes/GUI/pokemon_party_screen.tscn, Source/UI/Pokemon/).
+## Prueba del submenú Pokémon (Scenes/GUI/sub_menu_pokemon.tscn, Source/UI/Pokemon/).
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_party_screen.gd
 ##   GODOT --path . -s res://Tools/Pokemon/test_party_screen.gd -- --shots   (con ventana, guarda capturas en
 ##   res://Tools/Pokemon/_shots/; borrarlas después)
 ## Lee la partida real (autoload Partida) sin escribir nada. Los PS de prueba solo existen en pantalla.
 
-const SCENE := "res://Scenes/GUI/pokemon_party_screen.tscn"
+const SCENE := "res://Scenes/GUI/sub_menu_pokemon.tscn"
 const SHOTS := "res://Tools/Pokemon/_shots"
 var _ok := 0
 var _fail := 0
