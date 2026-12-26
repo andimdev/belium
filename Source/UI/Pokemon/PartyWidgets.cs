@@ -11,6 +11,8 @@ public partial class PartyNameHeader : Control
 	public static readonly Vector2 HeaderSize = new(250, 50);
 	private const float AccentWidth = 56f;
 	private const int Radius = 14;
+	private const int NameSize = 32;
+	private const int MinNameSize = 16;
 
 	private Label _name;
 	private string _gender = "";
@@ -24,7 +26,7 @@ public partial class PartyNameHeader : Control
 		{
 			Position = new Vector2(AccentWidth + 20, 0),
 			Size = new Vector2(HeaderSize.X - AccentWidth - 20 - 36, HeaderSize.Y),
-			LabelSettings = PartyTheme.Label(32, PartyTheme.TextDark),
+			LabelSettings = PartyTheme.Label(NameSize, PartyTheme.TextDark),
 			HorizontalAlignment = HorizontalAlignment.Center,
 			VerticalAlignment = VerticalAlignment.Center,
 			ClipText = true,
@@ -36,6 +38,12 @@ public partial class PartyNameHeader : Control
 	public void SetPokemon(string name, string genderKey)
 	{
 		_name.Text = name.ToUpperInvariant();
+		// Un nombre largo («Mega-Charizard X») baja de tamaño hasta caber entero.
+		int size = NameSize;
+		Font font = _name.LabelSettings.Font ?? _name.GetThemeFont("font");
+		while (size > MinNameSize && font.GetStringSize(_name.Text, HorizontalAlignment.Left, -1, size).X > _name.Size.X)
+			size--;
+		_name.LabelSettings.FontSize = size;
 		_gender = genderKey;
 		QueueRedraw();
 	}

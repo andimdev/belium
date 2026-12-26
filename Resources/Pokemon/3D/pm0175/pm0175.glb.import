@@ -41,6 +41,21 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
+"Body": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Resources/Pokemon/3D/pm0175/materials/Body.tres",
+"use_external/path": "res://Resources/Pokemon/3D/pm0175/materials/Body.tres"
+},
+"BodySpc": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Resources/Pokemon/3D/pm0175/materials/BodySpc.tres",
+"use_external/path": "res://Resources/Pokemon/3D/pm0175/materials/BodySpc.tres"
+},
+"BodyVco": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://Resources/Pokemon/3D/pm0175/materials/BodyVco.tres",
+"use_external/path": "res://Resources/Pokemon/3D/pm0175/materials/BodyVco.tres"
+},
 "Eye": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://Resources/Pokemon/3D/pm0175/materials/Eye.tres",

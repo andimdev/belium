@@ -1,110 +1,110 @@
 {
-  "agua": {
+  "water": {
     "id": 1,
     "display_name": "Agua",
     "resource": "water",
-    "vs": { "fuego": 2, "tierra": 2, "roca": 2, "agua": 0.5, "planta": 0.5, "dragon": 0.5 }
+    "vs": { "fire": 2, "ground": 2, "rock": 2, "water": 0.5, "grass": 0.5, "dragon": 0.5 }
   },
-  "fuego": {
+  "fire": {
     "id": 2,
     "display_name": "Fuego",
     "resource": "fire",
-    "vs": { "planta": 2, "hielo": 2, "bicho": 2, "acero": 2, "fuego": 0.5, "agua": 0.5, "roca": 0.5, "dragon": 0.5 }
+    "vs": { "grass": 2, "ice": 2, "bug": 2, "steel": 2, "fire": 0.5, "water": 0.5, "rock": 0.5, "dragon": 0.5 }
   },
-  "planta": {
+  "grass": {
     "id": 3,
     "display_name": "Planta",
     "resource": "grass",
-    "vs": { "agua": 2, "tierra": 2, "roca": 2, "fuego": 0.5, "planta": 0.5, "veneno": 0.5, "volador": 0.5, "bicho": 0.5, "dragon": 0.5, "acero": 0.5 }
+    "vs": { "water": 2, "ground": 2, "rock": 2, "fire": 0.5, "grass": 0.5, "poison": 0.5, "flying": 0.5, "bug": 0.5, "dragon": 0.5, "steel": 0.5 }
   },
-  "electrico": {
+  "electric": {
     "id": 4,
     "display_name": "Eléctrico",
     "resource": "electric",
-    "vs": { "agua": 2, "volador": 2, "electrico": 0.5, "planta": 0.5, "dragon": 0.5, "tierra": 0 }
+    "vs": { "water": 2, "flying": 2, "electric": 0.5, "grass": 0.5, "dragon": 0.5, "ground": 0 }
   },
-  "tierra": {
+  "ground": {
     "id": 5,
     "display_name": "Tierra",
     "resource": "ground",
-    "vs": { "fuego": 2, "electrico": 2, "veneno": 2, "roca": 2, "acero": 2, "planta": 0.5, "bicho": 0.5, "volador": 0 }
+    "vs": { "fire": 2, "electric": 2, "poison": 2, "rock": 2, "steel": 2, "grass": 0.5, "bug": 0.5, "flying": 0 }
   },
   "normal": {
     "id": 6,
     "display_name": "Normal",
     "resource": "normal",
-    "vs": { "roca": 0.5, "acero": 0.5, "fantasma": 0 }
+    "vs": { "rock": 0.5, "steel": 0.5, "ghost": 0 }
   },
-  "lucha": {
+  "fight": {
     "id": 7,
     "display_name": "Lucha",
     "resource": "fight",
-    "vs": { "normal": 2, "hielo": 2, "roca": 2, "siniestro": 2, "acero": 2, "veneno": 0.5, "volador": 0.5, "psiquico": 0.5, "bicho": 0.5, "hada": 0.5, "fantasma": 0 }
+    "vs": { "normal": 2, "ice": 2, "rock": 2, "dark": 2, "steel": 2, "poison": 0.5, "flying": 0.5, "psychic": 0.5, "bug": 0.5, "fairy": 0.5, "ghost": 0 }
   },
-  "fantasma": {
+  "ghost": {
     "id": 8,
     "display_name": "Fantasma",
     "resource": "ghost",
-    "vs": { "psiquico": 2, "fantasma": 2, "siniestro": 0.5, "normal": 0 }
+    "vs": { "psychic": 2, "ghost": 2, "dark": 0.5, "normal": 0 }
   },
-  "psiquico": {
+  "psychic": {
     "id": 9,
     "display_name": "Psíquico",
     "resource": "psychic",
-    "vs": { "lucha": 2, "veneno": 2, "psiquico": 0.5, "acero": 0.5, "siniestro": 0 }
+    "vs": { "fight": 2, "poison": 2, "psychic": 0.5, "steel": 0.5, "dark": 0 }
   },
-  "hada": {
+  "fairy": {
     "id": 10,
     "display_name": "Hada",
     "resource": "fairy",
-    "vs": { "lucha": 2, "dragon": 2, "siniestro": 2, "fuego": 0.5, "veneno": 0.5, "acero": 0.5 }
+    "vs": { "fight": 2, "dragon": 2, "dark": 2, "fire": 0.5, "poison": 0.5, "steel": 0.5 }
   },
-  "bicho": {
+  "bug": {
     "id": 11,
     "display_name": "Bicho",
     "resource": "bug",
-    "vs": { "planta": 2, "psiquico": 2, "siniestro": 2, "fuego": 0.5, "lucha": 0.5, "veneno": 0.5, "volador": 0.5, "fantasma": 0.5, "acero": 0.5, "hada": 0.5 }
+    "vs": { "grass": 2, "psychic": 2, "dark": 2, "fire": 0.5, "fight": 0.5, "poison": 0.5, "flying": 0.5, "ghost": 0.5, "steel": 0.5, "fairy": 0.5 }
   },
   "dragon": {
     "id": 12,
     "display_name": "Dragón",
     "resource": "dragon",
-    "vs": { "dragon": 2, "acero": 0.5, "hada": 0 }
+    "vs": { "dragon": 2, "steel": 0.5, "fairy": 0 }
   },
-  "siniestro": {
+  "dark": {
     "id": 13,
     "display_name": "Siniestro",
     "resource": "dark",
-    "vs": { "psiquico": 2, "fantasma": 2, "lucha": 0.5, "siniestro": 0.5, "hada": 0.5 }
+    "vs": { "psychic": 2, "ghost": 2, "fight": 0.5, "dark": 0.5, "fairy": 0.5 }
   },
-  "volador": {
+  "flying": {
     "id": 14,
     "display_name": "Volador",
     "resource": "flying",
-    "vs": { "planta": 2, "lucha": 2, "bicho": 2, "electrico": 0.5, "roca": 0.5, "acero": 0.5 }
+    "vs": { "grass": 2, "fight": 2, "bug": 2, "electric": 0.5, "rock": 0.5, "steel": 0.5 }
   },
-  "hielo": {
+  "ice": {
     "id": 15,
     "display_name": "Hielo",
     "resource": "ice",
-    "vs": { "planta": 2, "tierra": 2, "volador": 2, "dragon": 2, "fuego": 0.5, "agua": 0.5, "hielo": 0.5, "acero": 0.5 }
+    "vs": { "grass": 2, "ground": 2, "flying": 2, "dragon": 2, "fire": 0.5, "water": 0.5, "ice": 0.5, "steel": 0.5 }
   },
-  "roca": {
+  "rock": {
     "id": 16,
     "display_name": "Roca",
     "resource": "rock",
-    "vs": { "fuego": 2, "hielo": 2, "volador": 2, "bicho": 2, "lucha": 0.5, "tierra": 0.5, "acero": 0.5 }
+    "vs": { "fire": 2, "ice": 2, "flying": 2, "bug": 2, "fight": 0.5, "ground": 0.5, "steel": 0.5 }
   },
-  "veneno": {
+  "poison": {
     "id": 17,
     "display_name": "Veneno",
     "resource": "poison",
-    "vs": { "planta": 2, "hada": 2, "veneno": 0.5, "tierra": 0.5, "roca": 0.5, "fantasma": 0.5, "acero": 0 }
+    "vs": { "grass": 2, "fairy": 2, "poison": 0.5, "ground": 0.5, "rock": 0.5, "ghost": 0.5, "steel": 0 }
   },
-  "acero": {
+  "steel": {
     "id": 18,
     "display_name": "Acero",
     "resource": "steel",
-    "vs": { "hielo": 2, "roca": 2, "hada": 2, "fuego": 0.5, "agua": 0.5, "electrico": 0.5, "acero": 0.5 }
+    "vs": { "ice": 2, "rock": 2, "fairy": 2, "fire": 0.5, "water": 0.5, "electric": 0.5, "steel": 0.5 }
   }
 }

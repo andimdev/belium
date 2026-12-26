@@ -51,11 +51,15 @@ public partial class Pokemon3D : Node3D
 
 	private readonly PokemonFormSelector _forms = new();
 	private readonly PokemonPaletteApplier _palette = new();
+	private PokemonColorFit _colorFit;
 
 	public override void _Ready()
 	{
 		Data = PokemonDataFile.Load(DataPath);
 		RefreshAppearance();
+		PokemonFlame3D.Attach(this, this);	// humo, pavesas y luz si el modelo tiene llamas
+		_colorFit = PokemonColorFit.Attach(this, this);	// el cielo no le lava el color
+		_colorFit?.SetVariant(SpeciesId, Shiny);
 		OnPokemonReady();
 	}
 
@@ -71,6 +75,7 @@ public partial class Pokemon3D : Node3D
 			return;
 		_forms.Show(this, FormIndex);
 		_palette.Apply(this, Shiny ? ShinyPalette : null);
+		_colorFit?.SetVariant(SpeciesId, Shiny);
 		OnAppearanceChanged();
 	}
 }

@@ -1,0 +1,543 @@
+# Retoque por zonas del shiny. Ejecutar después de make_shiny_textures.py y luego importar:
+#   python Tools/Pokemon/retouch_shiny.py --species pm0002          (o varias: pm0001,pm0002)
+# El generador empareja colores por parecido con el render de HOME y a veces confunde zonas (el bulbo de Bulbasaur le
+# parecía piel; las hojas de Ivysaur salían oliva y la boca ocre). Aquí cada zona va a su propio color shiny de HOME,
+# conservando el sombreado de la textura; lo que no está en ninguna zona (boca, dientes, uñas…) queda como en la normal.
+# Para añadir un Pokémon: medir en HOME los pares normal → shiny, escribir una función por material y ponerla en SPECIES.
+# Necesita numpy y Pillow. Lee las texturas normales y sobrescribe textures/shiny/<especie>_<material>_shiny.png; si la
+# especie tiene "eyes", escribe también los colores de capa de los ojos en palettes/<especie>_shiny.tres.
+import argparse
+import re
+import os
+import numpy as np
+from PIL import Image
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]])
+M2 = np.array([[0.2104542553, 0.7936177850, -0.0040720468], [1.9779984951, -2.4285922050, 0.4505937099], [0.0259040371, 0.7827717662, -0.8086757660]])
+
+
+def to_ok(c):
+    c = np.asarray(c, float) / 255
+    return np.cbrt(np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4) @ M1.T) @ M2.T
+
+
+def from_ok(lab):
+    c = np.clip(((lab @ np.linalg.inv(M2).T) ** 3) @ np.linalg.inv(M1).T, 0, 1)
+    return np.clip(np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055), 0, 1) * 255
+
+
+def step(x, lo, hi):
+    t = np.clip((x - lo) / (hi - lo), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def recolor(lab, mask, pair, light=1.0, chroma_gain=1.0):
+    """Lleva la zona al tono y croma del shiny de HOME; la luminosidad cambia lo mismo que en HOME.
+    light y chroma_gain ajustan esos dos cambios cuando la textura es más clara o más apagada que HOME."""
+    n, s = to_ok(pair[0]), to_ok(pair[1])
+    med = np.median(lab[mask > 0.9], 0)
+    chroma = chroma_gain * np.hypot(lab[..., 1], lab[..., 2]) / np.hypot(med[1], med[2])
+    out = lab.copy()
+    out[..., 0] = lab[..., 0] + light * (s[0] - n[0])
+    out[..., 1] = s[1] * chroma
+    out[..., 2] = s[2] * chroma
+    return out
+
+
+def hue(lab):
+    return np.degrees(np.arctan2(lab[..., 2], lab[..., 1])) % 360, np.hypot(lab[..., 1], lab[..., 2])
+
+
+def run(pid, material, texture, build, over=False):
+    tex = os.path.join(ROOT, f"Resources/Pokemon/3D/{pid}/textures")
+    im = Image.open(os.path.join(tex, texture)).convert("RGBA")
+    px = np.asarray(im).astype(float)
+    lab = to_ok(px[..., :3])
+    px = px.copy()
+    if over:
+        shiny = Image.open(os.path.join(tex, "shiny", f"{pid}_{material}_shiny.png")).convert("RGB")
+        px[..., :3] = from_ok(build(lab, to_ok(np.asarray(shiny))))
+    else:
+        px[..., :3] = from_ok(build(lab))
+    Image.fromarray(np.round(px).astype(np.uint8), "RGBA").save(os.path.join(tex, "shiny", f"{pid}_{material}_shiny.png"))
+
+
+def report(name, mask):
+    print("  %s %.1f %%" % (name, 100 * (mask > 0.5).mean()))
+
+
+# ---------- pm0001 Bulbasaur: colores medidos en HOME (1.png y shiny/1.png), normal → shiny ----------
+P1_SKIN = ((145, 226, 213), (181, 245, 158))
+P1_SPOT = ((95, 160, 137), (143, 220, 106))
+P1_BULB = ((73, 157, 46), (112, 179, 128))
+
+
+def pm0001_body_a(lab):
+    _, chroma = hue(lab)
+    # Manchas: más oscuras y con más croma que la piel.
+    spot = step(chroma - (lab[..., 0] - 0.6) * 0.15, 0.064, 0.078)
+    report("body_a: manchas", spot)
+    w = spot[..., None]
+    return recolor(lab, 1 - spot, P1_SKIN) * (1 - w) + recolor(lab, spot, P1_SPOT) * w
+
+
+def pm0001_body_b(lab):
+    h, chroma = hue(lab)
+    bulb = step(h, 128, 138) * (1 - step(h, 195, 215)) * step(chroma, 0.02, 0.045)
+    report("body_b: bulbo", bulb)
+    w = bulb[..., None]
+    return lab * (1 - w) + recolor(lab, bulb, P1_BULB) * w
+
+
+# ---------- pm0002 Ivysaur: colores medidos en HOME (2.png y shiny/2.png), normal → shiny ----------
+P2_SKIN = ((99, 197, 213), (179, 222, 155))
+P2_SPOT = ((0, 126, 172), (141, 185, 92))
+P2_LEAF = ((61, 140, 38), (98, 157, 86))
+P2_BUD = ((249, 69, 114), (253, 208, 118))
+P2_IRIS = ((225, 73, 95), (255, 191, 66))
+P2_IRIS_DARK = ((180, 57, 73), (207, 153, 51))
+
+
+def pm0002_body_a(lab):
+    h, chroma = hue(lab)
+    blue = step(h, 180, 190) * (1 - step(h, 250, 260)) * step(chroma, 0.015, 0.04)
+    spot = blue * np.maximum(step(h, 221, 227), step(chroma, 0.088, 0.096))  # manchas: azul más puro que la piel
+    skin = blue - spot
+    report("body_a: piel", skin)
+    report("body_a: manchas", spot)
+    a, b = skin[..., None], spot[..., None]
+    return lab * (1 - a - b) + recolor(lab, skin, P2_SKIN) * a + recolor(lab, spot, P2_SPOT) * b
+
+
+def pm0002_body_b(lab):
+    h, chroma = hue(lab)
+    leaf = step(h, 115, 135) * (1 - step(h, 185, 200)) * step(chroma, 0.015, 0.04)  # el tallo marrón queda igual
+    report("body_b: hojas", leaf)
+    w = leaf[..., None]
+    return lab * (1 - w) + recolor(lab, leaf, P2_LEAF, light=0.6, chroma_gain=0.75) * w
+
+
+def pm0002_body_c(lab):
+    return recolor(lab, np.ones(lab.shape[:2]), P2_BUD, light=0.7, chroma_gain=1.0)
+
+
+# ---------- pm0003 Venusaur: colores medidos en HOME (3.png y shiny/3.png), normal → shiny; igual en macho y hembra ----------
+P3_SKIN = ((0, 197, 221), (156, 195, 131))
+P3_LEAF = ((80, 173, 50), (117, 207, 119))
+P3_PETAL = ((251, 69, 115), (233, 210, 112))
+P3_SPOT = ((248, 225, 241), (246, 242, 225))
+P3_STEM = ((176, 127, 0), (184, 159, 59))
+P3_CROWN = ((245, 192, 39), (231, 200, 130))
+P3_EAR = ((205, 44, 52), (215, 171, 22))
+P3_MOUTH = ((134, 46, 51), (155, 99, 109))
+P3_TONGUE = ((252, 135, 129), (253, 175, 187))
+P3_IRIS = ((186, 38, 46), (207, 195, 78))
+P3_IRIS_DARK = ((127, 24, 33), (145, 140, 54))
+
+
+def zones(lab, parts):
+    """Suma de zonas recoloreadas: parts = [(nombre, máscara, par, light, chroma_gain)]; fuera de ellas, sin cambio."""
+    rest = np.clip(1 - sum(m for _, m, *_ in parts), 0, 1)
+    out = lab * rest[..., None]
+    for name, mask, pair, light, gain in parts:
+        report(name, mask)
+        out = out + recolor(lab, mask, pair, light, gain) * mask[..., None]
+    return out
+
+
+def rows(lab):
+    """Altura de cada píxel en la textura: 0 arriba, 1 abajo."""
+    return np.repeat(np.arange(lab.shape[0])[:, None] / lab.shape[0], lab.shape[1], 1)
+
+
+def pm0003_body_a(lab):
+    h, chroma = hue(lab)
+    red = (1 - step(h, 45, 70)) * step(chroma, 0.03, 0.045)
+    low = rows(lab) > 0.55  # orejas abajo; el parche rojo de arriba es la boca
+    skin = step(h, 170, 180) * (1 - step(h, 235, 250)) * step(chroma, 0.015, 0.035)  # las verrugas van con la piel
+    return zones(lab, [("body_a: piel", skin, P3_SKIN, 1.0, 0.8), ("body_a: orejas", red * low, P3_EAR, 1.0, 0.8),
+                       ("body_a: boca", red * ~low, P3_MOUTH, 1.0, 1.0)])
+
+
+def pm0003_body_b(lab):
+    h, chroma = hue(lab)
+    low = rows(lab) > 0.8
+    leaf = step(h, 108, 122) * (1 - step(h, 185, 200)) * step(chroma, 0.015, 0.035)
+    crown = step(h, 60, 70) * (1 - step(h, 100, 110)) * step(chroma, 0.015, 0.035)
+    mouth = (1 - step(h, 40, 55)) * step(chroma, 0.03, 0.05) * low
+    tongue = step(h, 300, 320) * low
+    return zones(lab, [("body_b: hojas y látigos", leaf, P3_LEAF, 1.3, 0.62), ("body_b: corona y pistilo", crown, P3_CROWN, 0.6, 1.0),
+                       ("body_b: boca", mouth, P3_MOUTH, 1.0, 1.0), ("body_b: lengua", tongue, P3_TONGUE, 0.6, 0.8)])
+
+
+def pm0003_body_c(lab):
+    h, chroma = hue(lab)
+    up = rows(lab) < 0.47  # arriba los pétalos, abajo el tallo
+    spot = (1 - step(chroma, 0.055, 0.085)) * step(lab[..., 0], 0.66, 0.74) * up
+    petal = up - spot
+    return zones(lab, [("body_c: pétalos", petal, P3_PETAL, 0.85, 0.72), ("body_c: manchas", spot, P3_SPOT, 1.0, 1.0),
+                       ("body_c: tallo", (~up).astype(float), P3_STEM, 1.0, 0.6)])
+
+
+# ---------- pm0004 Charmander: colores medidos en HOME (4.png y shiny/4.png), normal → shiny; ojos, boca y llama no cambian ----------
+P4_SKIN = ((239, 169, 79), (254, 220, 70))
+P4_BELLY = ((241, 230, 161), (240, 249, 136))
+
+
+def pm0004_body(lab):
+    h, chroma = hue(lab)
+    warm = step(h, 20, 35) * (1 - step(h, 115, 135))  # la boca es morada; dientes y uñas, grises azulados
+    skin = warm * step(chroma, 0.052, 0.072)
+    belly = warm * step(chroma, 0.008, 0.02) - skin  # panza y plantas de los pies
+    return zones(lab, [("body: piel", skin, P4_SKIN, 0.7, 0.85), ("body: panza", belly, P4_BELLY, 0.7, 0.7)])
+
+
+# ---------- pm0005 Charmeleon: colores medidos en HOME (5.png y shiny/5.png), normal → shiny; boca, uñas y llama no cambian ----------
+P5_SKIN = ((236, 62, 44), (245, 203, 123))
+P5_BELLY = ((249, 236, 163), (247, 249, 208))
+P5_IRIS = ((64, 90, 200), (28, 84, 115))
+
+
+def pm0005_body(lab):
+    h, chroma = hue(lab)
+    dark = 1 - step(lab[..., 0], 0.40, 0.45)  # el interior de la boca es más oscuro que la sombra de la piel
+    skin = step(h, 27, 30) * (1 - step(h, 62, 70)) * step(chroma, 0.045, 0.075) * (1 - dark)  # la lengua es más rosa
+    belly = step(h, 40, 48) * (1 - step(h, 105, 125)) * step(chroma, 0.008, 0.015) * (1 - skin) * (1 - dark)
+    return zones(lab, [("body: piel", skin, P5_SKIN, 0.75, 0.9), ("body: panza", belly, P5_BELLY, 0.7, 0.75)])
+
+
+# ---------- pm0006 Charizard: colores medidos en HOME (6.png y shiny/6.png), normal → shiny; boca, lengua, uñas y llama no cambian ----------
+P6_SKIN = ((237, 135, 0), (98, 98, 96))
+P6_BELLY = ((236, 224, 119), (230, 217, 176))
+P6_WING = ((0, 85, 106), (117, 21, 28))
+P6_IRIS = ((0, 120, 155), (180, 35, 40))
+
+
+def pm0006_body(lab):
+    h, chroma = hue(lab)
+    mouth = np.maximum(1 - step(h, 40, 46), 1 - step(lab[..., 0], 0.30, 0.36))  # granate, más rojo u oscuro que la piel
+    warm = step(chroma, 0.02, 0.04) * (1 - step(h, 120, 135)) * (1 - mouth)
+    belly = warm * step(h, 73, 77)
+    wing = step(h, 175, 190) * (1 - step(h, 235, 250)) * step(chroma, 0.03, 0.05)
+    parts = [("piel", warm - belly, P6_SKIN, 1.15, 1.0), ("panza y cola", belly, P6_BELLY, 0.7, 0.9), ("alas", wing, P6_WING, 2.6, 0.9)]
+    return zones(lab, [(f"body: {name}", mask, *rest) for name, mask, *rest in parts if (mask > 0.9).any()])
+
+
+# ---------- pm0007 Squirtle: colores medidos en HOME (7.png y shiny/7.png), normal → shiny; boca, lengua y huecos negros no cambian ----------
+P7_SKIN = ((106, 196, 233), (176, 221, 234))
+P7_SHELL = ((176, 95, 13), (106, 156, 109))
+P7_BELLY = ((221, 208, 167), (226, 221, 168))
+P7_RIM = ((223, 224, 221), (233, 235, 239))
+P7_IRIS = ((198, 42, 50), (213, 126, 173))
+
+
+def pm0007_body(lab):
+    h, chroma = hue(lab)
+    blue = step(h, 170, 190) * (1 - step(h, 255, 270)) * step(chroma, 0.02, 0.035)
+    warm = step(chroma, 0.018, 0.03) * step(lab[..., 0], 0.34, 0.40) * (1 - step(h, 125, 140)) * (1 - blue)
+    shell = warm * step(h, 35, 38) * (1 - step(h, 62, 72))  # la lengua es más rosa y la boca, más oscura
+    belly = warm * step(h, 62, 72)
+    rim = step(lab[..., 0], 0.60, 0.68) * (1 - step(chroma, 0.02, 0.035)) * (1 - blue) * (1 - warm)
+    parts = [("piel", blue, P7_SKIN, 1.0, 1.0), ("caparazón", shell, P7_SHELL, 1.0, 1.0), ("barriga", belly, P7_BELLY, 1.0, 1.0),
+             ("borde del caparazón", rim, P7_RIM, 1.0, 1.0)]
+    return zones(lab, [("body: " + n, m, *r) for n, m, *r in parts if (m > 0.9).mean() > 0.002])
+
+
+# ---------- pm0008 Wartortle: colores medidos en HOME (8.png y shiny/8.png), normal → shiny; boca, garras y huecos negros no cambian ----------
+P8_SKIN = ((176, 194, 253), (212, 202, 254))
+P8_CHEEK = ((72, 123, 193), (159, 138, 225))
+P8_FUR = ((185, 215, 236), (207, 236, 224))
+P8_SHELL = ((134, 85, 38), (118, 143, 91))
+P8_BELLY = ((241, 233, 197), (238, 178, 119))
+P8_IRIS = ((151, 107, 54), (97, 67, 57))  # HOME: (181, 95, 35) → (135, 90, 80); compensa el tono del caparazón de color_fit.json
+
+
+# Lee la textura original del .glb, no la de textures/: retouch_normal.py cambia ahí el color de las mejillas.
+def pm0008_body_a(lab):
+    h, chroma = hue(lab)
+    blue = step(h, 220, 240) * (1 - step(h, 285, 300)) * step(chroma, 0.022, 0.04)
+    cheek = step(chroma, 0.076, 0.09)
+    return zones(lab, [("body_a: piel", blue * (1 - cheek), P8_SKIN, 1.0, 1.0), ("body_a: mejillas", blue * cheek, P8_CHEEK, 0.3, 1.0)])
+
+
+def pm0008_body_b(lab):
+    h, chroma = hue(lab)
+    fur = step(h, 200, 220) * (1 - step(h, 262, 275)) * step(chroma, 0.02, 0.03)  # orejas y cola; el borde del caparazón es gris
+    warm = step(chroma, 0.012, 0.025) * (1 - step(h, 125, 140)) * (1 - fur)
+    belly = warm * (cols(lab) > 0.255)  # el caparazón está en los lados; por tono, las líneas de la barriga salían verdes
+    return zones(lab, [("body_b: orejas y cola", fur, P8_FUR, 1.0, 1.0), ("body_b: caparazón", warm - belly, P8_SHELL, 1.0, 1.0),
+                       ("body_b: barriga", belly, P8_BELLY, 1.0, 1.0)])
+
+
+# ---------- Especies corregidas el 2026-12-26 (colores medidos en HOME, normal → shiny) ----------
+def cols(lab):
+    """Distancia al borde lateral más cercano: 0 en los lados, 0.5 en el centro (texturas simétricas)."""
+    x = (np.arange(lab.shape[1]) + 0.5) / lab.shape[1]
+    return np.repeat(np.minimum(x, 1 - x)[None], lab.shape[0], 0)
+
+
+def paint(lab, mask, rgb, contrast=1.0, tint=0.35):
+    """Pone la zona en un color fijo (la mediana cae en él) y conserva el sombreado. Para blancos, grises y negros, que no tienen
+    tono propio que girar, o cuando la textura es mucho más oscura que HOME. tint = cuánto baja el croma en la sombra."""
+    s = to_ok(rgb)
+    d = contrast * (lab[..., 0] - np.median(lab[mask > 0.9][..., 0]))
+    chroma = np.clip(1 + tint * d / s[0], 0.3, 1.3)
+    return np.stack([np.clip(s[0] + d, 0, 1), s[1] * chroma, s[2] * chroma], -1)
+
+
+def painted(lab, parts):
+    """Como zones(), con colores fijos: parts = [(nombre, máscara, rgb, contraste)]."""
+    out = lab * np.clip(1 - sum(m for _, m, *_ in parts), 0, 1)[..., None]
+    for name, mask, rgb, contrast in parts:
+        report(name, mask)
+        out = out + paint(lab, mask, rgb, contrast) * mask[..., None]
+    return out
+
+
+def masks(lab):
+    """Tono, croma, claridad y máscara de azules (piel de Lucario, Gible, Metagross, cola de Milotic)."""
+    h, chroma = hue(lab)
+    return h, chroma, lab[..., 0], step(h, 185, 200) * (1 - step(h, 265, 280)) * step(chroma, 0.03, 0.05)
+
+
+# pm0448 Lucario: azul → amarillo, negro → azul pizarra, crema → celeste; boca, almohadillas y pinchos no cambian
+def pm0448_body(lab):
+    h, chroma, light, blue = masks(lab)
+    cream = step(h, 75, 88) * (1 - step(h, 115, 125)) * step(chroma, 0.025, 0.04) * step(light, 0.42, 0.5)
+    metal = step(chroma, 0.010, 0.018) * (1 - step(chroma, 0.03, 0.05)) * step(h, 215, 230) * (1 - step(h, 260, 270)) * step(light, 0.38, 0.44)
+    black = (1 - step(chroma, 0.03, 0.05)) * (1 - step(light, 0.55, 0.62)) * (1 - metal)
+    parts = [("pelaje", blue, (232, 240, 122), 0.62), ("crema", cream, (152, 206, 222), 0.8), ("negro", black, (58, 84, 98), 1.0),
+             ("placas de los hombros", metal, (88, 124, 142), 0.8)]
+    return painted(lab, [("body: " + n, m, *r) for n, m, *r in parts if (m > 0.9).any()])
+
+
+# pm0443 Gible (macho y hembra): panza roja → amarilla; piel, franjas y boca con su par de HOME
+def pm0443_body(lab):
+    h, chroma, light, blue = masks(lab)
+    belly = step(h, 24, 32) * (1 - step(h, 60, 70)) * step(chroma, 0.085, 0.105) * (1 - step(light, 0.60, 0.64))
+    stripe = blue * (1 - step(h, 212, 222)) * step(chroma, 0.05, 0.06)
+    return zones(lab, [("body: piel", blue - stripe, ((120, 188, 213), (71, 163, 228)), 1.0, 0.85),
+                       ("body: franjas", stripe, ((117, 213, 252), (127, 209, 227)), 1.0, 1.0),
+                       ("body: panza", belly, ((216, 72, 53), (214, 206, 56)), 1.0, 0.8)])
+
+
+# pm0350 Milotic (macho y hembra): el rosa es de tres piezas distintas y se separa por su sitio en la textura
+def pm0350_body(lab):
+    h, chroma, light, _ = masks(lab)
+    m, y = cols(lab), rows(lab)
+    blue = step(h, 175, 195) * (1 - step(h, 265, 280)) * step(chroma, 0.03, 0.05)
+    pink = np.maximum(1 - step(h, 32, 45), step(h, 330, 345)) * step(chroma, 0.07, 0.10) * step(light, 0.42, 0.50) * (m < 0.45)  # la lengua, en el centro, no cambia
+    coral = pink * (((m < 0.0725) & (y < 0.66)) | (y < 0.142) | ((m > 0.255) & (m < 0.34) & (y < 0.345)) | ((m > 0.2) & (y > 0.83) & (y < 0.915)))
+    dark = (1 - step(light, 0.36, 0.44)) * (1 - step(chroma, 0.035, 0.05))
+    cream = (1 - blue) * (1 - pink) * (1 - dark) * step(light, 0.55, 0.65)
+    return zones(lab, [("body: escamas de la cola", blue, ((0, 175, 241), (254, 218, 105)), 1.15, 0.75),
+                       ("body: antenas y manchas de la cola", coral, ((239, 69, 101), (246, 134, 118)), 1.0, 1.0),
+                       ("body: cejas y pelo", pink - coral, ((255, 73, 108), (178, 199, 255)), 1.0, 1.0),
+                       ("body: líneas", dark, ((13, 13, 13), (92, 90, 89)), 0.7, 1.0),
+                       ("body: crema", cream, ((250, 239, 186), (249, 234, 194)), 1.0, 1.0)])
+
+
+# pm0349 Feebas: solo los labios (el generador los hacía azules)
+def pm0349_body(lab, shiny):
+    h, chroma, light, _ = masks(lab)
+    lips = np.maximum(1 - step(h, 32, 42), step(h, 330, 345)) * step(chroma, 0.03, 0.05) * (1 - step(chroma, 0.095, 0.107)) * step(light, 0.36, 0.44)  # boca y lengua, más rojas, no
+    report("body: labios", lips)
+    return shiny * (1 - lips[..., None]) + recolor(lab, lips, ((255, 129, 168), (240, 138, 112)), 1.0, 0.72) * lips[..., None]
+
+
+# pm0376 Metagross: azul → plata, aspa y garras blancas → dorado, interior negro se queda oscuro
+def pm0376_body(lab):
+    h, chroma, light, blue = masks(lab)
+    blue = np.maximum(blue, step(chroma, 0.018, 0.026) * step(light, 0.40, 0.48))
+    white = (1 - blue) * step(light, 0.55, 0.65)
+    return painted(lab, [("body: acero", blue, (188, 192, 204), 0.9), ("body: aspa y garras", white, (244, 184, 48), 0.9)])
+
+
+# pm0176 Togetic: marcas rojas ↔ azules
+def pm0176_body(lab):
+    h, chroma, _, _ = masks(lab)
+    red = np.maximum(1 - step(h, 45, 60), step(h, 330, 345)) * step(chroma, 0.025, 0.06)
+    blue = step(h, 200, 215) * (1 - step(h, 265, 280)) * step(chroma, 0.02, 0.05)
+    white = np.clip(1 - red - blue, 0, 1)
+    return zones(lab, [("body: triángulos rojos", red, ((241, 64, 48), (68, 110, 197)), 0.8, 1.0),
+                       ("body: triángulos azules", blue, ((71, 151, 206), (180, 60, 58)), 0.8, 1.0),
+                       ("body: blanco", white, ((253, 251, 247), (247, 240, 228)), 1.0, 1.0)])
+
+
+# pm0442 Spiritomb: niebla rosa → turquesa, puntos y cara verdes → magenta, centros amarillos → rosa; piedra algo más cálida
+P442_MIST, P442_DOT = ((219, 151, 187), (142, 218, 219)), ((96, 167, 13), (200, 80, 202))
+
+
+def pm0442_body_a(lab):
+    h, chroma, light, _ = masks(lab)
+    green = step(h, 115, 128) * (1 - step(h, 150, 165)) * step(chroma, 0.05, 0.08)
+    mist = np.maximum(step(h, 305, 318), 1 - step(h, 5, 12)) * step(chroma, 0.03, 0.05)
+    stone = np.clip(1 - green - mist, 0, 1) * step(light, 0.35, 0.45)
+    return zones(lab, [("body_a: cara", green, ((120, 207, 13), (233, 96, 234)), 1.3, 0.72), ("body_a: grietas", mist, P442_MIST, 1.0, 1.0),
+                       ("body_a: piedra", stone, ((183, 172, 158), (198, 180, 154)), 1.0, 1.0)])
+
+
+def pm0442_body_b(lab):
+    h, chroma, _, _ = masks(lab)
+    green = step(h, 115, 125) * (1 - step(h, 150, 165)) * step(chroma, 0.05, 0.08)
+    yellow = step(h, 65, 80) * (1 - step(h, 115, 125)) * step(chroma, 0.05, 0.08)
+    mist = np.clip(1 - green - yellow, 0, 1)
+    parts = [("puntos", green, P442_DOT, 1.0, 1.0), ("centros", yellow, ((253, 216, 85), (247, 157, 188)), 1.0, 1.0)]
+    out = zones(lab, [("body_b: " + n, m, *r) for n, m, *r in parts if (m > 0.9).any()])
+    # La niebla va más clara que en HOME porque el material la oscurece con su base_tint.
+    fog = paint(lab, mist, (158, 236, 236), 1.2)
+    return out * (1 - mist[..., None]) + fog * mist[..., None]
+
+
+# Pokémon con capas lym y albedo blanco: cada capa es una zona exacta. capa → par de HOME; las demás capas no cambian
+P406_GREEN, P407_PURPLE = ((164, 217, 98), (149, 195, 81)), ((253, 75, 95), (216, 112, 238))
+P407_IRIS = ((229, 61, 79), (205, 90, 205))
+L406 = {"body_a": {1: P406_GREEN, 2: ((255, 252, 99), (251, 251, 108)), 3: ((75, 150, 42), (170, 109, 213))},
+        "body_b": {1: P406_GREEN, 2: ((220, 245, 149), (240, 247, 111))}}
+L407 = {"body_a_00": {1: ((59, 182, 45), (134, 194, 109)), 2: ((172, 223, 151), (199, 228, 183)), 3: ((238, 215, 78), (210, 225, 117))},
+        "body_a_01": {1: P407_PURPLE, 2: ((0, 147, 214), (131, 132, 136))}, "body_b": {1: ((251, 253, 254), (242, 250, 252))}}
+L468 = {"body": {1: ((209, 225, 226), (224, 227, 211)), 2: ((223, 77, 60), (62, 131, 199)), 3: ((93, 174, 225), (190, 76, 60))}}
+
+
+def srgb_lin(c, inverse=False):
+    c = np.clip(np.asarray(c, float), 0, 1)
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * c ** (1 / 2.4) - 0.055) if inverse else np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def bake(pid, material, pairs):
+    """Albedo con las capas lym pintadas, como lo hace el shader. pairs cambia el color de esas capas a su shiny. Sin base_tint:
+    el material lo vuelve a aplicar (en Spiritomb se aplicaba dos veces y salía casi negro)."""
+    base = os.path.join(ROOT, f"Resources/Pokemon/3D/{pid}")
+    src = open(os.path.join(base, f"materials/{material}.tres"), encoding="utf-8").read()
+    names = re.findall(r'textures/([^"/]+)"', src)
+    alb = Image.open(os.path.join(base, "textures", next(n for n in names if "_alb" in n))).convert("RGBA")
+    px = np.asarray(alb).astype(float)
+    lym = [n for n in names if "_lym" in n]
+    if lym:
+        chans = Image.open(os.path.join(base, "textures", lym[0])).convert("RGBA").split()  # por canal: con alfa 0, resize borra el RGB
+        mask = np.clip(np.stack([np.asarray(c.resize(alb.size, Image.BILINEAR)) for c in chans], -1) / 255 * 2, 0, 1)
+        flat = srgb_lin(px[..., :3] / 255)
+        col = flat.copy()
+        for n in range(1, 5):
+            rgb = np.array([float(x) for x in re.search(rf"layer{n}_color = Color\(([^)]+)\)", src).group(1).split(",")[:3]])
+            if n in pairs:
+                lab = to_ok(rgb * 255)[None, None]
+                s = to_ok(pairs[n][1])[0]
+                gain = np.clip((lab[0, 0, 0] + s - to_ok(pairs[n][0])[0]) / s, 0, 1)  # capa más oscura que HOME: menos croma, mismo aspecto
+                rgb = from_ok(recolor(lab, np.ones((1, 1)), pairs[n], 1.0, gain))[0, 0] / 255
+            col += (flat * srgb_lin(rgb) - col) * mask[..., n - 1:n]
+        px = np.concatenate([srgb_lin(col, True) * 255, px[..., 3:]], -1)
+    return px
+
+
+def run_baked(pid, material, build):
+    """build = {capa: par} (solo cambia capas) o una función como las de "textures" sobre el albedo ya con capas."""
+    px = bake(pid, material, build if isinstance(build, dict) else {})
+    if callable(build):
+        px[..., :3] = from_ok(build(to_ok(px[..., :3])))
+    out = os.path.join(ROOT, f"Resources/Pokemon/3D/{pid}/textures/shiny/{pid}_{material}_shiny.png")
+    Image.fromarray(np.round(px).astype(np.uint8), "RGBA").save(out)
+    print("  capas", material)
+
+
+# ---------- pm0009 Blastoise: colores medidos en HOME (9.png y shiny/9.png), normal → shiny; boca, lengua, garras, borde y cañones no cambian ----------
+P9_SKIN = ((145, 214, 253), (204, 194, 245))
+P9_BELLY = ((221, 209, 169), (231, 220, 196))
+P9_SHELL = ((140, 92, 44), (108, 149, 104))
+P9_EDGE = ((137, 91, 42), (187, 158, 125))
+P9_IRIS = ((211, 191, 167), (106, 147, 106))
+
+
+def pm0009_body_a(lab):
+    h, chroma = hue(lab)
+    blue = step(h, 200, 220) * (1 - step(h, 280, 300)) * step(chroma, 0.025, 0.045)
+    belly = step(h, 50, 62) * (1 - step(h, 115, 130)) * step(chroma, 0.012, 0.022) * step(lab[..., 0], 0.30, 0.36)
+    return zones(lab, [("body_a: piel", blue, P9_SKIN, 1.0, 1.0), ("body_a: barriga", belly, P9_BELLY, 1.0, 1.0)])
+
+
+def pm0009_body_b(lab):
+    h, chroma = hue(lab)
+    brown = step(h, 25, 40) * (1 - step(h, 95, 115)) * step(chroma, 0.012, 0.022)
+    edge = brown * (cols(lab) < 0.029)  # canto de las compuertas de los cañones: en HOME sigue pardo, más claro
+    return zones(lab, [("body_b: caparazón", brown - edge, P9_SHELL, 1.0, 1.0), ("body_b: canto de las compuertas", edge, P9_EDGE, 0.75, 1.0)])
+
+
+# "textures": material → (textura normal, función). "eyes": material → {capa lym: par normal → shiny}.
+# "baked": material con capas lym → {capa: par} o función. "over": como "textures", pero parte del shiny del generador.
+SPECIES = {
+    "pm0001": {"textures": {"body_a": ("pm0001_00_00_body_a_alb.png", pm0001_body_a),
+                            "body_b": ("pm0001_00_00_body_b_alb.png", pm0001_body_b)}},
+    "pm0002": {"textures": {"body_a_00": ("pm0002_00_00_body_a_alb.png", pm0002_body_a),
+                            "body_b": ("pm0002_00_00_body_b_alb.png", pm0002_body_b),
+                            "body_c": ("pm0002_00_00_body_c_alb.png", pm0002_body_c)},
+               "eyes": {"l_eye": {2: P2_IRIS, 4: P2_IRIS_DARK}, "r_eye": {2: P2_IRIS, 4: P2_IRIS_DARK}}},
+    "pm0003": {"textures": {f"body_{m}": (f"pm0003_00_00_body_{m}_alb.png", f)
+                            for m, f in (("a", pm0003_body_a), ("b", pm0003_body_b), ("c", pm0003_body_c))},
+               "eyes": {m: {1: P3_IRIS, 2: P3_IRIS, 3: P3_IRIS_DARK, 4: P3_IRIS}
+                        for m in ("l_eye", "r_eye", "l_eye.001", "r_eye.001")}},
+    "pm0004": {"textures": {"body": ("pm0004_00_00_body_alb.png", pm0004_body)}},
+    "pm0005": {"textures": {"body": ("pm0005_00_00_body_a_alb.png", pm0005_body)},
+               "eyes": {"l_eye": {2: P5_IRIS}, "r_eye": {2: P5_IRIS}}},
+    "pm0006": {"textures": {f"body_{m}": (f"pm0006_00_00_body_{m}_alb.png", pm0006_body) for m in "ab"},
+               "eyes": {"l_eye": {2: P6_IRIS}, "r_eye": {2: P6_IRIS}}},
+    "pm0007": {"textures": {"body_a": ("pm0007_00_00_body_a_alb.png", pm0007_body), "body_b_00": ("pm0007_00_00_body_b_alb.png", pm0007_body)},
+               "eyes": {"l_eye": {2: P7_IRIS}, "r_eye": {2: P7_IRIS}}},
+    "pm0008": {"textures": {"body_a": ("../pm0008_pm0008_00_00_body_a_alb.png", pm0008_body_a), "body_b_00": ("pm0008_00_00_body_b_alb.png", pm0008_body_b)},
+               "eyes": {"l_eye": {2: P8_IRIS}, "r_eye": {2: P8_IRIS}}},
+    "pm0009": {"textures": {"body_a": ("pm0009_00_00_body_a_alb.png", pm0009_body_a), "body_b": ("pm0009_00_00_body_b_alb.png", pm0009_body_b)},
+               "eyes": {"l_eye": {3: P9_IRIS}, "r_eye": {3: P9_IRIS}}},
+    "pm0176": {"textures": {"BodyVco00": ("pm0176_00_Body_col.png", pm0176_body)}},
+    "pm0349": {"over": {"body_00": ("pm0349_00_00_body_alb.png", pm0349_body)}},
+    "pm0350": {"textures": {"body_00": ("pm0350_00_00_body_alb.png", pm0350_body)},
+               "eyes": {m: {1: ((169, 0, 48), (87, 105, 170))} for m in ("l_eye", "r_eye", "l_eye.001", "r_eye.001")}},
+    "pm0376": {"textures": {f"body_{m}": (f"pm0376_00_00_body_{m}_alb.png", pm0376_body) for m in "ab"}},
+    "pm0406": {"baked": L406},
+    "pm0407": {"baked": L407, "eyes": {m: {2: P407_IRIS, 4: P407_IRIS} for m in ("l_eye", "r_eye")}},
+    "pm0442": {"baked": {"body_a_00": pm0442_body_a, "body_a_01": pm0442_body_a, "body_b_00": pm0442_body_b, "body_b_01": pm0442_body_b}},
+    "pm0443": {"textures": {f"body_{v}": (f"pm0443_{v}_00_body_alb.png", pm0443_body) for v in ("00", "01")}},
+    "pm0448": {"textures": {"body_a": ("pm0448_00_00_body_a_alb.png", pm0448_body), "body_b_01": ("pm0448_00_00_body_b_alb.png", pm0448_body)}},
+    "pm0468": {"baked": L468},
+}
+
+
+def write_eyes(pid, eyes):
+    """Añade (o renueva) en la paleta shiny una entrada por ojo: las 4 capas del material con las cambiadas a su shiny."""
+    base = os.path.join(ROOT, f"Resources/Pokemon/3D/{pid}")
+    path = os.path.join(base, f"palettes/{pid}_shiny.tres")
+    txt = open(path, encoding="utf-8").read()
+    for mat, changes in eyes.items():
+        sid = re.sub(r"[^A-Za-z0-9_]", "_", mat)  # "l_eye.001" → materials/l_eye_001.tres
+        src = open(os.path.join(base, f"materials/{sid}.tres"), encoding="utf-8").read()
+        lines = [f'[sub_resource type="Resource" id="colors_{sid}"]', 'script = ExtResource("2_colors")', f'MaterialName = "{mat}"']
+        for n in range(1, 5):
+            rgb = [float(x) for x in re.search(rf"layer{n}_color = Color\(([^)]+)\)", src).group(1).split(",")[:3]]
+            if n in changes:
+                lab = to_ok(np.array(rgb) * 255)[None, None]
+                rgb = (from_ok(recolor(lab, np.ones((1, 1)), changes[n]))[0, 0] / 255).tolist()
+            lines.append("Layer%d = Color(%.6f, %.6f, %.6f, 1)" % (n, *rgb))
+        txt = re.sub(rf'\[sub_resource type="Resource" id="colors_{sid}"\]\n.*?\n\n', "", txt, flags=re.S)
+        txt = txt.replace("[resource]\n", "\n".join(lines) + "\n\n[resource]\n", 1)
+        if f'SubResource("colors_{sid}")' not in txt:
+            txt = txt.replace("])\n", f', SubResource("colors_{sid}")])\n', 1)
+        print("  ojo", mat)
+    steps = txt.count("[ext_resource ") + txt.count("[sub_resource ") + 1
+    txt = re.sub(r"load_steps=\d+", f"load_steps={steps}", txt, count=1)
+    open(path, "w", encoding="utf-8", newline="\n").write(txt)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--species", required=True, help="una o varias, separadas por comas: " + ", ".join(SPECIES))
+    for pid in ap.parse_args().species.split(","):
+        if pid not in SPECIES:
+            raise SystemExit(f"{pid}: sin retoque definido en SPECIES")
+        print(pid)
+        for material, (texture, build) in SPECIES[pid].get("textures", {}).items():
+            run(pid, material, texture, build)
+        for material, (texture, build) in SPECIES[pid].get("over", {}).items():
+            run(pid, material, texture, build, True)
+        for material, build in SPECIES[pid].get("baked", {}).items():
+            run_baked(pid, material, build)
+        if "eyes" in SPECIES[pid]:
+            write_eyes(pid, SPECIES[pid]["eyes"])

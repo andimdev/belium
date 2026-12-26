@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="PokemonPalette" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]
+
+[sub_resource type="Resource" id="colors_0"]
+script = ExtResource("2_colors")
+MaterialName = "body_a"
+Layer1 = Color(0.629900, 0.748379, 0.499653, 1)
+Layer2 = Color(0.860233, 0.860233, 0.860233, 1)
+Layer3 = Color(0.641381, 0.461803, 0.306272, 1)
+Layer4 = Color(0.329752, 0.552603, 0.435326, 1)
+
+[sub_resource type="Resource" id="colors_1"]
+script = ExtResource("2_colors")
+MaterialName = "l_eye"
+Layer1 = Color(0.860233, 0.860233, 0.860233, 1)
+Layer2 = Color(0.709751, 0.339335, 0.378272, 1)
+Layer3 = Color(0.995591, 0.995591, 0.995591, 1)
+Layer4 = Color(0.360747, 0.149421, 0.174908, 1)
+
+[sub_resource type="Resource" id="colors_2"]
+script = ExtResource("2_colors")
+MaterialName = "r_eye"
+Layer1 = Color(0.860233, 0.860233, 0.860233, 1)
+Layer2 = Color(0.709751, 0.339335, 0.378272, 1)
+Layer3 = Color(0.995591, 0.995591, 0.995591, 1)
+Layer4 = Color(0.360747, 0.149421, 0.174908, 1)
+
+[sub_resource type="Resource" id="colors_3"]
+script = ExtResource("2_colors")
+MaterialName = "body_b"
+Layer1 = Color(0.814098, 0.737874, 0.416110, 1)
+Layer2 = Color(0.370623, 0.589924, 0.610550, 1)
+Layer3 = Color(0.894208, 0.878532, 0.815762, 1)
+Layer4 = Color(0.894718, 0.837099, 0.504614, 1)
+
+[sub_resource type="Resource" id="colors_4"]
+script = ExtResource("2_colors")
+MaterialName = "body_c"
+Layer1 = Color(0.488997, 0.720677, 0.471184, 1)
+Layer2 = Color(0.508507, 0.359880, 0.276056, 1)
+Layer3 = Color(0.756687, 0.470366, 0.367782, 1)
+Layer4 = Color(0.370623, 0.589924, 0.610550, 1)
+
+[resource]
+script = ExtResource("1_palette")
+PaletteName = "shiny"
+Materials = Array[Resource]([SubResource("colors_0"), SubResource("colors_1"), SubResource("colors_2"), SubResource("colors_3"), SubResource("colors_4")])

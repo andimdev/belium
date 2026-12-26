@@ -6,9 +6,9 @@
   "display_name": "Garchomp",
 
   "species": {
-    "types": ["dragon", "tierra"],
+    "types": ["dragon", "ground"],
     "base_stats": { "hp": 108, "attack": 130, "defense": 95, "special_attack": 80, "special_defense": 85, "speed": 102 },
-    "abilities": { "normal": ["velo_arena", "piel_tosca"], "hidden": "intimidación" },
+    "abilities": { "normal": ["sand_veil", "rough_skin"], "hidden": "intimidate" },
     "growth_rate": "slow",
     "base_exp_yield": 300,
     "ev_yield": { "attack": 3 },
@@ -23,11 +23,11 @@
   },
 
   "learnset": {
-    "evolution": ["triturar"],
+    "evolution": ["crunch"],
     "level_up": [
-      [1, "ataque_arena"], [1, "placaje"], [1, "dragoaliento"], [1, "bucle_arena"], [18, "terratemblor"],
-      [27, "mordisco"], [34, "cuchillada"], [42, "garra_dragon"], [52, "excavar"], [62, "tormenta_arena"],
-      [66, "terremoto"], [72, "carga_dragon"], [76, "enfado"], [82, "velocidad_extrema"], [88, "tierra_viva"]
+      [1, "sand_attack"], [1, "tackle"], [1, "dragon_breath"], [1, "sand_tomb"], [18, "bulldoze"],
+      [27, "bite"], [34, "slash"], [42, "dragon_claw"], [52, "dig"], [62, "sandstorm"],
+      [66, "earthquake"], [72, "dragon_rush"], [76, "outrage"], [82, "extreme_speed"], [88, "earth_power"]
     ],
     "tm": [],
     "egg": [],
@@ -42,10 +42,43 @@
     "habitat": "caverna_profunda"
   },
 
+  "forms": {
+    "default": "normal",
+    "list": [
+      {
+        "index": 0,
+        "id": "normal",
+        "display_name": "Garchomp",
+        "triggers": []
+      },
+      {
+        "index": 51,
+        "id": "mega",
+        "display_name": "Mega-Garchomp",
+        "triggers": [
+          { "method": "mega", "when": { "held_item": "garchompite" } }
+        ],
+        "overrides": {
+          "species": { "species_id": "pm0445_51" }
+        }
+      },
+      {
+        "index": 52,
+        "id": "mega-z",
+        "display_name": "Mega-Garchomp Z",
+        "triggers": [
+          { "method": "mega", "when": { "held_item": "garchompite_z" } }
+        ],
+        "overrides": {
+          "species": { "species_id": "pm0445_52" }
+        }
+      }
+    ]
+  },
+
   "visual": {
     "gender_differences": true,
     "model_variants": { "male": 0, "female": 1 },
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

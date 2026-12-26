@@ -17,6 +17,7 @@ namespace Belium.Pokemon.Overworld;
 /// jugador hasta el Pokémon, el Pokémon se llena de luz blanca, se encoge hacia su centro y desaparece en un destello.
 /// Lo usa <see cref="PokemonFollower3D"/> cada vez que su modelo queda listo (aparición) y al cambiar de seguidor (vuelta). No sabe nada de la partida: recibe el
 /// <see cref="PokemonView3D"/>, de dónde sale el rayo y el tamaño del Pokémon.
+/// Si <see cref="Shiny"/> es true, al terminar de crecer suelta el brillo shiny (<see cref="PokemonShinySparkle3D"/>).
 /// </summary>
 public partial class PokemonSummonEffect3D : Node3D
 {
@@ -37,6 +38,7 @@ public partial class PokemonSummonEffect3D : Node3D
 	private const float EnergyFadeEnd = 1.36f;	// colores originales
 	private const float ShadowBackAt = 0.35f;	// energía por debajo de la cual vuelve a hacer sombra
 	private const float Total = 1.42f;
+	private const float SparkleAt = 0.86f;	// brillo shiny: cuando el Pokémon casi tiene su tamaño
 
 	// Vuelta a la Poké Ball (segundos desde PlayRecall).
 	private const float RecallBeamGrowEnd = 0.22f;	// el rayo llega al Pokémon
@@ -63,6 +65,14 @@ public partial class PokemonSummonEffect3D : Node3D
 	/// <summary>Se emite al terminar (el Pokémon ya está normal).</summary>
 	public event Action Finished;
 
+	/// <summary>
+	/// Si es true, la próxima aparición (<see cref="Play"/>) termina con el brillo de Pokémon shiny. Lo pone quien
+	/// llama según la instancia (PokemonFollower3D usa <see cref="PokemonView3D.Shiny"/>).
+	/// </summary>
+	public bool Shiny { get; set; }
+	/// <summary>Brillo shiny (pruebas y capturas).</summary>
+	public PokemonShinySparkle3D Sparkle => _sparkle;
+
 	/// <summary>True mientras dura la aparición o la vuelta a la Poké Ball.</summary>
 	public bool IsPlaying { get; private set; }
 	/// <summary>True mientras dura la vuelta a la Poké Ball.</summary>
@@ -84,6 +94,8 @@ public partial class PokemonSummonEffect3D : Node3D
 	private CpuParticles3D _sparks;
 	private OmniLight3D _light;
 	private ShaderMaterial _materialize;
+	private PokemonShinySparkle3D _sparkle;
+	private bool _sparkleSent;
 
 	private PokemonView3D _view;
 	private Vector3 _baseScale = Vector3.One;
@@ -180,6 +192,9 @@ public partial class PokemonSummonEffect3D : Node3D
 		AddChild(_light);
 
 		_materialize = NewMaterial(MaterializeShader);
+
+		_sparkle = new PokemonShinySparkle3D { Name = "ShinySparkle" };
+		AddChild(_sparkle);
 	}
 
 	/// <summary>
@@ -200,6 +215,8 @@ public partial class PokemonSummonEffect3D : Node3D
 		_time = 0f;
 		_jitterIn = 0f;
 		_revealSent = false;
+		_sparkleSent = false;
+		_sparkle?.Stop();
 		_recall = false;
 		SetTimeline(BeamGrowEnd, BeamFadeStart, BeamFadeEnd, FlashStart, FlashPeak, FlashEnd, 1f, Total);
 		IsPlaying = true;
@@ -227,6 +244,8 @@ public partial class PokemonSummonEffect3D : Node3D
 		_time = 0f;
 		_jitterIn = 0f;
 		_revealSent = false;
+		_sparkleSent = true;
+		_sparkle?.Stop();
 		_recall = true;
 		_recallDone = done;
 		SetTimeline(RecallBeamGrowEnd, RecallBeamFadeStart, RecallBeamFadeEnd, RecallFlashStart, RecallFlashPeak,
@@ -278,7 +297,11 @@ public partial class PokemonSummonEffect3D : Node3D
 			recallDone?.Invoke();
 	}
 
-	public override void _ExitTree() => Stop(notify: false);
+	public override void _ExitTree()
+	{
+		Stop(notify: false);
+		_sparkle?.Stop();
+	}
 
 	public override void _Process(double delta)
 	{
@@ -298,6 +321,8 @@ public partial class PokemonSummonEffect3D : Node3D
 			UpdateRecallModel();
 		else
 			UpdateModel();
+		if (!_recall && Shiny && !_sparkleSent && _time >= SparkleAt)
+			PlaySparkle();
 
 		if (_time >= _total)
 		{
@@ -494,6 +519,26 @@ public partial class PokemonSummonEffect3D : Node3D
 		ApplyGrowth(Mathf.Lerp(1f, StartScale, EaseInBack(s)));
 		if (_time >= RecallShrinkEnd)
 			IsRevealed = false;
+	}
+
+	/// <summary>
+	/// Brillo shiny alrededor del Pokémon. Sigue su centro aunque la aparición termine antes (dura más) y se corta
+	/// solo si empieza otra aparición o la vuelta a la Poké Ball.
+	/// </summary>
+	private void PlaySparkle()
+	{
+		_sparkleSent = true;
+		if (_sparkle == null || _view == null)
+			return;
+		PokemonView3D view = _view;
+		float centerY = _basePosition.Y + _centerHeight;
+		_sparkle.Play(() =>
+		{
+			if (!IsInstanceValid(view))
+				return GlobalPosition;
+			Vector3 target = view.GetParent<Node3D>()?.GlobalPosition ?? view.GlobalPosition;
+			return target + Vector3.Up * centerY;
+		}, _size, _centerHeight * 2f);
 	}
 
 	private void HideShadows()

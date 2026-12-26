@@ -6,9 +6,9 @@
   "display_name": "Gible",
 
   "species": {
-    "types": ["dragon", "tierra"],
+    "types": ["dragon", "ground"],
     "base_stats": { "hp": 58, "attack": 70, "defense": 45, "special_attack": 40, "special_defense": 45, "speed": 42 },
-    "abilities": { "normal": ["velo_arena", "piel_tosca"], "hidden": "" },
+    "abilities": { "normal": ["sand_veil", "rough_skin"], "hidden": "" },
     "growth_rate": "slow",
     "base_exp_yield": 60,
     "ev_yield": { "attack": 1 },
@@ -17,17 +17,17 @@
     "gender_ratio_female": 0.5,
     "egg_groups": ["monster", "dragon"],
     "egg_cycles": 41,
-    "wild_held_items": ["baya_anjiro", "arena_fina"],
-    "evolves_from": "",
+    "wild_held_items": ["haban_berry", "soft_sand"],
+    "evolves_from": null,
     "evolutions": []
   },
 
   "learnset": {
     "evolution": null,
     "level_up": [
-      [1, "placaje"], [1, "bucle_arena"], [6, "ataque_arena"], [10, "dragoaliento"], [14, "furia_dragon"],
-      [18, "terratemblor"], [25, "mordisco"], [30, "cuchillada"], [36, "garra_dragon"], [42, "excavar"],
-      [48, "tormenta_arena"], [54, "derribo"], [60, "carga_dragon"], [70, "danza_dragon"]
+      [1, "tackle"], [1, "sand_tomb"], [6, "sand_attack"], [10, "dragon_breath"], [14, "dragon_rage"],
+      [18, "bulldoze"], [25, "bite"], [30, "slash"], [36, "dragon_claw"], [42, "dig"],
+      [48, "sandstorm"], [54, "take_down"], [60, "dragon_rush"], [70, "dragon_dance"]
     ],
     "tm": [],
     "egg": [],
@@ -45,7 +45,6 @@
   "visual": {
     "gender_differences": true,
     "model_variants": { "male": 0, "female": 1 },
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

@@ -1,0 +1,45 @@
+[gd_resource type="Resource" script_class="PokemonPalette" load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0006/textures/shiny/pm0006_body_a_shiny.png" id="3_tex"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0006/textures/shiny/pm0006_body_b_shiny.png" id="4_tex"]
+
+[sub_resource type="Resource" id="colors_0"]
+script = ExtResource("2_colors")
+MaterialName = "body_a"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer3 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer4 = Color(1.000000, 1.000000, 1.000000, 1)
+AlbedoOverride = ExtResource("3_tex")
+
+[sub_resource type="Resource" id="colors_1"]
+script = ExtResource("2_colors")
+MaterialName = "body_b"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer3 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer4 = Color(1.000000, 1.000000, 1.000000, 1)
+AlbedoOverride = ExtResource("4_tex")
+
+[sub_resource type="Resource" id="colors_l_eye"]
+script = ExtResource("2_colors")
+MaterialName = "l_eye"
+Layer1 = Color(0.862749, 0.862749, 0.862749, 1)
+Layer2 = Color(0.661396, 0.074250, 0.118196, 1)
+Layer3 = Color(0.117186, 0.117186, 0.117186, 1)
+Layer4 = Color(0.117186, 0.117186, 0.348853, 1)
+
+[sub_resource type="Resource" id="colors_r_eye"]
+script = ExtResource("2_colors")
+MaterialName = "r_eye"
+Layer1 = Color(0.862749, 0.862749, 0.862749, 1)
+Layer2 = Color(0.661396, 0.074250, 0.118196, 1)
+Layer3 = Color(0.117186, 0.117186, 0.117186, 1)
+Layer4 = Color(0.117186, 0.117186, 0.348853, 1)
+
+[resource]
+script = ExtResource("1_palette")
+PaletteName = "shiny"
+Materials = Array[Resource]([SubResource("colors_0"), SubResource("colors_1"), SubResource("colors_l_eye"), SubResource("colors_r_eye")])

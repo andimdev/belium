@@ -16,7 +16,19 @@ public sealed class PokemonSpecies
 	public int NationalDex { get; init; }
 	public string DisplayName { get; init; } = "";
 
-	/// <summary>Claves de <c>utils/types.json</c> (<c>agua</c>, <c>acero</c>…), en orden.</summary>
+	/// <summary>Forma leída (<c>forms.list[].index</c>); 0 = la de la raíz del json.</summary>
+	public int Form { get; init; }
+
+	/// <summary>
+	/// Id de los archivos de esta forma (json, modelo, imágenes y grito): <c>pm0003_51</c> en una mega con json propio;
+	/// si no, el mismo que <see cref="SpeciesId"/>. La identidad del ejemplar no cambia: sigue siendo SpeciesId + Form.
+	/// </summary>
+	public string ResourceId { get; init; } = "";
+
+	/// <summary>Clave de la forma (<c>altered</c>, <c>origin</c>…), o "" si la especie no tiene formas.</summary>
+	public string FormId { get; init; } = "";
+
+	/// <summary>Claves de <c>utils/types.json</c> (<c>water</c>, <c>steel</c>…), en orden.</summary>
 	public IReadOnlyList<string> Types { get; init; } = new List<string>();
 
 	public PokemonBaseStats BaseStats { get; init; } = new();

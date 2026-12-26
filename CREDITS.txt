@@ -24,6 +24,14 @@ Music
 - "Road 1 chill" by Komiku (OpenGameArt.org, https://opengameart.org/content/helice-incredible-adventure-fantasy-disco-rpg-battle-music-and-midi-files-pack), licensed CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: converted from MP3 to Ogg Vorbis, credit added to the Ogg comments.
 - 
 
+VFX
+
+- Sound Effect by <a href="https://pixabay.com/es/users/universfield-28281460/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=567196">Universfield</a> from <a href="https://pixabay.com/sound-effects//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=567196">Pixabay</a>
+- Sound Effect by <a href="https://pixabay.com/es/users/universfield-28281460/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=635893">Universfield</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=635893">Pixabay</a>
+- Sound Effect by <a href="https://pixabay.com/es/users/dragon-studio-38165424/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=515251">DRAGON-STUDIO</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=515251">Pixabay</a>
+- Sound Effect by <a href="https://pixabay.com/es/users/soraatwod-52653105/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=416719">soraatwod</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=416719">Pixabay</a>
+- Sound Effect by <a href="https://pixabay.com/es/users/khoamthanh-48236707/?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=566905">Kho âm Thanh</a> from <a href="https://pixabay.com//?utm_source=link-attribution&utm_medium=referral&utm_campaign=music&utm_content=566905">Pixabay</a>
+
 3D Models
 
 - Biochao

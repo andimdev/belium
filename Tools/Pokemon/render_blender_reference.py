@@ -1,9 +1,13 @@
-# Uso: blender -b pmXXXX.blend --python Tools/Pokemon/render_blender_reference.py -- <carpeta>
+# Uso: blender -b pmXXXX.blend --python Tools/Pokemon/render_blender_reference.py -- <carpeta> [prefijo de variante]
 # Renders EEVEE de referencia para comparar con Godot (capture_pokemon.gd): desde arriba, 3/4, de frente a los
 # ojos y un primer plano de cada material de ojo. Solo mallas visibles en render. No guarda el .blend.
 import bpy, mathutils, sys
 
 out = sys.argv[sys.argv.index('--') + 1]
+prefix = sys.argv[sys.argv.index('--') + 2] if len(sys.argv) > sys.argv.index('--') + 2 else ''  # p. ej. pm0487_12_00
+for o in bpy.data.objects:  # otras variantes fuera del render
+    if prefix and o.type == 'MESH' and not o.name.startswith(prefix):
+        o.hide_render = True
 sc = bpy.context.scene
 dg = bpy.context.evaluated_depsgraph_get()
 

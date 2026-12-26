@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="PokemonPalette" load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0176/textures/shiny/pm0176_BodyVco00_shiny.png" id="3_tex"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0176/textures/shiny/pm0176_BodyVco00_shiny.png" id="4_tex"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0176/textures/shiny/pm0176_BodyVco00_shiny.png" id="5_tex"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0176/textures/shiny/pm0176_Mouth_shiny.png" id="6_tex"]
+
+[sub_resource type="Resource" id="colors_0"]
+script = ExtResource("2_colors")
+MaterialName = "BodyVco00"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer3 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer4 = Color(1.000000, 1.000000, 1.000000, 1)
+AlbedoOverride = ExtResource("3_tex")
+
+[sub_resource type="Resource" id="colors_1"]
+script = ExtResource("2_colors")
+MaterialName = "BodyVco01"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer3 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer4 = Color(1.000000, 1.000000, 1.000000, 1)
+AlbedoOverride = ExtResource("4_tex")
+
+[sub_resource type="Resource" id="colors_2"]
+script = ExtResource("2_colors")
+MaterialName = "BodyVco02"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer3 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer4 = Color(1.000000, 1.000000, 1.000000, 1)
+AlbedoOverride = ExtResource("5_tex")
+
+[sub_resource type="Resource" id="colors_3"]
+script = ExtResource("2_colors")
+MaterialName = "Mouth"
+Layer1 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer2 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer3 = Color(1.000000, 1.000000, 1.000000, 1)
+Layer4 = Color(1.000000, 1.000000, 1.000000, 1)
+AlbedoOverride = ExtResource("6_tex")
+
+[resource]
+script = ExtResource("1_palette")
+PaletteName = "shiny"
+Materials = Array[Resource]([SubResource("colors_0"), SubResource("colors_1"), SubResource("colors_2"), SubResource("colors_3")])

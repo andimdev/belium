@@ -52,8 +52,10 @@ func _run() -> void:
 	player.connect(&"GridStepCompleted", func(_a: Vector3, _b: Vector3): _completed += 1)
 	player.connect(&"StepBlocked", func(_a: Vector3, _b: Vector3): _blocked += 1)
 
+	# Nunca hacia el lado contrario al que mira: ese toque solo gira (test_tap_turn.gd).
+	player.call(&"SetFacing", &"down")
 	# Un toque en cada dirección: un paso de una casilla (o un bloqueo si hay pared).
-	for action: StringName in [&"move_down", &"move_up", &"move_left", &"move_right"]:
+	for action: StringName in [&"move_down", &"move_left", &"move_up", &"move_right"]:
 		var start := player.global_position
 		var s0 := _started
 		var c0 := _completed

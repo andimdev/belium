@@ -6,9 +6,9 @@
   "display_name": "Gabite",
 
   "species": {
-    "types": ["dragon", "tierra"],
+    "types": ["dragon", "ground"],
     "base_stats": { "hp": 68, "attack": 90, "defense": 65, "special_attack": 50, "special_defense": 55, "speed": 82 },
-    "abilities": { "normal": ["velo_arena", "piel_tosca"], "hidden": "" },
+    "abilities": { "normal": ["sand_veil", "rough_skin"], "hidden": "" },
     "growth_rate": "slow",
     "base_exp_yield": 144,
     "ev_yield": { "attack": 2 },
@@ -25,9 +25,9 @@
   "learnset": {
     "evolution": null,
     "level_up": [
-      [1, "ataque_arena"], [1, "placaje"], [1, "dragoaliento"], [1, "bucle_arena"], [18, "terratemblor"],
-      [27, "mordisco"], [34, "cuchillada"], [42, "garra_dragon"], [50, "excavar"], [58, "tormenta_arena"],
-      [66, "derribo"], [74, "carga_dragon"], [82, "tierra_viva"]
+      [1, "sand_attack"], [1, "tackle"], [1, "dragon_breath"], [1, "sand_tomb"], [18, "bulldoze"],
+      [27, "bite"], [34, "slash"], [42, "dragon_claw"], [50, "dig"], [58, "sandstorm"],
+      [66, "take_down"], [74, "dragon_rush"], [82, "earth_power"]
     ],
     "tm": [],
     "egg": [],
@@ -45,7 +45,6 @@
   "visual": {
     "gender_differences": true,
     "model_variants": { "male": 0, "female": 1 },
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

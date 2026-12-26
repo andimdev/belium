@@ -1,0 +1,109 @@
+{
+  "format_version": 1,
+  "species_id": "pm0006",
+  "national_dex": 6,
+  "regional_dex": null,
+  "display_name": "Mega-Charizard X",
+
+  "species": {
+    "types": ["fire", "dragon"],
+    "base_stats": { "hp": 78, "attack": 130, "defense": 111, "special_attack": 130, "special_defense": 90, "speed": 100 },
+    "abilities": { "normal": ["tough_claws"], "hidden": "" },
+    "growth_rate": "medium_slow",
+    "base_exp_yield": 285,
+    "ev_yield": { "special_attack": 3 },
+    "catch_rate": null,
+    "base_friendship": null,
+    "gender_ratio_female": null,
+    "egg_groups": ["monster", "dragon"],
+    "egg_cycles": null,
+    "wild_held_items": [],
+    "evolves_from": "pm0006",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": null,
+    "level_up": [],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Llama",
+    "description": "La extraordinaria energía que fluye por su cuerpo le ha ennegrecido la piel y provocado la aparición de intensas llamas azules.",
+    "height_m": 1.7,
+    "weight_kg": 110.5,
+    "habitat": null
+  },
+
+  "forms": {
+    "default": "mega-x",
+    "list": []
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "light": {
+      "emits_light": true,
+      "area_m": 5.5,
+      "strength": "high",
+      "colors": ["blue", "white"],
+      "is_uniform": false
+    },
+    "animations": {
+      "wait":             "battlewait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           null,
+      "idle_2":           null,
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            null,
+      "eat":              null,
+      "eat_2":            null,
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          null,
+      "attack_1":         "attack01",
+      "attack_2":         { "start": "attack03_start", "loop": "attack03_loop", "end": "attack03_end" },
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             null,
+      "notice":           null,
+      "hate":             null,
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            null,
+      "addition_base":    null,
+      "turn_0":           "turn_r000",
+      "turn_move_left":   "turnmove01_l090",
+      "turn_move_right":  "turnmove01_r090",
+      "step_in":          { "start": "stepin01_start", "main": "stepin01", "end": "stepin01_end" },
+      "step_in_2":        null,
+      "step_out_2":       null,
+      "step_left":        null,
+      "step_right":       null,
+      "charge":           "charge01_loop",
+      "mega_appeal":      "megaappeal01"
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.81, "run_speed": 5.0 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

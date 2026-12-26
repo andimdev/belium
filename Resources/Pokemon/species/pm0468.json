@@ -6,16 +6,16 @@
   "display_name": "Togekiss",
 
   "species": {
-    "types": ["hada", "volador"],
+    "types": ["fairy", "flying"],
     "base_stats": { "hp": 85, "attack": 50, "defense": 95, "special_attack": 120, "special_defense": 115, "speed": 80 },
-    "abilities": { "normal": ["entusiasmo", "dicha"], "hidden": "afortunado" },
+    "abilities": { "normal": ["hustle", "serene_grace"], "hidden": "super_luck" },
     "growth_rate": "fast",
     "base_exp_yield": 273,
     "ev_yield": { "special_attack": 2, "special_defense": 1 },
     "catch_rate": 30,
     "base_friendship": 50,
     "gender_ratio_female": 0.125,
-    "egg_groups": ["hada", "volador"],
+    "egg_groups": ["fairy", "flying"],
     "egg_cycles": 11,
     "wild_held_items": [],
     "evolves_from": "pm0176",
@@ -23,13 +23,13 @@
   },
 
   "learnset": {
-    "evolution": ["tajo_aereo"],
+    "evolution": ["air_slash"],
     "level_up": [
-      [1, "tajo_aereo"], [1, "viento_feerico"], [1, "ataque_aereo"], [1, "esfera_aural"], [1, "velocidad_extrema"],
-      [1, "triataque"], [1, "encanto"], [1, "poder_pasado"], [1, "bostezo"], [1, "metronomo"],
-      [1, "cede_paso"], [1, "doble_filo"], [1, "velo_sagrado"], [1, "senuelo"], [1, "relevo"],
-      [1, "ultima_baza"], [1, "deseo"], [1, "grunido"], [1, "destructor"], [1, "beso_dulce"],
-      [1, "gota_vital"], [1, "proteccion"], [50, "pulso_cura"], [60, "fuerza_lunar"]
+      [1, "air_slash"], [1, "fairy_wind"], [1, "sky_attack"], [1, "aura_sphere"], [1, "extreme_speed"],
+      [1, "tri_attack"], [1, "charm"], [1, "ancient_power"], [1, "yawn"], [1, "metronome"],
+      [1, "after_you"], [1, "double_edge"], [1, "safeguard"], [1, "follow_me"], [1, "baton_pass"],
+      [1, "last_resort"], [1, "wish"], [1, "growl"], [1, "pound"], [1, "sweet_kiss"],
+      [1, "life_dew"], [1, "protect"], [50, "heal_pulse"], [60, "moonblast"]
     ],
     "tm": [],
     "egg": [],
@@ -47,7 +47,6 @@
   "visual": {
     "gender_differences": false,
     "model_variants": null,
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      null,

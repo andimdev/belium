@@ -18,7 +18,7 @@ public sealed class PokemonActionPlayer
 
 	private readonly AnimationPlayer _player;
 	private readonly Func<string, string> _resolveClip;
-	private readonly PokemonVisualData _visual;
+	private PokemonVisualData _visual;
 
 	private string _role = "";
 	private PokemonAnimationRole _current;
@@ -45,6 +45,25 @@ public sealed class PokemonActionPlayer
 		_player = player;
 		_visual = visual;
 		_resolveClip = resolveClip;
+	}
+
+	/// <summary>
+	/// Cambia los datos de especie con el modelo ya cargado (cambio de forma). Un rol en curso sigue con su versión de
+	/// la forma nueva (llamar a <see cref="Refresh"/> después); si esa forma no lo tiene, vuelve al reposo.
+	/// </summary>
+	public void SetVisual(PokemonVisualData visual)
+	{
+		_visual = visual;
+		if (_current == null)
+			return;
+		PokemonAnimationRole role = visual?.GetRole(_role);
+		if (role != null)
+		{
+			_current = role;
+			return;
+		}
+		Reset();
+		Play(RestRole, 0);
 	}
 
 	/// <summary>True si la especie tiene ese rol con algún clip.</summary>

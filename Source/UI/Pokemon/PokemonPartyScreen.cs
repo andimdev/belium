@@ -298,7 +298,8 @@ public partial class PokemonPartyScreen : Control
 		_header.SetPokemon(data.Name, data.GenderKey);
 		SetTypes(data.Species);
 		if (data.Species != null && !data.Instance.IsEgg)
-			_stage.ShowPokemon(data.Instance.Species, data.GenderKey, data.Species.Visual.MenuYawDegrees);
+			_stage.ShowPokemonShiny(data.Instance.Species, data.Instance.Form, data.GenderKey, data.Instance.Shiny,
+				data.Species.Visual.MenuYawDegrees);
 		else
 			_stage.Clear();
 		if (playSound)

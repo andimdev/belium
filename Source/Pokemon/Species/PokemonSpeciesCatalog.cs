@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Godot;
 
 namespace Belium.Pokemon.Species;
@@ -19,8 +20,21 @@ public static class PokemonSpeciesCatalog
 	/// <summary>Ruta del json de una especie.</summary>
 	public static string PathFor(string speciesId) => $"{SpeciesFolder}/{speciesId}.json";
 
-	/// <summary>Ruta del modelo por convención (si el json no trae <c>visual.model</c>).</summary>
-	public static string DefaultModelPath(string speciesId) => $"{ModelsFolder}/{speciesId}/{speciesId}.glb";
+	/// <summary>
+	/// Ruta del modelo por convención (si el json no trae <c>visual.model</c>): <c>3D/pm0003/pm0003.glb</c>, o
+	/// <c>3D/pm0003/pm0003_51/pm0003_51.glb</c> para una forma con archivos propios.
+	/// </summary>
+	public static string DefaultModelPath(string resourceId) => $"{ModelsFolder}/{ResourceFolder(resourceId)}/{resourceId}.glb";
+
+	/// <summary>
+	/// Carpeta de los archivos de un id dentro de <c>3D/</c> o <c>Img/</c>: <c>pm0003</c> → <c>pm0003</c>;
+	/// <c>pm0003_51</c> → <c>pm0003/pm0003_51</c> (cada mega va dentro de su especie).
+	/// </summary>
+	public static string ResourceFolder(string resourceId)
+	{
+		int separator = resourceId.IndexOf('_');
+		return separator > 0 ? $"{resourceId[..separator]}/{resourceId}" : resourceId;
+	}
 
 	/// <summary>La especie, o null si su json no existe o no se puede leer.</summary>
 	public static PokemonSpecies Get(string speciesId)
@@ -35,11 +49,144 @@ public static class PokemonSpeciesCatalog
 		return species;
 	}
 
+	/// <summary>
+	/// La especie en una forma (<c>forms.list[].index</c>, el <c>form</c> del guardado): la raíz del json con los
+	/// <c>overrides</c> de esa forma encima (Docs/integración_pokemon.md, convención de formas). La forma 0, una forma
+	/// que no existe o una especie sin <c>forms</c> dan lo mismo que <see cref="Get"/>. Nombre propio (no sobrecarga)
+	/// para que GDScript lo vea.
+	///
+	/// Si la forma apunta a otro json (<c>overrides.species.species_id</c>, p. ej. <c>pm0003_51</c>), todos sus datos
+	/// salen de ese archivo y el resto de <c>overrides</c> no se usa. En su bloque <c>species</c>, un null significa
+	/// «igual que la especie» (sexo, ratio de captura…).
+	/// </summary>
+	public static PokemonSpecies GetForm(string speciesId, int form)
+	{
+		PokemonSpecies baseSpecies = Get(speciesId);
+		if (baseSpecies == null || form <= 0)
+			return baseSpecies;
+		string key = $"{speciesId}#form{form}";
+		if (Cache.TryGetValue(key, out PokemonSpecies cached))
+			return cached;
+
+		PokemonSpecies result = baseSpecies;
+		try
+		{
+			string baseJson = FileAccess.GetFileAsString(PathFor(speciesId));
+			string ownId = FormResourceId(baseJson, speciesId, form);
+			if (ownId != null && !FileAccess.FileExists(PathFor(ownId)))
+			{
+				GD.PushWarning($"PokemonSpeciesCatalog: {speciesId} forma {form} apunta a {PathFor(ownId)}, que no existe.");
+				ownId = null;
+			}
+			string merged = ownId != null
+				? ApplyFormFile(baseJson, FileAccess.GetFileAsString(PathFor(ownId)), speciesId, form)
+				: ApplyForm(baseJson, form);
+			if (merged != null)
+				result = Parse(ownId ?? speciesId, merged);
+		}
+		catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
+		{
+			GD.PushWarning($"PokemonSpeciesCatalog: {speciesId} forma {form} no se pudo leer ({e.Message}).");
+		}
+		Cache[key] = result;
+		return result;
+	}
+
+	/// <summary>
+	/// Json de la especie con los <c>overrides</c> de la forma <paramref name="form"/> aplicados, o null si esa forma no
+	/// existe. Objetos: se mezclan clave a clave; números, textos, listas y null: sustituyen. Público para pruebas.
+	/// </summary>
+	public static string ApplyForm(string json, int form)
+	{
+		if (ParseObject(json) is not { } root || FindForm(root, form) is not { } formObject)
+			return null;
+		if (formObject["overrides"] is JsonObject overrides)
+		{
+			foreach (string section in new[] { "species", "learnset", "pokedex", "visual" })
+			{
+				if (overrides[section] is not JsonObject patch)
+					continue;
+				if (root[section] is not JsonObject target)
+					root[section] = target = new JsonObject();
+				Merge(target, patch);
+			}
+		}
+		root["form_index"] = form;
+		root["form_id"] = formObject["id"]?.DeepClone();
+		return root.ToJsonString();
+	}
+
+	/// <summary>Id del json propio de una forma (<c>pm0003_51</c>), o null si sus datos van en <c>overrides</c>.</summary>
+	public static string FormResourceId(string json, string speciesId, int form)
+	{
+		if (ParseObject(json) is not { } root || FindForm(root, form) is not { } formObject)
+			return null;
+		return formObject["overrides"] is JsonObject overrides && overrides["species"] is JsonObject species
+			&& species["species_id"] is JsonValue value && value.TryGetValue(out string id)
+			&& !string.IsNullOrEmpty(id) && id != speciesId
+			? id
+			: null;
+	}
+
+	/// <summary>
+	/// Json propio de una forma, listo para <see cref="Parse"/>: conserva la identidad de la especie, toma de ella los
+	/// null del bloque <c>species</c> y lleva el índice y la clave con que la especie la declara. Público para pruebas.
+	/// </summary>
+	public static string ApplyFormFile(string baseJson, string formJson, string speciesId, int form)
+	{
+		if (ParseObject(baseJson) is not { } baseRoot || ParseObject(formJson) is not { } root)
+			return null;
+		if (baseRoot["species"] is JsonObject baseSpecies)
+		{
+			if (root["species"] is not JsonObject species)
+				root["species"] = species = new JsonObject();
+			foreach (KeyValuePair<string, JsonNode> p in baseSpecies)
+				species[p.Key] ??= p.Value?.DeepClone();
+		}
+		root["species_id"] = speciesId;
+		root["form_index"] = form;
+		root["form_id"] = FindForm(baseRoot, form)?["id"]?.DeepClone();
+		return root.ToJsonString();
+	}
+
+	private static JsonObject ParseObject(string json) => JsonNode.Parse(json, null, new JsonDocumentOptions
+	{
+		CommentHandling = JsonCommentHandling.Skip,
+		AllowTrailingCommas = true,
+	}) as JsonObject;
+
+	private static JsonObject FindForm(JsonObject root, int form)
+	{
+		if (root["forms"] is not JsonObject forms || forms["list"] is not JsonArray list)
+			return null;
+		foreach (JsonNode entry in list)
+		{
+			if (entry is JsonObject formObject && formObject["index"] is JsonValue value
+				&& value.TryGetValue(out int index) && index == form)
+				return formObject;
+		}
+		return null;
+	}
+
+	private static void Merge(JsonObject target, JsonObject patch)
+	{
+		foreach (KeyValuePair<string, JsonNode> p in patch)
+		{
+			if (p.Value is JsonObject patchChild && target[p.Key] is JsonObject targetChild)
+				Merge(targetChild, patchChild);
+			else
+				target[p.Key] = p.Value?.DeepClone();
+		}
+	}
+
 	/// <summary>Olvida lo leído (p. ej. tras editar un json con el juego abierto).</summary>
 	public static void Clear() => Cache.Clear();
 
-	/// <summary>Interpreta el texto de un json de especie. Público para poder probarlo sin archivos.</summary>
-	public static PokemonSpecies Parse(string speciesId, string json)
+	/// <summary>
+	/// Interpreta el texto de un json de especie. <paramref name="resourceId"/> es el nombre del archivo (<c>pm0003</c>,
+	/// <c>pm0003_51</c>). Público para poder probarlo sin archivos.
+	/// </summary>
+	public static PokemonSpecies Parse(string resourceId, string json)
 	{
 		using JsonDocument doc = JsonDocument.Parse(json, new JsonDocumentOptions
 		{
@@ -47,7 +194,7 @@ public static class PokemonSpeciesCatalog
 			AllowTrailingCommas = true,
 		});
 		JsonElement root = doc.RootElement;
-		string id = String(root, "species_id") ?? speciesId;
+		string id = String(root, "species_id") ?? resourceId;
 		JsonElement visual = Child(root, "visual");
 		JsonElement species = Child(root, "species");
 		JsonElement stats = Child(species, "base_stats");
@@ -55,7 +202,10 @@ public static class PokemonSpeciesCatalog
 		return new PokemonSpecies
 		{
 			SpeciesId = id,
+			ResourceId = resourceId,
 			NationalDex = Int(root, "national_dex"),
+			Form = Int(root, "form_index"),
+			FormId = String(root, "form_id") ?? String(Child(root, "forms"), "default") ?? "",
 			DisplayName = String(root, "display_name") ?? id,
 			Types = ReadStrings(Child(species, "types")),
 			BaseStats = new PokemonBaseStats
@@ -69,9 +219,12 @@ public static class PokemonSpeciesCatalog
 			},
 			Visual = new PokemonVisualData
 			{
-				ModelPath = String(visual, "model") ?? DefaultModelPath(id),
+				ModelPath = String(visual, "model") ?? DefaultModelPath(resourceId),
 				GenderDifferences = Bool(visual, "gender_differences"),
 				ModelVariants = ReadVariants(Child(visual, "model_variants")),
+				ModelVariant = Child(visual, "model_variant") is { ValueKind: JsonValueKind.Number } variant
+					? Math.Max((int)variant.GetDouble(), 0)
+					: -1,
 				MenuYawDegrees = Float(Child(visual, "menu"), "rotation_y"),
 				OverworldFollows = Child(Child(visual, "overworld"), "follow").ValueKind != JsonValueKind.False,
 				OverworldScale = Child(Child(visual, "overworld"), "scale") is { ValueKind: JsonValueKind.Number } scale
@@ -80,7 +233,8 @@ public static class PokemonSpeciesCatalog
 				OverworldGroundOffset = Float(Child(visual, "overworld"), "ground_offset"),
 				OverworldWalkSpeed = Mathf.Max(Float(Child(visual, "overworld"), "walk_speed"), 0f),
 				OverworldRunSpeed = Mathf.Max(Float(Child(visual, "overworld"), "run_speed"), 0f),
-				Animations = ReadAnimations(id, Child(visual, "animations")),
+				Light = ReadLight(Child(visual, "light")),
+				Animations = ReadAnimations(resourceId, Child(visual, "animations")),
 			},
 		};
 	}
@@ -119,6 +273,17 @@ public static class PokemonSpeciesCatalog
 		}
 		return result;
 	}
+
+	private static PokemonLightData ReadLight(JsonElement node) => node.ValueKind != JsonValueKind.Object
+		? null
+		: new PokemonLightData
+		{
+			EmitsLight = Bool(node, "emits_light"),
+			AreaMeters = Mathf.Max(Float(node, "area_m"), 0f),
+			Strength = String(node, "strength") ?? "",
+			Colors = ReadStrings(Child(node, "colors")),
+			IsUniform = Child(node, "is_uniform").ValueKind != JsonValueKind.False,
+		};
 
 	private static Dictionary<string, int> ReadVariants(JsonElement node)
 	{

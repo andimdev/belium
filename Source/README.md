@@ -29,7 +29,8 @@ Source/
 │   │                     PokemonVisualData, PokemonAnimationRole. Docs/integración_pokemon.md §10
 │   └── Playback/         PokemonActionPlayer (roles start/main/loop/end), PokemonClipResolver
 └── World/                Sistemas del mundo (overworld).
-    ├── Movement/         OverworldPlayer3D (jugador Player3D: paso por casillas, interpolación visual), MovementGrid3D,
+    ├── Movement/         OverworldPlayer3D (jugador Player3D: paso por casillas, interpolación visual;
+    │                     un toque hacia el lado contrario solo gira), MovementGrid3D,
     │                     OverworldInput (acciones y teclas), IVisualPositionSource
     ├── Camera/           FixedFollowCamera3D (CameraRig: sigue la posición visual en _Process)
     ├── Actors/           ActorTracker: personajes con colisión (CharacterBody3D + grupo "ambient_actors")

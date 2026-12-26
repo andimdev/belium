@@ -6,28 +6,28 @@
   "display_name": "Roselia",
 
   "species": {
-    "types": ["planta", "veneno"],
+    "types": ["grass", "poison"],
     "base_stats": { "hp": 50, "attack": 60, "defense": 45, "special_attack": 100, "special_defense": 80, "speed": 65 },
-    "abilities": { "normal": ["cura_natural", "punto_toxico"], "hidden": "defensa_hoja" },
+    "abilities": { "normal": ["natural_cure", "poison_point"], "hidden": "leaf_guard" },
     "growth_rate": "parabolic",
     "base_exp_yield": 140,
     "ev_yield": { "special_attack": 2 },
     "catch_rate": 150,
     "base_friendship": 50,
     "gender_ratio_female": 0.5,
-    "egg_groups": ["planta", "hada"],
+    "egg_groups": ["grass", "fairy"],
     "egg_cycles": 21,
-    "wild_held_items": ["flecha_venenosa", "tuberculo"],
+    "wild_held_items": ["poison_barb", "absorb_bulb"],
     "evolves_from": "pm0406",
     "evolutions": []
   },
 
   "learnset": {
-    "evolution": ["polvo_veneno", "picotazo_veneno"],
+    "evolution": ["poison_powder", "poison_sting"],
     "level_up": [
-      [1, "absorber"], [1, "desarrollo"], [1, "paralizador"], [1, "abatidoras"], [5, "megaagotar"],
-      [10, "drenadoras"], [15, "hoja_magica"], [20, "puas_toxicas"], [25, "dulce_aroma"], [30, "gigadrenado"],
-      [35, "sintesis"], [40, "toxico"], [45, "tormenta_floral"], [50, "aromaterapia"], [55, "arraigo"], [60, "danza_petalo"]
+      [1, "absorb"], [1, "growth"], [1, "stun_spore"], [1, "worry_seed"], [5, "mega_drain"],
+      [10, "leech_seed"], [15, "magical_leaf"], [20, "toxic_spikes"], [25, "sweet_scent"], [30, "giga_drain"],
+      [35, "synthesis"], [40, "toxic"], [45, "petal_blizzard"], [50, "aromatherapy"], [55, "ingrain"], [60, "petal_dance"]
     ],
     "tm": [],
     "egg": [],
@@ -45,7 +45,6 @@
   "visual": {
     "gender_differences": true,
     "model_variants": { "male": 0, "female": 1 },
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      null,

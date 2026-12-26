@@ -2,6 +2,30 @@
 
 Hecho el 2026-12-06 (sin animación, pose de reposo).
 
+## Estándar: lista obligatoria para cada Pokémon nuevo
+
+**Regla de Andi (2026-12-26):** todo lo de esta lista se repite siempre, con cada Pokémon y cada mega, sin que haya que pedirlo. Un Pokémon
+no está integrado hasta tener todos los puntos hechos o marcados como «no aplica».
+
+1. **Exportar** a 60 fps todas las animaciones, sin renombrar huesos ni guardar el `.blend` (§Reglas para todo Pokémon nuevo). Medir el
+   avance del hueso raíz en `walk01_loop` y `run01_loop`.
+2. **Ficha `species/pmXXXX.json`:** cada rol de `visual.animations` apunta a un clip que existe (si no existe, `null`); `walk_speed` y `run_speed`
+   son las medidas en el paso 1; ids en inglés; los índices de `forms` no se repiten.
+3. **Materiales:** `.glb` → importar → extractor → generador → importar (§Herramientas), con `animation/fps=60`. Todos los materiales del cuerpo
+   y los ojos deben salir como `ShaderMaterial`; ojos y iris como en HOME.
+4. **Fuego visible:** shader de fuego que crepita, con humo ligero, pegado a su sitio en todas las animaciones (§Fuego).
+5. **Luz de noche:** `visual.light`, si Andi se la puso (§Luz de noche). Una sola luz, desde el Pokémon.
+6. **Shiny:** `make_shiny_textures.py` y, si una zona no coincide con HOME, `retouch_shiny.py` (§Shiny). En las megas de Z-A, los
+   materiales `_rare` del `.blend`. Comparar **cada zona** con HOME, no solo el color principal.
+7. **Color fiel al PNG:** ajuste propio en `color_fit.json`, normal y shiny (§Color fiel al PNG). Va después del shiny: si se cambia
+   una textura shiny, hay que repetir el ajuste de ese shiny. **Mirar cada zona junto a HOME:** el medidor solo ve las zonas grandes y da por
+   buenas otras que no lo están (en pm0006_51, una barriga cian).
+8. **Seguidor:** distancia en reposo y caminando, caja de colisión, patas sin patinar, mira hacia donde va el jugador, vuelve a la Poké Ball
+   si no cabe.
+9. **Pruebas:** la suya (`test_follower_<nombre>.gd`) y las de shiny, fuego, luz, parpadeo, menú, color y seguidor.
+10. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú, y mapa a las 12, a las 18:30 y a las 22.
+11. **Cerrar:** notas de la especie en esta guía y en la memoria del proyecto. La partida solo se cambia con el permiso de Andi.
+
 ## Por qué hacía falta
 
 Los `.blend` de origen (`C:\Users\Beltz\Downloads\Animations\GenN\pmXXXX.blend`) usan el grupo de nodos
@@ -26,12 +50,26 @@ glTF no entiende el grupo: puso la máscara como baseColor y emisión, por eso s
   grupo, así que las aletas y el lomo salían rotos y los ojos no se veían. El mismo shader lo resuelve con
   `uv_scale`, `uv_pingpong_u`, `uv_offset` y `uv_mirror_wrap` (corregido el 2026-12-06; comparado con Blender).
 
+- **Nodos sueltos y oclusión** (pm0001 y pm0002, 24-12-2026): algunos `.blend` traen los mismos nodos del grupo `ScVi*` sin agrupar
+  (`Mix (Legacy)`…). El extractor los reconoce (`flat_group`) y los trata igual. Si el color va multiplicado por un
+  `*_ao.png`, el material lleva `ao_texture`; en los demás Pokémon es blanco y no cambia nada.
+
+- **Modelos de Leyendas Z-A (megas)** (pm0003_51, 25-12-2026): usan el grupo `PokemonShaderbyChicoEevee`. Mismas 4 capas
+  `lym`, pero con las texturas a media anchura y la UV reflejada (el extractor lo anota en `half_mirrored`; el normal usa
+  la UV directa), y dos mapas más: `*_ao.png`, que solo oscurece la sombra (`occlusion_texture` → AO), y `*_spe_msk.png`
+  (`specular_texture`). No se recrean el tinte de color de la sombra, la luz de borde (`*_rim_msk`) ni el efecto Mega.
+
 - **Mallas ocultas en Blender**: algunos `.blend` traen mallas alternativas ocultas (p. ej. pm0376 tiene un
   segundo juego de ojos `eye_b`, con otro color). El glTF las exporta visibles y en Godot se dibujaban encima de
   las buenas (un ojo se veía corrido/doble). El extractor anota las mallas ocultas (`hide_render` u ocultas en el
   viewport), el generador las escribe en `pmXXXX/import_hints.json` y `Tools/Pokemon/pokemon_post_import.gd`
   (asignado como `import_script/path` en el `.glb.import`) las oculta al importar. Siguen en la escena, por si
   luego se quieren usar (expresiones). Corregido el 2026-12-06.
+
+- **Látigos de pm0001** (24-12-2026): las acciones del `.blend` no traen la escala que recoge los látigos
+  (`*_tuta_mesh`, huesos `*_feeler_*`) dentro del bulbo, y salían extendidos en todas las animaciones menos en reposo.
+  Se ocultan a mano en `pm0001/import_hints.json`. `build_pokemon_assets.py` reescribe ese archivo: si se vuelve a
+  ejecutar para pm0001, hay que añadirlos otra vez (lo detecta `test_follower_bulbasaur.gd`).
 
 Qué Pokémon tienen capas: pm0407 (cuerpo y ojos); pm0350, pm0376, pm0445 y pm0448 solo en los ojos (el cuerpo
 es albedo directo).
@@ -49,11 +87,239 @@ Escena `pmXXXX/pmXXXX.tscn`: raíz `Node3D` con `Source/Pokemon/Pokemon3D.cs` y 
   para cuerpos sin máscara). `PokemonPaletteApplier` pone duplicados como `surface_override_material`; los
   materiales compartidos no se tocan.
 
+## Huesos con «Inherit Scale: None» (látigos de Venusaur)
+
+glTF no guarda ese ajuste de Blender: en una cadena que se encoge por escala y además se dobla, cada hueso hereda la
+escala del anterior y la cadena sale más larga y deformada (pm0003 `glad01`: 3,2-3,5 m en vez de 1,5 m; `attack02` también).
+Se corrige en la copia del proyecto con `Tools/Pokemon/fix_scaled_chain.py`: los huesos pasan a colgar del hueso base con la
+pose exacta de Blender (no cambia nombres ni guarda el `.blend`). El glb de `exported/` queda sin corregir, así que **si se
+vuelve a copiar pm0003.glb hay que repetirlo** e importar:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b pm0003.blend --python Tools/Pokemon/fix_scaled_chain.py -- <exported>/pm0003.glb Resources/Pokemon/3D/pm0003/pm0003.glb feeler_d spine_02
+```
+
+`test_follower_venusaur.gd` falla si falta la corrección.
+
 ## Shiny
 
-Los `.blend` no traen colores shiny. `pmXXXX/palettes/pmXXXX_shiny.tres` es una plantilla con los colores
-normales de cada material con capas: cambiar los colores ahí y marcar `Shiny` en la escena. Para cuerpos sin
-máscara hace falta una textura de albedo shiny en `AlbedoOverride`.
+**Megas de Leyendas Z-A:** el shiny oficial viene en el propio `.blend`, en los materiales `<nombre>_rare` (mismas texturas,
+otros colores de capa y de ojos). `build_pokemon_assets.py` lo pasa directamente a `palettes/pmXXXX_51_shiny.tres`: no se
+usan `make_shiny_textures.py` ni `retouch_shiny.py`, que además no miran las carpetas de megas. Lo que sigue es para los demás.
+
+Los `.blend` de los demás no traen colores shiny: se sacan de los renders oficiales de **Pokémon HOME** (normal y shiny en la
+misma pose) del repositorio público [PokeAPI/sprites](https://github.com/PokeAPI/sprites), carpeta
+`sprites/pokemon/other/home/` (`<id>.png`, `shiny/<id>.png`, `female/<id>.png`, `shiny/female/<id>.png`).
+**No hace falta abrir Blender ni ningún `.blend`**: el script usa solo el Python de Blender (bpy + numpy) y lee
+los materiales ya importados en el proyecto.
+
+### Cómo se generan (todos o algunos)
+
+Con Godot cerrado (o tras recargar luego):
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" -b --factory-startup -P Tools/Pokemon/make_shiny_textures.py -- --project "C:\Users\Beltz\Documents\demo\belium" --species pm0445,pm0487
+```
+
+(sin `--species` procesa todos los `pmXXXX` de `Resources/Pokemon/3D/`). Luego:
+
+1. `Godot_v4.7.2-stable_mono_win64_console.exe --headless --path . --import` (importa los PNG nuevos).
+2. `dotnet build`.
+3. Prueba: `Godot --headless --path . -s res://Tools/Pokemon/test_pokemon_shiny.gd` (debe terminar en `0 fallos`).
+4. Capturas (con ventana): `Godot --path . -s res://Tools/Pokemon/test_pokemon_shiny.gd -- --shots "<carpeta>"`
+   → `pmXXXX_vN.png` por variante, normal a la izquierda y shiny a la derecha. Revisarlas a ojo siempre.
+
+### Qué hace el script
+
+1. Por cada variante (esqueleto `pmXXXX_VV_FF`) elige el render de HOME: `_00_` → normal; `_01_` → hembra
+   (`female/<id>`) si existe; otras formas van en `VARIANT_HOME` del script o con `--map '{"pm0487_12_00":"10007"}'`
+   (ids de formas de PokeAPI, p. ej. Giratina Origen = 10007).
+2. Descarga una vez `home/<id>.png` y `home/shiny/<id>.png` a la caché `Tools/Pokemon/_reference/home/`
+   (otra con `--cache`). Borrar la caché fuerza la descarga.
+3. Agrupa los colores del render normal (k-means en OKLab, 24 grupos) y mide cómo cambia cada grupo en el shiny
+   (luminosidad, croma y giro de tono).
+4. Recolorea la textura de albedo de cada material (`materials/*.tres`) conservando el sombreado. En materiales
+   con máscara `lym` hornea antes las 4 capas de color en la textura («capas lym horneadas» en la consola). Los
+   ojos (`ScViEye*`) no se tocan.
+5. Escribe `pmXXXX/textures/shiny/<material>_shiny.png` (+ `.import`) y **sobrescribe**
+   `pmXXXX/palettes/pmXXXX_shiny.tres` (un `PokemonMaterialColors` por material con `AlbedoOverride` y capas en
+   blanco). Si se retocó la paleta a mano, hacer copia antes.
+
+En el juego: `PokemonInstance.Shiny` (campo `shiny` del guardado) → `PokemonView3D.Shiny` (seguidor, reflejo en
+el agua, pantalla de equipo) aplica la paleta que está junto al modelo; `Pokemon3D.Shiny` + `ShinyPalette` en
+escenas sueltas. La imagen 2D del equipo usa `Resources/Pokemon/Img/pmXXXX/*_shiny.png`.
+
+### Al añadir un Pokémon nuevo (para el hilo de exportar glb)
+
+1. Seguir «Añadir un Pokémon» (§Herramientas) hasta tener `pmXXXX/materials/*.tres`: el script **solo** ve los
+   materiales que estén ahí. **Cada material del cuerpo necesita su `.tres`** (enlazado como externo en el
+   `.glb.import`) para que el script lo recoloree; uno que quede embebido en el glb (StandardMaterial3D de la
+   importación) se queda con el color normal. Comprobarlo con la línea `MAT` de `capture_pokemon.gd`: todos los
+   materiales del cuerpo deben salir como `ShaderMaterial`. Si falta alguno (p. ej. modelos viejos cuyo material no
+   usa `ScVi*` ni `mirrorTexture`, que el generador salta), crearlo a mano con el shader `pokemon_layered`, la
+   textura `textures/*_col.png` y la UV del glb (sin `KHR_texture_transform` → `uv_scale = (1, 1)`, sin
+   `uv_pingpong_u` ni `uv_mirror_wrap`; con `scale [2, 1]` → como `pm0176/materials/BodyVco00.tres`), roughness y
+   metallic del glb, añadirlo a `_subresources.materials` del `.glb.import`, importar y comparar una captura antes y
+   después: debe verse igual.
+2. Si el modelo tiene formas además de normal/hembra, añadir su variante → id de HOME en `VARIANT_HOME`.
+3. Ejecutar el script con `--species pmXXXX`, importar, compilar, prueba y capturas (arriba).
+4. Comparar la captura con el shiny de HOME. Si un color sale mal (zonas pequeñas que el render no distingue),
+   corregirlo a mano en `palettes/pmXXXX_shiny.tres` (capas o `AlbedoOverride`) y **no** volver a ejecutar el
+   script para esa especie, o se pierde el retoque.
+5. Si el Pokémon tiene imagen 2D, añadir también `Resources/Pokemon/Img/pmXXXX/pmXXXX_shiny.png`.
+
+### Estado (2026-12-20)
+
+Generados para los 16 modelos: pm0175, 0176, 0315, 0321, 0349, 0350, 0376, 0406, 0407, 0442, 0443, 0444, 0445,
+0448, 0468, 0487 (Modificada y Origen). Prueba: 105 correctas, 0 fallos. Capturas en
+`exported/shiny/capturas` del repo de Blender. Togepi (pm0175) se rehízo el 2026-12-20: su cuerpo (`BodyVco`,
+`Body`, `BodySpc`) iba embebido en el glb y el script solo recoloreaba la boca; ahora tiene sus tres `.tres`
+(UV directa, misma textura `pm0175_00_Body_col.png`; captura antes/después igual salvo el antialias del borde) y su
+shiny intercambia rojo y azul. Prueba: 105 correctas, 0 fallos.
+
+**Retoque por zonas (pm0001 y pm0002, 2026-12-24):** en estos dos el script confundía zonas: bulbo de Bulbasaur amarillo
+oliva; hojas de Ivysaur oliva, manchas verde oscuro y boca ocre. Después de `make_shiny_textures.py` hay que ejecutar
+siempre `python Tools/Pokemon/retouch_shiny.py --species pm0001` (o `pm0002`, o ambas separadas por coma) y luego importar.
+Lleva cada zona a su color shiny de HOME por separado y deja lo demás (boca, dientes, uñas, tallo) como en la normal.
+En pm0002 añade además los ojos a la paleta (`l_eye`, `r_eye`: iris rojo → ámbar, como en HOME), que el generador no toca.
+Para otro Pokémon con el mismo problema, añadir sus colores y una función por material en `SPECIES` de ese script
+(sustituye a `retouch_shiny_pm0001.py`; el resultado de pm0001 es idéntico).
+
+**Venusaur (pm0003, 2026-12-24):** mismo problema (hojas oliva, pétalos rosados, ojos rojos): también está en `SPECIES` de
+`retouch_shiny.py`, con macho y hembra (materiales `.001`) en la misma pasada. Ejecutarlo siempre después de
+`make_shiny_textures.py --species pm0003`.
+
+**Charmander (pm0004, 2026-12-25):** piel amarilla y panza lima, llevadas a los colores de HOME por `retouch_shiny.py --species pm0004`,
+siempre después de `make_shiny_textures.py --species pm0004`. La llama no cambia: ese script se salta los materiales `fire`.
+
+**Charmeleon (pm0005, 2026-12-25):** igual, con `--species pm0005`. Cambia también el iris (azul → verde azulado, como en HOME).
+El iris es la capa 2 de `l_eye`/`r_eye`: en el `.blend` su azul solo está en la emisión (con fuerza 0), así que el extractor
+saca un azul casi negro. El de HOME, `Color(0.250980, 0.352941, 0.784314, 1)`, está puesto a mano en los dos materiales:
+hay que reponerlo antes de `retouch_shiny.py` si se vuelve a ejecutar `build_pokemon_assets.py`.
+
+**Charizard (pm0006, 2026-12-25):** piel gris, panza crema, alas granate e iris rojo, como en HOME, con `--species pm0006`. Tiene dos
+materiales de cuerpo (`body_a` y `body_b`) y la lengua usa uno de ellos. Su iris normal ya sale bien del `.blend`. El glb trae dos juegos
+de clips: `00xxx` en tierra (el que usan los roles) y `20xxx` volando, sin usar todavía.
+
+**Diez especies corregidas contra HOME (2026-12-26):** pm0176, 0349, 0350, 0376, 0406, 0407, 0442, 0443, 0448 y 0468, también en
+`SPECIES` de `retouch_shiny.py`; se ejecuta siempre después de `make_shiny_textures.py`. Opciones nuevas:
+- `"baked"`: para materiales que se pintan con máscara `lym`. Da a cada capa su color shiny y guarda el resultado en la textura.
+  No incluye `base_tint`: el shader lo aplica después y saldría dos veces (Spiritomb quedaba casi negro).
+- `"over"`: parte del shiny del generador en vez de la textura normal (solo Feebas).
+
+### Brillo al aparecer (2026-12-20)
+
+Un Pokémon shiny que sale de la Poké Ball suelta un brillo al estilo de Escarlata/Púrpura: destello suave en el
+centro, cuatro oleadas de estrellas de cuatro puntas de varios tamaños alrededor del cuerpo (blancas con tonos
+celeste, dorado y lila) y un polvo de chispitas que sube; dura 1,7 s. Nodo `Source/Pokemon/Overworld/
+PokemonShinySparkle3D.cs` (tamaños y tiempos en `Waves`, relativos al tamaño del Pokémon) y shader
+`Shaders/Pokemon/shiny_sparkle.gdshader` (quad hacia la cámara; brillo, giro y color por instancia). Lo crea
+`PokemonSummonEffect3D` (hijo `ShinySparkle`, propiedad `Sparkle`) y lo dispara a los 0,86 s de la aparición si su
+`Shiny` es true; `PokemonFollower3D` copia `Summon.Shiny = View.Shiny`, que viene de `shiny` en la partida. La
+vuelta a la Poké Ball no lo dispara. Capturas y comprobación (estrellas con shiny, ninguna sin él):
+`Tools/Pokemon/test_follower_shiny_sparkle_shots.gd` (con ventana; `-- noshiny` para el caso normal), guarda en
+`exported/shiny/capturas/sparkle` del repo de Blender.
+
+## Fuego (2026-12-25)
+
+**Regla de Andi:** todo Pokémon con fuego visible lleva una llama que crepita, realista y con un ligero humo.
+
+- **Llama:** `Shaders/Pokemon/pokemon_fire.gdshader` sobre la malla del modelo. Los colores salen del `.blend`; el resto usa los
+  valores por defecto del shader. Los que más se notan: `exposure` (brillo y halo), `grow` (tamaño), `turbulence` (lenguas
+  rotas), `sway` y `lick` (movimiento). Para una llama azul o morada, cambiar también `core_color`.
+- **Humo, pavesas, luz y chasquidos:** `Source/Pokemon/Appearance/PokemonFlame3D.cs`. Lo crean solo `PokemonView3D` y
+  `Pokemon3D` en todo modelo con ese shader; no se configura por especie. Todo se mide con el alto de la llama. Es hermano del
+  modelo, no hijo, así que el reflejo en el agua muestra la llama pero no el humo.
+- **UV de la llama:** el shader espera V = 0 en la punta y 1 en la base. pm0006 la trae de -2 a -1 y la llama salía separada de la
+  cola; `PokemonFlame3D` mide la fila y la pasa como `flame_uv_row`. Las pruebas de clips no lo veían: mirar siempre las capturas.
+- **Llama azul y megas de Z-A (pm0006_51, 2026-12-26):** el grupo `PokemonShaderby` guarda los colores sin brillo (máx. 1).
+  `build_pokemon_assets.py` lo detecta: los satura (`SDR_DEPTH`), les da brillo (`SDR_FIRE`) y pone un `core_color` claro del mismo tono. Con
+  menos saturación la llama se ve blanca. Las pavesas azules llevan menos energía (`CoolEmberEnergy` en `PokemonFlame3D`).
+- **Llama roja de Z-A (pm0006_52, 2026-12-26):** se detecta igual (un canal puede llegar a 1,00002: el umbral es 1,01), pero se satura menos
+  (`WARM_SDR_DEPTH` 1,3): con el valor de la azul salía roja plana, sin la base amarilla de HOME.
+- **Llama junto a la cara:** `smoke_amount` en su material (0,4 en `fire_a` de pm0006_51) aclara solo su humo. Se conserva al regenerar.
+- **Varias llamas:** un `PokemonFlame3D` por malla. pm0006_51 tiene dos: `fire_a` (las dos de la boca) y `fire_b` (cola). De noche
+  alumbra una sola luz, la de `PokemonLight3D`.
+- **Humo más o menos denso:** `opacity` en `pokemon_fire_smoke.gdshader`. **Luz:** `LightEnergy` en `PokemonFlame3D`.
+- **Pokémon nuevo:** `build_pokemon_assets.py` lo pone en los materiales `fire` (comprobado en los `.blend` de pm0004, pm0005,
+  pm0006 y pm0390). Pendiente: Ponyta (pm0077) usa `FireCore*` y `FireMask*` en varias mallas; hay que añadir ese caso al integrarlo.
+- **Pruebas:** `test_pokemon_fire.gd` (headless) y `test_fire_shots.gd` (con ventana, de día y de noche). Mirarlo también en
+  el mapa: a esa distancia la llama ocupa unos pocos píxeles.
+
+## Luz de noche (`visual.light`, 2026-12-25)
+
+**Regla de Andi:** un Pokémon con esta propiedad da luz, sea del tipo que sea, y se enciende y se apaga a la vez que las
+luces del mapa.
+
+```json
+"light": { "emits_light": true, "area_m": 3.5, "strength": "mid-low", "colors": ["yellow", "white"], "is_uniform": false }
+```
+
+- `area_m`: radio en el suelo, en metros. Pensado hasta 12.
+- **Una sola luz, que sale del Pokémon** (Andi, 2026-12-26: «Debería venir solo del Pokémon seguidor»). Lo más claro es él y se
+  apaga poco a poco al alejarse. Si sigue al jugador alcanza más, para alumbrar también por delante: los metros se cuentan desde
+  un punto cercano al jugador (`ReachShare`). Descartado: una luz de área junto a Cynthia más un brillo en el Pokémon; se veían
+  dos charcos de luz y uno parecía de ella.
+- **El jugador no brilla con ella.** Su sprite mira a la cámara: con el Pokémon detrás, el pelo se aclaraba más que el suelo y
+  parecía luz propia. `character_sprite_lit.gdshader` reconoce esta luz por su `LightSpecular` (0,23; `SpriteMark` ↔
+  `POKEMON_LIGHT_MARK`) y la reduce con `pokemon_light_gain` y `pokemon_light_softness`. Con las demás luces se ve igual que antes
+  (`Tools/Characters/test_sprite_light_match.gd`). No usar 0,23 en ninguna otra luz.
+- `strength`: `low`, `mid-low`, `medium`, `mid-high` o `high`. La energía de cada una está en `Strengths` (`PokemonLight3D.cs`).
+- `colors`: el primero es el principal; los demás se mezclan con él. `white`, `yellow`, `orange`, `red`, `pink`, `purple`, `blue`,
+  `cyan`, `green` o `"#rrggbb"`. Un nombre desconocido avisa en la consola.
+- `is_uniform`: `false` = parpadea y crepita, con intensidad y área variables (al compás de su llama si tiene). `true` = luz
+  fija. Si falta, fija.
+- **Código:** `Source/Pokemon/Appearance/PokemonLight3D.cs`, que crea `PokemonView3D`. El foco va encima del
+  Pokémon. De noche sustituye a la luz tenue de `PokemonFlame3D`. No da sombras.
+- **Horario:** no tiene uno propio. `Source/World/Environment/MapNightLights.cs` pregunta al `GlbLayerController` de la zona (18:00 a
+  7:00 ahora), con el mismo fundido. Sin mapa no alumbra; en los menús, `EmitsMapLight = false`.
+- **Formas y megas:** cada json lleva la suya; una forma con `overrides.visual.light` cambia la de la especie.
+- **Calibrar:** `test_light_map.gd` (con ventana) compara las 5 fuerzas en el mapa a las 22, fotografía el parpadeo y comprueba los
+  cruces de las 18:00 y las 07:00. Energías actuales: 1,7 / 2,6 / 3,6 / 4,8 / 6,2, con el
+  foco a una altura de 0,35 × área (1,5 a 3,2 m) y atenuación 0,8. `test_light_area.gd` (con ventana) compara antes y ahora por metros y con 2, 3,5, 7 y 12 m,
+  y mide el pelo del jugador (`--face up` es el peor caso).
+- **Pruebas:** `test_pokemon_light.gd` (headless) y `test_follower_map.gd -- --hour 22` (con ventana).
+
+## Color fiel al PNG (2026-12-26)
+
+**Regla de Andi:** con cualquier luz o sombra, el modelo conserva el color de su PNG de HOME, sin dejar de reflejar la luz.
+
+**Causa del aspecto lavado:** la luz ambiente del cielo de Sky3D. A las 12 aporta (1,2 · 1,5 · 2,3) desde arriba, más que el sol y con el doble de
+azul que de rojo. Además, las texturas de muchas especies son más pálidas que su PNG, y el tonemap ACES del mapa apaga los colores.
+
+- **Shader** (`pokemon_layered.gdshader`, grupo `color_fidelity`): acerca el color de la textura al PNG en OKLab, limita el ambiente
+  (`ambient_limit`, `ambient_tint`, `sky_reflection`) y pone un tope suave al total (`light_limit`). `light_tint` = cuánto tiñen sol, faroles y
+  llamas. Los blancos, grises y negros no se saturan (`neutral_chroma`). Los metales siguen reflejando el cielo.
+- **`Resources/Pokemon/3D/color_fit.json`:** ajuste por especie y variante (`pm0006`, `pm0006_shiny`), hasta 3 tonos: `hue` (tono de la textura,
+  grados OKLab), `turn` (giro), `chroma` y `light` (multiplicadores). Sin entrada vale `color_saturation` (1,3).
+- **C#:** `PokemonColorFit` (lo crean solos `PokemonView3D` y `Pokemon3D`) pasa al shader ese ajuste y la luz ambiente de su propio mundo, así que
+  vale para mapa, submenú y combate. La mide `Source/World/Environment/AmbientLightProbe.cs`; no cambia el entorno.
+- **Luz del cielo sin tirones:** leer el cielo para el fotograma hasta que la GPU termina, y con el día del mapa a 15 minutos reales tocaba cada 2 s.
+  Por eso sale de una tabla por altura del sol, `Resources/Materials/3D/Shared/sky_ambient.json` (una entrada por escena), y pasa de un valor a otro
+  en 1 s. **Si se cambia el cielo de Sky3D (o se añade clima), hay que rehacerla:** `GODOT --path . -s res://Tools/Pokemon/bake_sky_ambient.gd`
+  (con `-- --check` solo la compara; las nubes la apartan un 3-4 % de mediana). Un cielo sin tabla se sigue leyendo de la GPU.
+  Prueba de tirones: `Tools/Pokemon/test_color_hitches.gd` (60 s caminando; `--jump` salta 6 horas).
+- **Pokémon nuevo:** hereda todo. Para su ajuste propio hace falta su PNG en `Tools/Pokemon/_reference/home/`; repetir 3 veces los dos primeros pasos:
+  1. `GODOT --path . -s res://Tools/Pokemon/test_pokemon_color.gd -- --out C:/tmp/color --only pmXXXX`
+  2. `python Tools/Pokemon/fit_pokemon_color.py C:/tmp/color pmXXXX,pmXXXX_shiny`
+  3. `python Tools/Pokemon/measure_pokemon_color.py C:/tmp/color --all` (antes > ahora | HOME). Mirar siempre las fotos.
+- **Retocar una especie a mano:** cambiar su entrada y añadir `"manual": true`; el script ya no la toca. También se puede poner un parámetro
+  de `color_fidelity` en un `.tres`: `build_pokemon_assets.py` lo conserva.
+- **En el mapa:** `--mode map [--lights mediodia,sombra,tarde,farol,noche]`. **Coste:** `--mode cost` (unos 0,05 ms con el modelo llenando la pantalla).
+- **Megas:** su PNG de HOME tiene id propio (pm0003_51 = 10033, pm0006_51 = 10034, pm0006_52 = 10035, pm0009_51 = 10036; shiny en `shiny_<id>.png`). Una mega nueva se añade a
+  `home_path` de `measure_pokemon_color.py`; sin eso se compara con el PNG de la forma normal.
+- **Cuando el ajuste no basta:** los tonos actúan en un margen de unos 20° y no tocan los grises. Si dos zonas tienen el mismo tono, o si un
+  negro sale lavado, se corrige el color de la capa en `import_hints.json` (sRGB 0-1; el generador lo aplica y lo conserva):
+  `"layer_colors": {"body_a": {"1": [0.235, 0.25, 0.27]}}`. Solo cambia el normal; el shiny va en su paleta. En las megas, cuya paleta se escribe desde
+  los `_rare`, el shiny se corrige con `"layer_colors_shiny"`, mismo formato (pm0009_51, iris).
+  Usado en pm0006_51 (cuerpo negro) y pm0003_51 (hojas de abajo).
+- **Manchas pequeñas o máscara del ojo distintas de HOME:** `retouch_normal.py` (`spots` y `eye_mask`; se añade la especie a `SPECIES`). Usado en pm0008 y pm0009.
+- **Blancos teñidos:** la misma herramienta, con `whiten` (los tonos no sirven: no tocan los grises). Usado en pm0009.
+- **Pupila gris por el reflejo:** `"roughness": {"l_eye": 1.0, "r_eye": 1.0}` en `import_hints.json` (ojo mate). Usado en pm0009.
+- **Ajustados a mano:** los que llevan `"manual": true` en `color_fit.json`: pm0001, pm0006 (alas), pm0006_51 (alas y barriga), pm0006_52 (barriga; su
+  shiny, piel), pm0003_51_shiny
+  (cuerpo y hojas), pm0350_shiny, pm0376_shiny y pm0407_shiny.
+- **Diferencias que quedan:** la cruz de pm0376_shiny es algo más amarilla que en HOME, y las hojas de abajo de pm0003_51_shiny, más claras.
 
 ## Herramientas
 
@@ -64,12 +330,99 @@ máscara hace falta una textura de albedo shiny en `AlbedoOverride`.
   4. `python Tools/Pokemon/build_pokemon_assets.py C:/tmp/pkm` (procesa todo lo que haya en `C:/tmp/pkm`).
   5. Volver a Godot (reimporta el glb) y comprobar `pmXXXX.tscn`, o capturar:
      `Godot --path . -s res://Tools/Pokemon/capture_pokemon.gd -- <carpeta> pmXXXX`.
+  Una mega se hace igual con su id completo: glb en `3D/pm0003/pm0003_51/` y extracción en `C:/tmp/pkm/pm0003_51`.
+  Sus `.blend` traen una pista NLA por acción sin silenciar: silenciarlas al exportar y dejarlas como estaban después.
+  Las megas de Z-A no traen reposo normal, idle, dormir, comer ni caricias: `wait` usa `battlewait01_loop` y esos roles van a `null`.
   Reescribe materiales e `.import`; no toca escenas, paletas ni `data.json` existentes. Si el `.blend` usa un
-  grupo de nodos distinto de `ScVi*` o `mirrorTexture`, el material no se genera: hay que añadir ese caso.
+  grupo de nodos distinto de `ScVi*`, `PokemonShaderby*` o `mirrorTexture`, el material no se genera: hay que añadir ese caso.
 - Capturas: `Godot --path . -s res://Tools/Pokemon/capture_pokemon.gd -- <carpeta> [pmXXXX] ["x,y,z;…"]` (ventana, no
   headless; con id hace 8 vistas y primeros planos de los puntos dados).
 - Referencia de Blender: `blender -b pmXXXX.blend --python Tools/Pokemon/render_blender_reference.py -- <carpeta>`
   (EEVEE: arriba, 3/4, ojos de frente y primer plano de cada material de ojo; solo mallas visibles).
+
+## Mega-Charizard X (pm0006_51, 2026-12-26)
+
+- Forma 51 de `pm0006.json`; carpeta `3D/pm0006/pm0006_51/`. Mallas: cuerpo, ojos, lengua, `fire_a` y `fire_b`. Shiny de los materiales `_rare`.
+- 78 clips: 40 en tierra (`00xxx`, los que usan los roles) y 38 volando (`20xxx`, sin usar). Sin clips de dormir, comer ni reposo largo.
+- Caminar 0,81 m/s y correr 5,0 m/s. A 3 casillas en reposo y 5 caminando; caja 2,20 × 1,32 × 2,59 m. No cabe entre el laboratorio y el Centro
+  Pokémon: vuelve a su Poké Ball.
+- Pruebas: `test_follower_mega_charizard_x.gd`. Capturas: `Tools/Pokemon/_shots/megax/`.
+- `charizardite_x` está en la ficha y en la partida, pero `utils/items.json` está vacío: el objeto aún no existe como tal.
+
+## Mega-Charizard Y (pm0006_52, 2026-12-26)
+
+- Forma 52 de `pm0006.json`; carpeta `3D/pm0006/pm0006_52/`. Tres mallas; una sola llama, en la cola. Shiny de los materiales `_rare`.
+- 78 clips. Caminar 1,20 m/s y correr 7,20 m/s. A 4 casillas en reposo y 6 caminando; caja 2,73 × 1,50 × 3,8 m. Cabe en el 77 % de los pasos
+  del pueblo (Mega-Charizard X, 85 %). No cabe entre el laboratorio y el Centro Pokémon: vuelve a su Poké Ball.
+- Color: la barriga comparte tono con la piel y salía beige; lleva un tercer tono a mano, igual que la piel del shiny. Diferencias que quedan:
+  barriga algo menos saturada que en HOME; en el shiny, piel algo más clara e iris algo más rosado.
+- Pruebas: `test_follower_mega_charizard_y.gd`. Capturas: `Tools/Pokemon/_shots/megay/`.
+- `charizardite_y` está en la ficha y en la partida, pero `utils/items.json` está vacío: el objeto aún no existe como tal.
+
+## Squirtle (pm0007, 2026-12-26)
+
+- Nodos sueltos con `*_ao.png`, como pm0001. Mallas: cuerpo, ojos y caparazón. Sin fuego ni luz de noche.
+- 86 clips: 52 en tierra (`00xxx`, los que usan los roles) y 34 nadando (`10xxx`, sin usar: caminar 0,89 m/s y correr 2,96 m/s).
+- **No usar `wildbool02_start` ni `wildbool02_loop`:** estiran las piernas. Viene así en el `.blend` (huesos `*_foot_index` desplazados), no es de la exportación.
+- Ojos: el `.blend` trae el iris rosa y la pupila gris. Iris rojo y pupila negra de HOME en `layer_colors` de `import_hints.json`.
+- Shiny: `retouch_shiny.py --species pm0007` siempre después de `make_shiny_textures.py` (caparazón verde, iris rosa; la boca no cambia).
+  Sus dos texturas shiny se importan en BPTC (`compress/high_quality=true`): con S3TC la piel pálida salía a manchas.
+- Color: el caparazón lleva un tercer tono a mano, normal y shiny. `test_pokemon_color.gd` lo mira de frente y no lo ve: mirar la espalda.
+- Caminar 0,49 m/s y correr 2,90 m/s. A 1 casilla en reposo y 2 caminando; caja 0,31 × 0,30 × 0,43 m; cabe en el 100 % de los pasos del pueblo.
+  Al caminar las patas resbalan un poco, como en Charmander: el clip se acelera como mucho ×3 y haría falta ×7. Corriendo, no.
+- Pruebas: `test_follower_squirtle.gd`. Capturas: `Tools/Pokemon/_shots/squirtle/`.
+
+## Wartortle (pm0008, 2026-12-26)
+
+- Mismos nodos y materiales que Squirtle (`*_ao.png`; los ojos no traen `*_msk.png`). Mallas: cuerpo, ojos y caparazón. Sin fuego ni luz de noche.
+- 83 clips: 49 en tierra (`00xxx`, los que usan los roles) y 34 nadando (`10xxx`, sin usar). Ninguno deforma el modelo.
+- Ojos: iris castaño y pupila negra de HOME en `layer_colors` de `import_hints.json`. El iris está puesto más apagado que en HOME porque el tono del
+  caparazón de `color_fit.json` también lo mueve: si se cambia ese tono, hay que recalcular el iris (y `P8_IRIS` en `retouch_shiny.py`).
+- Shiny: `retouch_shiny.py --species pm0008` siempre después de `make_shiny_textures.py` (piel lila, orejas y cola menta, barriga naranja, caparazón
+  verde, iris castaño oscuro). Texturas shiny en BPTC y con mipmaps.
+- Color: el caparazón lleva un tercer tono a mano, normal y shiny; mirar la espalda.
+- Cara como en HOME: `python Tools/Pokemon/retouch_normal.py --species pm0008` y luego importar. Arregla dos cosas que trae mal el `.blend`:
+  la máscara del ojo (tapaba de negro la mitad de arriba del iris; vale para normal y shiny) y las mejillas del normal (salían violetas porque
+  comparten tono con la piel). `build_pokemon_assets.py` ya lo ejecuta al regenerar. Parte de los PNG que Godot saca del `.glb`, así que se puede
+  repetir. **Repetirlo si se cambia `pm0008` en `color_fit.json`:** el color de las mejillas se calcula con ese ajuste. El shiny lee la textura
+  original del `.glb`, no la retocada.
+- Caminar 0,79 m/s y correr 2,93 m/s. A 1 casilla en reposo y 2 caminando; caja 0,68 × 0,69 × 0,90 m; cabe en el 100 % de los pasos del pueblo.
+  Al caminar las patas resbalan un poco, menos que en Squirtle.
+- Pruebas: `test_follower_wartortle.gd`. Capturas: `Tools/Pokemon/_shots/wartortle/`.
+
+## Blastoise (pm0009, 2026-12-26)
+
+- Mallas: cuerpo, ojos, caparazón con cañones y `jet`. **`jet` es el chorro de agua de los cañones:** es la única que usa el material `body_c` y está
+  oculta en `import_hints.json`. Ningún clip la enseña; servirá para los ataques de agua. Sin fuego ni luz de noche.
+- 80 clips: 52 en tierra (`00xxx`) y 28 nadando (`10xxx`, sin usar). `10030_walk01_loop` y `10100_run01_loop` estiran las patas (×2,1) ya en el
+  `.blend`: mirarlos antes de usarlos en el agua.
+- Ojos como en HOME (casi negros, iris castaño abajo; verde en el shiny): `eye_mask` de `retouch_normal.py`. En su máscara el iris es el canal 2 y lo
+  oscuro, el 1, al revés que en pm0008. Además, `layer_colors` y ojo mate (`roughness`).
+- Borde del caparazón y cañones: el `.blend` los trae lavanda; `whiten` los deja blancos y grises.
+- Shiny: `retouch_shiny.py --species pm0009` siempre después de `make_shiny_textures.py`, y luego importar (piel lila, caparazón verde, borde de las
+  compuertas castaño claro). Texturas en BPTC.
+- Color: tonos de barriga y caparazón a mano, normal y shiny. Quedan la barriga algo menos saturada y los cañones algo más grises que en HOME.
+- Caminar 0,81 m/s y correr 2,22 m/s. A 2 casillas en reposo y 3 caminando; caja 1,25 × 1,02 × 1,36 m; cabe en el 95 % de los pasos del pueblo.
+  Entra justo en el paso de 1,3 m junto al Centro Pokémon: si da la vuelta en el fondo, las esquinas de su caja rozan la pared unas décimas de segundo
+  (`test_follower_map.gd` lo cuenta como «fotogramas dentro de algo») y vuelve a la Poké Ball.
+- Pruebas: `test_follower_blastoise.gd`. Capturas: `Tools/Pokemon/_shots/blastoise/`.
+
+## Mega-Blastoise (pm0009_51, 2026-12-26)
+
+- 87 clips: 44 en tierra (`00xxx`) y 43 nadando (`10xxx`, sin usar). Sin fuego ni luz de noche. Los cañones no se meten en el caparazón en ningún clip.
+- **Mallas ocultas:** `closed`, `left_armclosed` y `right_armclosed`, las tapas del caparazón y los brazos sin cañón. En el `.blend` están visibles a la vez
+  que los cañones y tapan la abertura negra que se ve en HOME. `build_pokemon_assets.py` deja `hidden_meshes` vacío en esta mega: si se vuelve a
+  ejecutar, hay que ponerlas otra vez en `import_hints.json`.
+- **Reimportar tras tocar solo `import_hints.json`:** Godot compara el md5 del `.glb`, así que cambiarle la fecha no basta; hay que borrar
+  `.godot/imported/pm0009_51.glb-*.md5` y ejecutar `--import`.
+- Color: caparazón a mano (tercer tono); iris y negros con `layer_colors`; iris shiny con `layer_colors_shiny`.
+- **Línea clara en medio de la boca:** la textura es media cara reflejada y el filtrado mezclaba el borde opuesto en el pliegue. Corregido en
+  `pokemon_layered.gdshader` (`remap_uv`) para todos los que usan `uv_pingpong_u`; en los demás cambian unos pocos píxeles.
+- Quedan: la boca del shiny, más roja que en HOME (comparte color con la normal y sus 3 tonos ya están usados); la cinta negra del cañón, algo más
+  clara; y el ojo, sin la línea oscura del párpado de abajo.
+- Caminar 0,75 m/s y correr 3,13 m/s. A 2 casillas en reposo y 3 caminando; caja 2,01 × 1,50 × 1,82 m; cabe en el 87 % de los pasos del pueblo. No cabe en el
+  paso junto al Centro Pokémon: vuelve a la Poké Ball y sale después.
+- Pruebas: `test_follower_mega_blastoise.gd`. Capturas: `Tools/Pokemon/_shots/megablastoise/`.
 
 ## Reglas para todo Pokémon nuevo (Andi, 15-12-2026)
 

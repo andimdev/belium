@@ -1,22 +1,33 @@
 extends SceneTree
 ## Captura de comprobación de los Pokémon 3D (ventana, no headless):
 ##   Godot --path . -s res://Tools/Pokemon/capture_pokemon.gd -- <carpeta_salida> [pmXXXX]
-## Con un id, solo ese Pokémon y varias vistas (pmXXXX_v0.png…): lados, arriba, detrás y acercamientos.
+## Con un id (o id:forma, p. ej. pm0487:1), solo ese Pokémon y varias vistas (pmXXXX_v0.png…): lados, arriba, detrás y acercamientos.
 ## Tercer argumento opcional "x,y,z;x,y,z": primeros planos de esos puntos (p. ej. los ojos), pmXXXX_p0.png…
+## Con --shiny en cualquier sitio, la variante shiny (Pokemon3D.Shiny).
 ## Carga cada res://Resources/Pokemon/3D/pmXXXX/pmXXXX.tscn, lista sus materiales y guarda una captura por Pokémon.
 
 const ROOT := "res://Resources/Pokemon/3D"
 
-## Todas las carpetas pmXXXX que tienen su pmXXXX.tscn.
+## Todas las carpetas pmXXXX que tienen su pmXXXX.tscn, y dentro de ellas las megas (pm0003/pm0003_51).
 func _all_ids() -> Array:
 	var ids := []
 	for dir in DirAccess.get_directories_at(ROOT):
-		if FileAccess.file_exists("%s/%s/%s.tscn" % [ROOT, dir, dir]):
-			ids.append(dir)
+		for id in [dir] + Array(DirAccess.get_directories_at(ROOT.path_join(dir))):
+			if FileAccess.file_exists("%s/%s.tscn" % [_folder(id), id]):
+				ids.append(id)
 	return ids
+
+
+## Carpeta de un id: pm0003 → 3D/pm0003; pm0003_51 → 3D/pm0003/pm0003_51.
+func _folder(id: String) -> String:
+	var species := id.get_slice("_", 0)
+	return "%s/%s" % [ROOT, id] if species == id else "%s/%s/%s" % [ROOT, species, id]
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	var shiny := "--shiny" in args
+	if shiny:
+		args.remove_at(args.find("--shiny"))
 	var out_dir: String = args[0] if args.size() > 0 else OS.get_user_data_dir()
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	root.size = Vector2i(720, 720)
@@ -45,13 +56,19 @@ func _initialize() -> void:
 		views = [[Vector3(0, 0.2, 1), 1.0], [Vector3(0, 0.2, -1), 1.0], [Vector3(1, 0.2, 0), 1.0],
 			[Vector3(-1, 0.2, 0), 1.0], [Vector3(0.01, 1, 0), 1.0], [Vector3(0.3, 0.3, 1), 0.45],
 			[Vector3(-0.3, 0.3, 1), 0.45], [Vector3(0.3, 0.6, -1), 0.5]]
-	for id in ids:
-		var path := "res://Resources/Pokemon/3D/%s/%s.tscn" % [id, id]
+	for entry in ids:
+		# "pm0487:1" = forma 1 (Pokemon3D.FormIndex); las capturas salen como pm0487_f1_v0.png…
+		var id: String = str(entry).get_slice(":", 0)
+		var tag: String = str(entry).replace(":", "_f")
+		var path := "%s/%s.tscn" % [_folder(id), id]
 		var packed: PackedScene = load(path)
 		if packed == null:
 			printerr("NO SE CARGA ", path)
 			continue
 		var poke: Node3D = packed.instantiate()
+		if ":" in str(entry):
+			poke.set(&"FormIndex", int(str(entry).get_slice(":", 1)))
+		poke.set(&"Shiny", shiny)
 		root.add_child(poke)
 		await process_frame
 		var aabb := _visible_aabb(poke)
@@ -68,7 +85,7 @@ func _initialize() -> void:
 				await process_frame
 			await RenderingServer.frame_post_draw
 			var img := root.get_texture().get_image()
-			var name: String = id if views.size() == 1 else "%s_v%d" % [id, v]
+			var name: String = tag if views.size() == 1 else "%s_v%d" % [tag, v]
 			img.save_png(out_dir.path_join(name + ".png"))
 		if args.size() > 2:
 			var points: PackedStringArray = args[2].split(";")
@@ -82,7 +99,7 @@ func _initialize() -> void:
 				for i in 8:
 					await process_frame
 				await RenderingServer.frame_post_draw
-				root.get_texture().get_image().save_png(out_dir.path_join("%s_p%d.png" % [id, p]))
+				root.get_texture().get_image().save_png(out_dir.path_join("%s_p%d.png" % [tag, p]))
 		print("CAPTURA ", id, " aabb=", aabb)
 		poke.queue_free()
 		await process_frame

@@ -1,10 +1,11 @@
 extends SceneTree
-## Prueba: el Pokémon seguidor respeta las colisiones del mapa sin tener colisiones propias
+## Prueba: el Pokémon seguidor respeta las colisiones del mapa con la caja de su tamaño
 ## (Source/Pokemon/Overworld/PokemonFollower3D.Placement.cs), en un mundo vacío con paredes de prueba:
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_collisions.gd
 ## 1) Encerrado sin sitio: no aparece. 2) Con sitio pero una pared detrás: aparece donde cabe.
-## 3) Al pararse con su sitio dentro de una pared: se aparta a una casilla libre. 4) Al volver a correr recupera
-## su distancia y corre siempre en la dirección del jugador. Usa el seguidor de la partida real sin escribir nada.
+## 3) Una pared aparece encima de él: a los dos pasos del jugador vuelve a su Poké Ball y sale solo más adelante.
+## 4) Al volver a correr recupera su distancia y corre siempre en la dirección del jugador. Pasillos y primeros pasos:
+## test_follower_narrow.gd. Usa el seguidor de la partida real sin escribir nada.
 
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 var _ok := 0
@@ -105,26 +106,28 @@ func _run() -> void:
 	wall_behind.queue_free()
 	await _settle()
 
-	# 3) Caminar un poco y parar; luego una pared donde quedará al pararse tras un paso más.
+	# 3) Caminar un poco y parar; luego una pared justo encima del Pokémon.
 	await _hold(&"move_right", 1.0)
 	await create_timer(1.5).timeout
 	_check(bool(follower.call(&"IsBodyClearNow")), "tras caminar está libre")
 	var trap := _wall(follower.global_position, Vector3(1.0 * cell, 2.0, 1.0 * cell))
 	await _settle()
-	await _hold(&"move_right", 0.2)
-	var parked := false
-	var end := Time.get_ticks_msec() + 3000
-	while Time.get_ticks_msec() < end:
+	var recalled := false
+	var came_out := false
+	Input.action_press(&"move_right")
+	var end := Time.get_ticks_msec() + 7000
+	while Time.get_ticks_msec() < end and not came_out:
 		await process_frame
-		parked = parked or bool(follower.get(&"IsParking"))
-	await create_timer(0.5).timeout
-	print("  se aparta: ", parked, "  posición ", follower.global_position, "  jugador ", player.global_position)
-	_check(bool(follower.call(&"IsBodyClearNow")), "al pararse junto a la pared se aparta a un sitio libre")
-	var far := Vector2(follower.global_position.x - player.global_position.x, follower.global_position.z - player.global_position.z).length()
-	_check(far <= cell * (float(follower.get(&"RestCellsBehind")) + 1.6), "y sigue cerca del jugador (%.2f m)" % far)
+		recalled = recalled or bool(follower.get(&"IsRecalling"))
+		came_out = recalled and bool(follower.get(&"IsSummoning"))
+	Input.action_release(&"move_right")
+	await create_timer(2.0).timeout
+	_check(recalled, "con una pared encima vuelve a su Poké Ball al alejarse el jugador")
+	_check(came_out and bool(follower.get(&"IsActive")), "y sale solo cuando hay sitio")
+	_check(bool(follower.call(&"IsBodyClearNow")), "en un sitio libre")
 
 	# 4) Al volver a correr retoma el camino y recupera su distancia de reposo. Regla fija: mientras se mueve con el
-	# jugador corre en su misma dirección (+X), nunca de lado, aunque vuelva a su camino desde donde se apartó.
+	# jugador corre en su misma dirección (+X), nunca de lado.
 	trap.queue_free()
 	await _settle()
 	var has_run := InputMap.has_action(&"run")

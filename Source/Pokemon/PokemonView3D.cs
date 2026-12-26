@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.Pokemon.Appearance;
 using Belium.Pokemon.Playback;
 using Belium.Pokemon.Species;
 using Godot;
@@ -40,6 +41,7 @@ public partial class PokemonView3D : Node3D
 
 	private string _speciesId = "";
 	private string _gender = "";
+	private int _form;
 	private string _modelPath = "";
 	private int _variantIndex;
 	private string _loadingPath = "";
@@ -59,12 +61,44 @@ public partial class PokemonView3D : Node3D
 				return;
 			string previousModel = SpeciesData?.Visual.ModelPath ?? "";
 			_speciesId = value ?? "";
-			SpeciesData = PokemonSpeciesCatalog.Get(_speciesId);
+			SpeciesData = PokemonSpeciesCatalog.GetForm(_speciesId, _form);
 			if (SpeciesData != null && (_modelPath.Length == 0 || _modelPath == previousModel))
 				_modelPath = SpeciesData.Visual.ModelPath;
 			ApplyGender();
 			if (IsInsideTree())
 				Reload();
+		}
+	}
+
+	/// <summary>
+	/// Forma del ejemplar (<c>form</c> del guardado, <c>forms.list[].index</c> del json). Cambia los datos de especie
+	/// (roles, overworld…) y la variante del modelo si la forma trae <c>visual.model_variant</c>, o el modelo entero si
+	/// tiene el suyo (megas, p. ej. 51 = <c>pm0003_51</c>). Para cambiar a la vez de especie y de forma, usar
+	/// <see cref="ShowSpecies"/>.
+	/// </summary>
+	[Export(PropertyHint.Range, "0,99,1")]
+	public int Form
+	{
+		get => _form;
+		set
+		{
+			value = Mathf.Max(0, value);
+			if (_form == value)
+				return;
+			_form = value;
+			if (_speciesId.Length == 0)
+				return;
+			string previousModel = SpeciesData?.Visual.ModelPath ?? "";
+			SpeciesData = PokemonSpeciesCatalog.GetForm(_speciesId, _form);
+			string model = SpeciesData?.Visual.ModelPath ?? "";
+			bool ownModel = model.Length > 0 && model != previousModel && _modelPath == previousModel;
+			if (!ownModel)
+				_actions?.SetVisual(SpeciesData?.Visual);	// los roles de la forma nueva, antes de cambiar de variante
+			ApplyGender();
+			if (ownModel)
+				ModelPath = model;	// la forma trae su propio glb: sus roles empiezan al cargarlo
+			else
+				SetupLight();
 		}
 	}
 
@@ -114,6 +148,30 @@ public partial class PokemonView3D : Node3D
 		}
 	}
 
+	/// <summary>
+	/// Colores shiny: aplica la paleta <c>palettes/pmXXXX_shiny.tres</c> que está junto al modelo (la generan
+	/// <c>Tools/Pokemon/make_shiny_textures.py</c> desde los renders de Pokémon HOME). Sin paleta no cambia nada.
+	/// </summary>
+	[Export]
+	public bool Shiny
+	{
+		get => _shiny;
+		set
+		{
+			if (_shiny == value)
+				return;
+			_shiny = value;
+			if (Model != null)
+				ApplyShiny();
+		}
+	}
+	private bool _shiny;
+	private PokemonColorFit _colorFit;
+	private string _spawnedPath = "";
+
+	/// <summary>True si el modelo cargado tiene ahora mismo los colores shiny puestos.</summary>
+	public bool IsShinyApplied { get; private set; }
+
 	/// <summary>Rol que empieza al cargar, si hay datos de especie. Vacío = ninguno.</summary>
 	[Export] public string AutoplayAction { get; set; } = "wait";
 
@@ -162,6 +220,25 @@ public partial class PokemonView3D : Node3D
 	/// <summary>Pestañeos hechos desde que se cargó el modelo (pruebas).</summary>
 	public int BlinkCount { get; private set; }
 
+	/// <summary>
+	/// Da luz de noche, a la vez que las luces del mapa, si su especie la tiene (<c>visual.light</c>). En los menús, false.
+	/// </summary>
+	[Export] public bool EmitsMapLight { get; set; } = true;
+
+	/// <summary>
+	/// Hacia quién se adelanta esa luz para alumbrarle el camino (el seguidor pone aquí al jugador). Null = alrededor del Pokémon.
+	/// </summary>
+	public Node3D LightFocus
+	{
+		get => _lightFocus;
+		set
+		{
+			_lightFocus = value;
+			if (IsInstanceValid(_light))
+				_light.Focus = value;
+		}
+	}
+
 	/// <summary>En el juego, true carga en segundo plano. En el editor siempre se carga al momento.</summary>
 	[Export] public bool LoadInBackground { get; set; } = true;
 
@@ -184,6 +261,8 @@ public partial class PokemonView3D : Node3D
 	public string CurrentActionPhase => (_actions?.CurrentPhase ?? PokemonActionPlayer.Phase.None).ToString();
 
 	private readonly PokemonFormSelector _variants = new();
+	private readonly PokemonPaletteApplier _palette = new();
+	private static readonly Dictionary<string, PokemonPalette> ShinyPalettes = new();
 	private AnimationTree _overlayTree;
 	private bool _overlayActive;
 	private string _overlayClip = "";
@@ -196,6 +275,9 @@ public partial class PokemonView3D : Node3D
 	private double _overlayT;
 	private float _overlayPeak;
 	private PokemonActionPlayer _actions;
+	private List<PokemonFlame3D> _fires = new();
+	private PokemonLight3D _light;
+	private Node3D _lightFocus;
 	private string _pendingAction = "";
 	private AnimationPlayer _blinkPlayer;	// hermano del AnimationPlayer del modelo; solo anima los párpados
 	private double _blinkIn;
@@ -212,6 +294,18 @@ public partial class PokemonView3D : Node3D
 	{
 		_loadingPath = "";
 		SetProcess(false);
+	}
+
+	/// <summary>
+	/// Cambia especie y forma de una vez. Asignar <see cref="Form"/> y luego <see cref="SpeciesId"/> cargaría por el
+	/// camino la forma nueva de la especie anterior (p. ej. Venusaur al pasar de su mega a otro Pokémon).
+	/// </summary>
+	public void ShowSpecies(string speciesId, int form)
+	{
+		if (_speciesId != speciesId)
+			_form = Mathf.Max(0, form);	// los datos se leen al asignar la especie
+		SpeciesId = speciesId;
+		Form = form;
 	}
 
 	/// <summary>Cambia el modelo (igual que asignar <see cref="ModelPath"/>).</summary>
@@ -659,6 +753,8 @@ public partial class PokemonView3D : Node3D
 		model.Name = ModelNodeName;
 		AddChild(model);	// sin Owner: no se guarda dentro de la escena que usa este nodo
 		Model = model;
+		_spawnedPath = path;
+		IsShinyApplied = false;
 		Animations = FindAnimationPlayer(model);
 		if (Animations != null)
 		{
@@ -672,9 +768,24 @@ public partial class PokemonView3D : Node3D
 			}
 		}
 		_variants.Show(Model, _variantIndex);
+		ApplyShiny();
 		StartAutoplay();
 		SetupBlink();
+		_fires = PokemonFlame3D.Attach(this, model);	// humo, pavesas y luz si el modelo tiene llamas
+		SetupLight();
+		_colorFit = PokemonColorFit.Attach(this, model);	// el cielo no le lava el color
+		_colorFit?.SetVariant(path.GetFile().GetBaseName(), _shiny);
 		EmitSignal(SignalName.ModelLoaded, model);
+	}
+
+	/// <summary>Luz de <c>visual.light</c> para el modelo cargado (cambia con la especie y la forma).</summary>
+	private void SetupLight()
+	{
+		if (IsInstanceValid(_light))
+			_light.QueueFree();
+		_light = Model != null && EmitsMapLight ? PokemonLight3D.Attach(this, Model, SpeciesData?.Visual.Light, _fires) : null;
+		if (_light != null)
+			_light.Focus = _lightFocus;
 	}
 
 	private void StartAutoplay()
@@ -692,10 +803,45 @@ public partial class PokemonView3D : Node3D
 			PlayClipBlended(AutoplayClip, 0);
 	}
 
+	/// <summary>Ruta de la paleta shiny del modelo: <c>&lt;carpeta del glb&gt;/palettes/&lt;nombre&gt;_shiny.tres</c>.</summary>
+	public static string ShinyPalettePath(string modelPath)
+	{
+		if (string.IsNullOrEmpty(modelPath))
+			return "";
+		return $"{modelPath.GetBaseDir()}/palettes/{modelPath.GetFile().GetBaseName()}_shiny.tres";
+	}
+
+	/// <summary>Paleta shiny de un modelo (se lee una vez por ruta), o null si no tiene.</summary>
+	public static PokemonPalette GetShinyPalette(string modelPath)
+	{
+		string path = ShinyPalettePath(modelPath);
+		if (path.Length == 0)
+			return null;
+		if (ShinyPalettes.TryGetValue(path, out PokemonPalette cached))
+			return cached;
+		PokemonPalette palette = ResourceLoader.Exists(path) ? ResourceLoader.Load<PokemonPalette>(path) : null;
+		ShinyPalettes[path] = palette;
+		return palette;
+	}
+
+	private void ApplyShiny()
+	{
+		if (Model == null)
+			return;
+		if (IsInstanceValid(_colorFit))
+			_colorFit.SetVariant(_spawnedPath.GetFile().GetBaseName(), _shiny);
+		PokemonPalette palette = _shiny ? GetShinyPalette(_spawnedPath) : null;
+		if (palette == null && !IsShinyApplied)
+			return;
+		_palette.Apply(Model, palette);
+		IsShinyApplied = palette != null;
+	}
+
 	private void ApplyGender()
 	{
-		if (SpeciesData != null && SpeciesData.Visual.GenderDifferences)
-			VariantIndex = SpeciesData.Visual.VariantFor(_gender);
+		if (SpeciesData == null || (!SpeciesData.Visual.GenderDifferences && SpeciesData.Visual.ModelVariant < 0))
+			return;
+		VariantIndex = SpeciesData.Visual.VariantFor(_gender);
 	}
 
 	private void ApplyVariant()
@@ -765,6 +911,16 @@ public partial class PokemonView3D : Node3D
 		_overlayTree = null;	// es hijo del modelo: se va con él
 		_blinkPlayer = null;	// también
 		BlinkTrackCount = 0;
+		foreach (PokemonFlame3D fire in _fires)
+			if (IsInstanceValid(fire))
+				fire.QueueFree();
+		_fires.Clear();
+		if (IsInstanceValid(_light))
+			_light.QueueFree();
+		_light = null;
+		if (IsInstanceValid(_colorFit))
+			_colorFit.QueueFree();
+		_colorFit = null;
 		if (_actions != null)
 		{
 			_actions.Looping -= OnActionLooping;
@@ -778,6 +934,7 @@ public partial class PokemonView3D : Node3D
 		RemoveChild(Model);
 		Model.QueueFree();
 		Model = null;
+		IsShinyApplied = false;
 		Animations = null;
 	}
 

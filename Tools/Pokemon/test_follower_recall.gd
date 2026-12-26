@@ -2,11 +2,11 @@ extends SceneTree
 ## Prueba: al elegir otro seguidor, el que está fuera vuelve a su Poké Ball (rayo rojo, luz blanca, se encoge y
 ## desaparece en un destello) y después sale el nuevo con su aparición (PokemonSummonEffect3D.PlayRecall).
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_recall.gd
-## Usa la partida real solo en memoria (SetFollower, sin guardar): Metagross (c0376001) → Togepi (c0175001).
+## Usa la partida real solo en memoria (SetFollower, sin guardar): Metagross (c0376001) → el quinto del equipo.
 
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const FIRST := "c0376001"
-const SECOND := "c0175001"
+var _second := {}	# resumen del quinto del equipo
 var _ok := 0
 var _fail := 0
 
@@ -43,6 +43,7 @@ func _run() -> void:
 		return
 	var original := str(partida.call(&"GetFollower"))
 	_check(bool(partida.call(&"SetFollower", FIRST)), "Metagross puede ser seguidor")
+	_second = (partida.call(&"GetPartySummary") as Array)[4]
 
 	var world := Node3D.new()
 	root.add_child(world)
@@ -65,7 +66,7 @@ func _run() -> void:
 	_check(str(view.get(&"SpeciesId")) == "pm0376", "primero está Metagross (%s)" % view.get(&"SpeciesId"))
 
 	# Cambio de seguidor: primero vuelve el que está fuera.
-	partida.call(&"SetFollower", SECOND)
+	partida.call(&"SetFollower", _second["uid"])
 	var t0 := Time.get_ticks_msec()
 	var recalling_seen := false
 	var old_species_during := true
@@ -104,9 +105,9 @@ func _run() -> void:
 		if summoned and not bool(follower.get(&"IsSummoning")):
 			break
 		await process_frame
-	_check(str(view.get(&"SpeciesId")) == "pm0175", "después está Togepi (%s)" % view.get(&"SpeciesId"))
-	_check(summoned, "Togepi sale con la aparición de la Poké Ball")
-	_check(await _wait_out(follower), "Togepi queda fuera y se ve")
+	_check(str(view.get(&"SpeciesId")) == str(_second["species"]), "después está el nuevo (%s)" % view.get(&"SpeciesId"))
+	_check(summoned, "el nuevo sale con la aparición de la Poké Ball")
+	_check(await _wait_out(follower), "el nuevo queda fuera y se ve")
 
 	# Quitar el seguidor también lo devuelve a la Poké Ball.
 	partida.call(&"SetFollower", "")

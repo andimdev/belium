@@ -8,7 +8,7 @@ namespace Belium.Pokemon.Species;
 /// <summary>Un tipo de <c>Resources/Pokemon/utils/types.json</c>.</summary>
 public sealed class PokemonType
 {
-	/// <summary>Clave del json (<c>agua</c>); es lo que usan las especies.</summary>
+	/// <summary>Clave del json, en inglés (<c>water</c>); es lo que usan las especies.</summary>
 	public string Key { get; init; } = "";
 	public int Id { get; init; }
 	public string DisplayName { get; init; } = "";

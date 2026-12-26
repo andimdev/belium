@@ -1,0 +1,34 @@
+POÉKDEX NACIONAL
+
+- 0001 Bulbasaur
+- 0002 Ivysaur
+- 0003 Venusaur
+- 0003_51 Mega-Venusaur
+- 0004 Charmander
+- 0005 Charmeleon
+- 0006 Charizard
+- 0006_51 Mega-Charizard X
+- 0006_52 Mega-Charizard Y
+- 0007 Squirtle
+- 0008 Wartortle
+- 0009 Blastoise
+- 0009_51 Mega-Blastoise
+- 0175 Togepi
+- 0176 Togetic
+- 0315 Roselia
+- 0321 Wailord
+- 0349 Feebas
+- 0350 Milotic
+- 0376 Metagross
+- 0406 Budew
+- 0407 Roserade
+- 0442 Spiritomb
+- 0443 Gible
+- 0444 Gabite
+- 0445 Garchomp
+- 0445_51 Mega-Garchomp ------ In Progress
+- 0445_52 Mega-Garchomp Z ---- In Progress
+- 0448 Lucario
+- 0468 Togekiss
+- 0487 Giratina
+- 

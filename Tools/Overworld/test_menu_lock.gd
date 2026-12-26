@@ -41,7 +41,9 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 ## Pulsa una dirección y prueba las cuatro hasta encontrar una libre.
 func _try_walk(player: Node) -> float:
-	for action: StringName in [&"move_down", &"move_up", &"move_left", &"move_right"]:
+	# En cruz: un toque hacia el lado contrario al que mira solo gira (test_tap_turn.gd).
+	player.call(&"SetFacing", &"down")
+	for action: StringName in [&"move_down", &"move_left", &"move_up", &"move_right"]:
 		var start: Vector3 = player.global_position
 		Input.action_press(action)
 		# Pulso corto: a 3.4 m/s una casilla dura ~18 frames y 20 encadenaban otra.
@@ -78,7 +80,7 @@ func _run() -> void:
 	_check(not paused, "el árbol NO está en pausa")
 	var start: Vector3 = player.global_position
 	var s0 := _started
-	for action: StringName in [&"move_down", &"move_up", &"move_left", &"move_right"]:
+	for action: StringName in [&"move_down", &"move_left", &"move_up", &"move_right"]:
 		Input.action_press(action)
 		await _frames(20)
 		Input.action_release(action)
@@ -97,8 +99,9 @@ func _run() -> void:
 	_check(absf(moved - 1.0) < 0.01, "tras cerrar el menú avanza una casilla (%.3f m)" % moved)
 
 	# 3) Abrir el menú a mitad de paso: termina la casilla y se detiene.
-	var dirs: Array[StringName] = [&"move_down", &"move_up", &"move_left", &"move_right"]
+	var dirs: Array[StringName] = [&"move_down", &"move_left", &"move_up", &"move_right"]
 	var stopped_ok := false
+	player.call(&"SetFacing", &"down")
 	for action in dirs:
 		var s1 := _started
 		var from: Vector3 = player.global_position

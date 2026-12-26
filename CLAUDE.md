@@ -139,6 +139,11 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - Shader `Shaders/Pokemon/pokemon_layered.gdshader`; materiales `pmXXXX/materials/*.tres` enlazados como externos en el `.glb.import` (respaldo `.before_pokemon_shader.bak`); texturas originales en `pmXXXX/textures/`. pm0321 (grupo `mirrorTexture`, UV reflejada) usa el mismo shader con los parámetros `uv_*`.
 - Escena `pmXXXX/pmXXXX.tscn` con `Source/Pokemon/Pokemon3D.cs` (forma visible, shiny por `PokemonPalette`, `data.json` vacío). Sin animación, movimiento ni colisión (pedido de Andi).
 - Mallas ocultas en el `.blend` (p. ej. ojos `eye_b` de pm0376) se ocultan al importar: `pmXXXX/import_hints.json` + `Tools/Pokemon/pokemon_post_import.gd` (`import_script/path`).
+- **Fuego (regla de Andi, 2026-12-25):** todo Pokémon con fuego visible lleva `Shaders/Pokemon/pokemon_fire.gdshader` (llama que crepita); `Source/Pokemon/Appearance/PokemonFlame3D.cs` le añade solo humo ligero, pavesas y luz. Guía: `Docs/pokemon_3d.md` §Fuego.
+- **Luz de noche (regla de Andi, 2026-12-25):** un Pokémon con `visual.light` da luz a la vez que las luces del mapa (`PokemonLight3D`, `MapNightLights`); `is_uniform: false` parpadea. Guía: `Docs/pokemon_3d.md` §Luz de noche.
+- **Color fiel al PNG (regla de Andi, 2026-12-26):** con cualquier luz el modelo conserva el color de su PNG de HOME. `PokemonColorFit` + `color_fit.json`; un Pokémon nuevo necesita su entrada (`fit_pokemon_color.py`). Guía: `Docs/pokemon_3d.md` §Color fiel al PNG.
+- **Estándar (regla de Andi, 2026-12-26):** con cada Pokémon o mega nuevo se recorre entera la lista de `Docs/pokemon_3d.md` §Estándar, sin que lo pida.
+- **Habilidades:** formato, momentos y cálculo en combate en `Docs/habilidades_combate.md`; añadir allí cada habilidad nueva. El combate aún no lee `abilities.json`.
 - Shiny: los `.blend` no los traen; plantillas en `pmXXXX/palettes/pmXXXX_shiny.tres`. Detalle y cómo añadir Pokémon: `Docs/pokemon_3d.md`.
 
 ## 5. Técnicas usadas (receta de cada una)

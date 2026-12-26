@@ -38,6 +38,12 @@ size = Vector3(0.57, 4.65, 0.55)
 [sub_resource type="BoxShape3D" id="BoxShape3D_sandgem_5"]
 size = Vector3(4.56, 5.25, 5.35)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_ktss0"]
+size = Vector3(0.91259766, 7.0374756, 0.8691406)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fw3xl"]
+size = Vector3(6.827503, 5.98658, 21.996933)
+
 [node name="SandGem Town" type="Node3D" unique_id=1737519846]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 67.47157, 0, 94.203575)
 
@@ -857,17 +863,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.379093, 0, -17.595978)
 [node name="Lamp1" parent="Props" unique_id=1329526150 instance=ExtResource("23_0spbe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.0924797, 10.5, -22.362598)
 
-[node name="Lamp5" parent="Props" unique_id=516622102 instance=ExtResource("23_0spbe")]
+[node name="Lamp2" parent="Props" unique_id=516622102 instance=ExtResource("23_0spbe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.340481, 10.5, -3.6075974)
 
-[node name="Lamp2" parent="Props" unique_id=1258537355 instance=ExtResource("23_0spbe")]
+[node name="Lamp3" parent="Props" unique_id=1258537355 instance=ExtResource("23_0spbe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.264721, 10.5, -14.704269)
 
-[node name="Lamp3" parent="Props" unique_id=1985311492 instance=ExtResource("23_0spbe")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.40752, 10.5, 7.8268967)
+[node name="Lamp4" parent="Props" unique_id=1985311492 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.40752, 10.5, 7.43351)
 
-[node name="Lamp4" parent="Props" unique_id=1134688682 instance=ExtResource("23_0spbe")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.40752, 10.5, 14.787415)
+[node name="Lamp5" parent="Props" unique_id=1134688682 instance=ExtResource("23_0spbe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.40752, 10.5, 15.119957)
 
 [node name="Vegetation" type="Node3D" parent="." unique_id=2063143136]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.603756, 0, -14.053871)
@@ -980,3 +986,27 @@ shape = SubResource("BoxShape3D_sandgem_4")
 [node name="CollisionBlueRoofHouse" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1790020006]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.431759, 13.125, 0.9421158)
 shape = SubResource("BoxShape3D_sandgem_5")
+
+[node name="CollisionLamp1" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1377020873]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.305374, 13.578295, -25.423233)
+shape = SubResource("BoxShape3D_ktss0")
+
+[node name="CollisionLamp2" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=855064055]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.54768, 13.578295, -6.5097656)
+shape = SubResource("BoxShape3D_ktss0")
+
+[node name="CollisionLamp3" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1708762207]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.0631256, 13.578295, -17.612213)
+shape = SubResource("BoxShape3D_ktss0")
+
+[node name="CollisionLamp4" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=788797991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.215866, 13.578295, 4.451103)
+shape = SubResource("BoxShape3D_ktss0")
+
+[node name="CollisionLamp5" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=1663222651]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.215866, 13.578295, 12.252007)
+shape = SubResource("BoxShape3D_ktss0")
+
+[node name="TreesRegionA1" type="CollisionShape3D" parent="Collisions/SandGem Town" unique_id=808820532]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.902176, 12.502707, -6.454582)
+shape = SubResource("BoxShape3D_fw3xl")

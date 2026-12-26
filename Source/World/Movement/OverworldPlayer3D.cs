@@ -20,6 +20,9 @@ namespace Belium.World.Movement;
 /// la señal <c>ScriptedWalkFinished</c>), <c>SetSpriteVisible</c>, <c>GetVisualPosition</c>,
 /// <c>ResetVisualInterpolation</c>; propiedades <c>WalkSpeed</c>, <c>RunSpeed</c>, <c>ControlEnabled</c>…
 ///
+/// Toque suave hacia el lado contrario al que mira: solo se gira, sin dar el paso. Si la tecla sigue pulsada al cumplir
+/// <see cref="TapTurnSeconds"/>, camina o corre. Hacia donde ya mira o en cruz (90°), el paso es inmediato.
+///
 /// Bloqueo global (menú, diálogo, batalla): <see cref="PlayerControlLocks"/> / autoload <c>ControlJugador</c>.
 /// Afecta a todos los jugadores a la vez y no toca <c>ControlEnabled</c>.
 /// </summary>
@@ -47,6 +50,11 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	[Export(PropertyHint.Range, "0.1,10,0.1,or_greater")] public float FallbackCellSize { get; set; } = 1.0f;
 	[Export(PropertyHint.Range, "0.1,20,0.1,or_greater")] public float WalkSpeed { get; set; } = 3.4f;
 	[Export(PropertyHint.Range, "0.1,30,0.1,or_greater")] public float RunSpeed { get; set; } = 5.5f;
+	/// <summary>
+	/// Segundos que hay que mantener la dirección contraria a la que mira para dar el paso; si se suelta antes, solo se
+	/// gira. Cuentan desde que se pulsó la tecla, también durante el paso anterior. 0 = sin giro previo.
+	/// </summary>
+	[Export(PropertyHint.Range, "0,0.5,0.01")] public float TapTurnSeconds { get; set; } = 0.15f;
 	[Export] public bool ControlEnabled { get; set; } = true;
 	[Export(PropertyHint.Range, "0,0.2,0.005")] public float GroundClearance { get; set; } = 0.025f;
 	[Export(PropertyHint.Range, "0,60,1")] public float MaximumGroundSlopeDegrees { get; set; } = 40.0f;
@@ -105,6 +113,11 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	private float _activeSpeed;
 	private bool _activeRunning;
 	private bool _scriptedMotion;
+	// Acciones de dirección y segundos que lleva pulsada cada una (0 en el tick en que se pulsa).
+	private static readonly StringName[] MoveActions =
+		{ OverworldInput.MoveLeft, OverworldInput.MoveRight, OverworldInput.MoveUp, OverworldInput.MoveDown };
+	private readonly double[] _heldSeconds = new double[MoveActions.Length];
+	private int _turnAction = -1;	// dirección que acaba de girar al jugador y aún no se sabe si es un toque; -1 = ninguna
 	// Interpolación visual: posiciones del cuerpo en los dos últimos ticks de física.
 	// El sprite y la cámara se dibujan entre ambas, así el movimiento es fluido
 	// aunque la pantalla y la física no vayan acompasadas.
@@ -161,6 +174,7 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 
 	private void PhysicsTick(float delta)
 	{
+		TrackHeldActions(delta);
 		if (_isStepping)
 		{
 			AdvanceStep(delta);
@@ -172,26 +186,62 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 
 		if (!CanReadInput)
 		{
+			_turnAction = -1;
 			Velocity = Vector3.Zero;
 			UpdateIdleAnimation();
 			return;
 		}
 
-		Vector3 requestedDirection = ReadCardinalDirection();
-		if (requestedDirection != Vector3.Zero)
-		{
-			StartStep(requestedDirection, Input.IsActionPressed(OverworldInput.Run));
-		}
-		else
+		if (!TryStartRequestedStep())
 		{
 			Velocity = Vector3.Zero;
 			UpdateIdleAnimation();
 		}
 	}
 
+	/// <summary>
+	/// Atiende la dirección pulsada: empieza el paso, o solo gira al jugador si es la contraria a la que mira y aún puede
+	/// ser un toque suave. False si no hay que dar ningún paso por ahora.
+	/// </summary>
+	private bool TryStartRequestedStep()
+	{
+		int action = ReadMoveAction();
+		if (action < 0)
+		{
+			_turnAction = -1;
+			return false;
+		}
+		Vector3 direction = ActionDirection(action);
+		if (direction.Dot(GetFacingVector()) < -0.5f)
+		{
+			UpdateFacingFromDirection(direction);
+			_turnAction = action;
+		}
+		else if (_turnAction != action)
+		{
+			_turnAction = -1;	// hacia donde ya mira o en cruz: paso inmediato
+		}
+		if (_turnAction == action && _heldSeconds[action] < TapTurnSeconds - 0.0001)
+			return false;
+		_turnAction = -1;
+		StartStep(direction, Input.IsActionPressed(OverworldInput.Run));
+		return true;
+	}
+
+	private void TrackHeldActions(double delta)
+	{
+		for (int i = 0; i < MoveActions.Length; i++)
+		{
+			bool held = Input.IsActionPressed(MoveActions[i]) && !Input.IsActionJustPressed(MoveActions[i]);
+			_heldSeconds[i] = held ? _heldSeconds[i] + delta : 0;
+		}
+	}
+
 	public void SetControlEnabled(bool enabled)
 	{
 		ControlEnabled = enabled;
+		if (!enabled)
+			_turnAction = -1;
 		if (!ControlEnabled && !_isStepping)
 		{
 			Velocity = Vector3.Zero;
@@ -208,6 +258,7 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 		if (facing != FacingDown && facing != FacingUp && facing != FacingLeft && facing != FacingRight)
 			return false;
 		FacingDirection = facing;
+		_turnAction = -1;
 		if (_animatedSprite != null && !_isStepping && !_scriptedMotion)
 			UpdateIdleAnimation();
 		return true;
@@ -229,6 +280,7 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	public void WalkScripted(Vector3 target, float duration)
 	{
 		_scriptedMotion = true;
+		_turnAction = -1;
 		Vector3 direction = target - GlobalPosition;
 		direction.Y = 0.0f;
 		if (direction != Vector3.Zero)
@@ -347,39 +399,42 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 		if (completed)
 			EmitSignal(SignalName.GridStepCompleted, GlobalPosition, _stepDirection);
 
-		if (CanReadInput && completed)
-		{
-			Vector3 heldDirection = ReadCardinalDirection();
-			if (heldDirection != Vector3.Zero)
-			{
-				StartStep(heldDirection, Input.IsActionPressed(OverworldInput.Run));
-				return;
-			}
-		}
+		// StartStep ya deja la animación que toca, también si el paso queda bloqueado.
+		if (CanReadInput && completed && TryStartRequestedStep())
+			return;
 		UpdateIdleAnimation();
 	}
 
-	private Vector3 ReadCardinalDirection()
+	/// <summary>Dirección pedida (índice en <see cref="MoveActions"/>): manda la recién pulsada. -1 si no hay ninguna.</summary>
+	private static int ReadMoveAction()
 	{
-		// La grilla conserva sus ejes: la cámara decide qué eje corresponde a cada tecla.
-		Vector3 screenRight = ScreenRightDirection();
-		Vector3 screenUp = Vector3.Up.Cross(screenRight);
-		if (Input.IsActionJustPressed(OverworldInput.MoveLeft))
-			return -screenRight;
-		if (Input.IsActionJustPressed(OverworldInput.MoveRight))
-			return screenRight;
-		if (Input.IsActionJustPressed(OverworldInput.MoveUp))
-			return screenUp;
-		if (Input.IsActionJustPressed(OverworldInput.MoveDown))
-			return -screenUp;
+		for (int i = 0; i < MoveActions.Length; i++)
+		{
+			if (Input.IsActionJustPressed(MoveActions[i]))
+				return i;
+		}
 
 		float horizontal = Input.GetAxis(OverworldInput.MoveLeft, OverworldInput.MoveRight);
 		float vertical = Input.GetAxis(OverworldInput.MoveUp, OverworldInput.MoveDown);
 		if (Mathf.IsZeroApprox(horizontal) && Mathf.IsZeroApprox(vertical))
-			return Vector3.Zero;
+			return -1;
 		if (Mathf.Abs(horizontal) >= Mathf.Abs(vertical))
-			return screenRight * Mathf.Sign(horizontal);
-		return -screenUp * Mathf.Sign(vertical);
+			return horizontal < 0 ? 0 : 1;
+		return vertical < 0 ? 2 : 3;
+	}
+
+	/// <summary>Dirección del mundo de una acción. La grilla conserva sus ejes: la cámara decide cuál toca a cada tecla.</summary>
+	private Vector3 ActionDirection(int action)
+	{
+		Vector3 screenRight = ScreenRightDirection();
+		Vector3 screenUp = Vector3.Up.Cross(screenRight);
+		return action switch
+		{
+			0 => -screenRight,
+			1 => screenRight,
+			2 => screenUp,
+			_ => -screenUp,
+		};
 	}
 
 	/// <summary>Eje del mundo que corresponde a «derecha» en pantalla según la cámara.</summary>

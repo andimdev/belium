@@ -6,9 +6,9 @@
   "display_name": "Milotic",
 
   "species": {
-    "types": ["agua"],
+    "types": ["water"],
     "base_stats": { "hp": 105, "attack": 60, "defense": 80, "special_attack": 100, "special_defense": 125, "speed": 81 },
-    "abilities": { "normal": ["escama_especial", "tenacidad"], "hidden": "gran_encanto" },
+    "abilities": { "normal": ["marvel_scale", "competitive"], "hidden": "cute_charm" },
     "growth_rate": "erratic",
     "base_exp_yield": 189,
     "ev_yield": { "special_defense": 2 },
@@ -23,12 +23,12 @@
   },
 
   "learnset": {
-    "evolution": ["hidropulso"],
+    "evolution": ["water_pulse"],
     "level_up": [
-      [1, "azote"], [1, "salpicadura"], [1, "placaje"], [1, "constriccion"], [1, "pistola_agua"],
-      [4, "voz_cautivadora"], [8, "ciclon"], [12, "acua_aro"], [16, "atraccion"], [20, "gota_vital"],
-      [24, "cola_dragon"], [28, "recuperacion"], [32, "acua_cola"], [36, "velo_sagrado"], [40, "surf"],
-      [44, "danza_lluvia"], [48, "enrosque"], [52, "hidrobomba"]
+      [1, "flail"], [1, "splash"], [1, "tackle"], [1, "wrap"], [1, "water_gun"],
+      [4, "disarming_voice"], [8, "twister"], [12, "aqua_ring"], [16, "attract"], [20, "life_dew"],
+      [24, "dragon_tail"], [28, "recover"], [32, "aqua_tail"], [36, "safeguard"], [40, "surf"],
+      [44, "rain_dance"], [48, "coil"], [52, "hydro_pump"]
     ],
     "tm": [],
     "egg": [],
@@ -46,7 +46,6 @@
   "visual": {
     "gender_differences": true,
     "model_variants": { "male": 0, "female": 1 },
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

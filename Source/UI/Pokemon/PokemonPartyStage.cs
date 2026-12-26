@@ -15,7 +15,6 @@ public partial class PokemonPartyStage : SubViewportContainer
 	private const float DragDegreesPerPixel = 0.45f;
 	private const float KeyDegreesPerSecond = 150f;
 	private const float ClickSlop = 6f;
-	private const string CryDirectory = "res://Resources/Pokemon/Audio";
 	private const float Fov = 28f;
 	/// <summary>Parte del alto del escenario que ocupa el modelo.</summary>
 	private const float HeightFill = 0.9f;
@@ -79,7 +78,7 @@ public partial class PokemonPartyStage : SubViewportContainer
 
 		_turntable = new Node3D();
 		_viewport.AddChild(_turntable);
-		_view = new PokemonView3D { LoadInBackground = true, AutoplayAction = "wait", AutoplayClip = "" };
+		_view = new PokemonView3D { LoadInBackground = true, AutoplayAction = "wait", AutoplayClip = "", EmitsMapLight = false };
 		_view.ModelLoaded += OnModelLoaded;
 		_turntable.AddChild(_view);
 
@@ -94,9 +93,16 @@ public partial class PokemonPartyStage : SubViewportContainer
 	}
 
 	/// <summary>Muestra un Pokémon (especie + sexo). Si ya es el mismo, no recarga.</summary>
-	public void ShowPokemon(string speciesId, string gender, float initialYaw)
+	public void ShowPokemon(string speciesId, string gender, float initialYaw) => ShowPokemonForm(speciesId, 0, gender, initialYaw);
+
+	/// <summary>Igual que <see cref="ShowPokemon"/> con la forma del ejemplar (<c>form</c> del guardado).</summary>
+	public void ShowPokemonForm(string speciesId, int form, string gender, float initialYaw) =>
+		ShowPokemonShiny(speciesId, form, gender, false, initialYaw);
+
+	/// <summary>Igual que <see cref="ShowPokemonForm"/> con la variante shiny del ejemplar.</summary>
+	public void ShowPokemonShiny(string speciesId, int form, string gender, bool shiny, float initialYaw)
 	{
-		string key = $"{speciesId}/{gender}";
+		string key = $"{speciesId}/{form}/{gender}/{shiny}";
 		if (key == _shownKey)
 			return;
 		_shownKey = key;
@@ -104,11 +110,11 @@ public partial class PokemonPartyStage : SubViewportContainer
 		Modulate = new Color(1, 1, 1, 0);
 		_yaw = _targetYaw = initialYaw;
 		_turntable.RotationDegrees = new Vector3(0, _yaw, 0);
-		string cryPath = $"{CryDirectory}/{speciesId}.ogg";
 		_cry.Stop();
-		_cry.Stream = ResourceLoader.Exists(cryPath) ? ResourceLoader.Load<AudioStream>(cryPath) : null;
+		_cry.Stream = PokemonCryLibrary.GetCry(speciesId, form);
 		_view.Gender = gender;
-		_view.SpeciesId = speciesId;
+		_view.Shiny = shiny;
+		_view.ShowSpecies(speciesId, form);
 		if (_view.Model != null && !_view.IsLoading)
 			OnModelLoaded(_view.Model);
 	}
@@ -173,21 +179,35 @@ public partial class PokemonPartyStage : SubViewportContainer
 	private void OnModelLoaded(Node3D model)
 	{
 		// Esperar unos frames: la variante visible y la primera pose de «wait» tienen que estar aplicadas para medir.
-		GetTree().CreateTimer(0.08, processAlways: true).Timeout += () =>
+		After(0.08, model, () =>
 		{
-			if (_view.Model != model)
-				return;
-			Frame();
-			_fade?.Kill();
-			_fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
-			_fade.TweenProperty(this, "modulate:a", 1f, 0.25f).SetTrans(Tween.TransitionType.Sine);
-		};
+			// Con el juego cargando, el temporizador puede llegar antes que la primera pose (se mediría la de reposo:
+			// los látigos de Bulbasaur, extendidos, miden más del doble que él). Se aplica ya y se mide en otro frame,
+			// cuando los esqueletos han pasado la pose a las mallas.
+			_view.Animations?.Advance(0);
+			After(0.03, model, () =>
+			{
+				Frame();
+				_fade?.Kill();
+				_fade = CreateTween().SetPauseMode(Tween.TweenPauseMode.Process);
+				_fade.TweenProperty(this, "modulate:a", 1f, 0.25f).SetTrans(Tween.TransitionType.Sine);
+			});
+		});
 	}
+
+	/// <summary>Ejecuta <paramref name="action"/> tras unos segundos si el modelo mostrado sigue siendo <paramref name="model"/>.</summary>
+	private void After(double seconds, Node3D model, System.Action action) =>
+		GetTree().CreateTimer(seconds, processAlways: true).Timeout += () =>
+		{
+			if (IsInstanceValid(this) && IsInsideTree() && _view.Model == model)
+				action();
+		};
 
 	/// <summary>
 	/// Coloca el modelo con el origen (el suelo) en y=0 y el eje de giro en su centro, y ajusta la cámara para que
 	/// llene el escenario. Se mide con los huesos en la pose actual y no con la caja de las mallas: la caja de una
-	/// malla con esqueleto es la de la pose de reposo (Milotic, estirado, mide varias veces más que enroscado).
+	/// malla con esqueleto es la de la pose de reposo (Milotic, estirado, mide varias veces más que enroscado). El alto
+	/// sale de las mallas ya posadas (<see cref="PosedMeshTop"/>): hay partes sin hueso arriba, como el bulbo de Bulbasaur.
 	/// </summary>
 	private void Frame()
 	{
@@ -201,7 +221,7 @@ public partial class PokemonPartyStage : SubViewportContainer
 		Vector3 center = b.GetCenter();
 		_view.Position = new Vector3(-center.X, 0, -center.Z);
 
-		float height = Mathf.Max(b.End.Y, 0.01f);
+		float height = Mathf.Max(PosedMeshTop() ?? b.End.Y, 0.01f);
 		float width = Mathf.Max(b.Size.X, b.Size.Z);	// gira: vale el lado mayor
 		Vector2 vp = _viewport.Size;
 		float aspect = vp.Y > 0 ? vp.X / vp.Y : 1f;
@@ -240,6 +260,31 @@ public partial class PokemonPartyStage : SubViewportContainer
 		Aabb b = box.Value;
 		float pad = Mathf.Max(b.Size.X, Mathf.Max(b.Size.Y, b.Size.Z)) * 0.08f;
 		return new Aabb(b.Position - new Vector3(pad, pad, pad), b.Size + new Vector3(pad * 2f, pad * 2.5f, pad * 2f));
+	}
+
+	/// <summary>
+	/// Punto más alto de las mallas visibles en la pose actual, o null si no se puede calcular (sin esqueleto, o en
+	/// headless, donde el servidor de render no guarda esqueletos).
+	/// </summary>
+	private float? PosedMeshTop()
+	{
+		Transform3D toTable = _turntable.GlobalTransform.AffineInverse();
+		float? top = null;
+		foreach (Node n in _view.Model.FindChildren("*", "MeshInstance3D", true, false))
+		{
+			if (n is not MeshInstance3D mesh || !mesh.IsVisibleInTree() || mesh.Mesh == null)
+				continue;
+			// using: si C# retiene la SkinReference hasta el cierre, se libera sin servidor de render y Godot falla.
+			using SkinReference skin = mesh.GetSkinReference();
+			if (skin == null || !skin.GetSkeleton().IsValid)
+				continue;
+			using ArrayMesh posed = mesh.BakeMeshFromCurrentSkeletonPose();
+			if (posed == null)
+				continue;
+			float y = ((toTable * mesh.GlobalTransform) * posed.GetAabb()).End.Y;
+			top = Mathf.Max(top ?? y, y);
+		}
+		return top;
 	}
 
 	/// <summary>Respaldo para modelos sin esqueleto: caja de las mallas visibles.</summary>

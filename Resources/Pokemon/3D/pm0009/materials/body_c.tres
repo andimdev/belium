@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/Pokemon/pokemon_layered.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0009/textures/pm0009_00_00_body_c_alb.png" id="2_albedo_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0009/textures/pm0009_00_00_body_c_lym.png" id="3_layer_mask"]
+
+[resource]
+resource_name = "body_c"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo_texture")
+shader_parameter/layer_mask = ExtResource("3_layer_mask")
+shader_parameter/multiply_layers = false
+shader_parameter/layer1_color = Color(0.898425, 1.000000, 0.989999, 1)
+shader_parameter/layer2_color = Color(0.580242, 0.786166, 0.760901, 1)
+shader_parameter/layer3_color = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/layer4_color = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/base_tint = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/mask_color = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/roughness = 0.5000
+shader_parameter/metallic = 0.0000

@@ -6,28 +6,28 @@
   "display_name": "Metagross",
 
   "species": {
-    "types": ["acero", "psiquico"],
+    "types": ["steel", "psychic"],
     "base_stats": { "hp": 80, "attack": 135, "defense": 130, "special_attack": 95, "special_defense": 90, "speed": 70 },
-    "abilities": { "normal": ["cuerpo_puro", "metal_liviano"], "hidden": "garra_dura" },
+    "abilities": { "normal": ["clear_body", "light_metal"], "hidden": "tough_claws" },
     "growth_rate": "slow",
     "base_exp_yield": 300,
     "ev_yield": { "defense": 3 },
     "catch_rate": 3,
     "base_friendship": 35,
-    "gender_ratio_female": 0,
+    "gender_ratio_female": null,
     "egg_groups": ["mineral"],
     "egg_cycles": 41,
-    "wild_held_items": ["revestimiento_metalico"],
+    "wild_held_items": ["metal_coat"],
     "evolves_from": "pm0375",
     "evolutions": []
   },
 
   "learnset": {
-    "evolution": ["afila_garras", "machada"],
+    "evolution": ["hone_claws", "hammer_arm"],
     "level_up": [
-      [1, "placaje"], [1, "confusion"], [1, "garra_metal"], [1, "puno_bala"], [6, "cabezazo_zen"],
-      [12, "leviton"], [16, "foco_resplandor"], [26, "derribo"], [34, "psiquico"], [42, "cara_susto"],
-      [50, "puno_meteoro"], [60, "defensa_ferrea"], [70, "agilidad"], [80, "hiperrayo"]
+      [1, "tackle"], [1, "confusion"], [1, "metal_claw"], [1, "bullet_punch"], [6, "zen_headbutt"],
+      [12, "magnet_rise"], [16, "flash_cannon"], [26, "take_down"], [34, "psychic"], [42, "scary_face"],
+      [50, "meteor_mash"], [60, "iron_defense"], [70, "agility"], [80, "hyper_beam"]
     ],
     "tm": [],
     "egg": [],
@@ -45,7 +45,6 @@
   "visual": {
     "gender_differences": false,
     "model_variants": null,
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

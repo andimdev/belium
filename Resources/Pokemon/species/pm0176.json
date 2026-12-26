@@ -6,28 +6,30 @@
   "display_name": "Togetic",
 
   "species": {
-    "types": ["hada", "volador"],
+    "types": ["fairy", "flying"],
     "base_stats": { "hp": 55, "attack": 40, "defense": 85, "special_attack": 80, "special_defense": 105, "speed": 40 },
-    "abilities": { "normal": ["entusiasmo", "dicha"], "hidden": "" },
+    "abilities": { "normal": ["hustle", "serene_grace"], "hidden": "" },
     "growth_rate": "fast",
     "base_exp_yield": 142,
     "ev_yield": { "special_defense": 2 },
     "catch_rate": 75,
     "base_friendship": 50,
     "gender_ratio_female": 0.125,
-    "egg_groups": ["hada", "volador"],
+    "egg_groups": ["fairy", "flying"],
     "egg_cycles": 11,
     "wild_held_items": [],
     "evolves_from": "pm0175",
-    "evolutions": []
+    "evolutions": [
+      { "species_id": "pm0468", "method": "item", "when": { "item": "shiny_stone" } }
+    ]
   },
 
   "learnset": {
-    "evolution": ["viento_feerico"],
+    "evolution": ["fairy_wind"],
     "level_up": [
-      [1, "viento_feerico"], [1, "grunido"], [1, "destructor"], [1, "beso_dulce"], [1, "gota_vital"],
-      [12, "encanto"], [16, "poder_pasado"], [20, "bostezo"], [24, "metronomo"], [28, "cede_paso"],
-      [32, "doble_filo"], [36, "golpe_aereo"], [40, "senuelo"], [48, "ultima_baza"], [52, "deseo"]
+      [1, "fairy_wind"], [1, "growl"], [1, "pound"], [1, "sweet_kiss"], [1, "life_dew"],
+      [12, "charm"], [16, "ancient_power"], [20, "yawn"], [24, "metronome"], [28, "after_you"],
+      [32, "double_edge"], [36, "aerial_ace"], [40, "follow_me"], [48, "last_resort"], [52, "wish"]
     ],
     "tm": [],
     "egg": [],
@@ -45,7 +47,6 @@
   "visual": {
     "gender_differences": false,
     "model_variants": null,
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

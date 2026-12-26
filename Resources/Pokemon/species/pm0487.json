@@ -1,0 +1,128 @@
+{
+  "format_version": 1,
+  "species_id": "pm0487",
+  "national_dex": 487,
+  "regional_dex": null,
+  "display_name": "Giratina",
+
+  "species": {
+    "types": ["dragon", "ghost"],
+    "base_stats": { "hp": 150, "attack": 100, "defense": 120, "special_attack": 100, "special_defense": 120, "speed": 110 },
+    "abilities": { "normal": ["heavy_body", "clear_body"], "hidden": "distorted_aura" },
+    "growth_rate": "slow",
+    "base_exp_yield": 300,
+    "ev_yield": { "hp": 5 },
+    "catch_rate": 1,
+    "base_friendship": 0,
+    "gender_ratio_female": null,
+    "egg_groups": ["unknown"],
+    "egg_cycles": 150,
+    "wild_held_items": [],
+    "evolves_from": null,
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": null,
+    "level_up": [
+      [1, "shadow_sneak"], [1, "defog"], [7, "dragon_breath"], [14, "ancient_power"], [21, "hex"],
+      [28, "slash"], [35, "scary_face"], [42, "shadow_claw"], [49, "shadow_force"], [56, "pain_split"],
+      [63, "aura_sphere"], [70, "dragon_claw"], [77, "earth_power"], [84, "shadow_ball"], [91, "dragon_dance"]
+    ],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Renegado",
+    "description": "Vive en el Mundo Distorsión, un mundo opuesto al nuestro y cuyas leyes desafían el sentido común.",
+    "height_m": 4.5,
+    "weight_kg": 750,
+    "habitat": "mundo_distorsion"
+  },
+
+  "forms": {
+    "default": "altered",
+    "list": [
+      {
+        "index": 0,
+        "id": "altered",
+        "display_name": "Forma Modificada",
+        "triggers": []
+      },
+      {
+        "index": 1,
+        "id": "origin",
+        "display_name": "Forma Origen",
+        "triggers": [
+          { "method": "passive", "when": { "held_item": "griseous_orb" } },
+          { "method": "passive", "when": { "location": "mundo_distorsion" } }
+        ],
+        "overrides": {
+          "species": {
+            "base_stats": { "hp": 150, "attack": 120, "defense": 100, "special_attack": 120, "special_defense": 100, "speed": 110 }
+          },
+          "pokedex": {
+            "height_m": 6.9,
+            "weight_kg": 650
+          },
+          "visual": {
+            "model_variant": 1,
+            "animations": {
+              "wait_battle":      "battlewait01_loop"
+            },
+            "overworld": { "movement": "float", "walk_speed": 0, "run_speed": 0 }
+          }
+        }
+      }
+    ]
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "model_variant": 0,
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      null,
+      "idle_1":           "defaultidle01",
+      "idle_2":           "defaultidle02",
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          "refresh01",
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             "hate01",
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            "mouth01",
+      "addition_base":    null
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 2, "run_speed": 7.5 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

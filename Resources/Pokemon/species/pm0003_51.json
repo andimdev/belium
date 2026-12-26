@@ -1,0 +1,102 @@
+{
+  "format_version": 1,
+  "species_id": "pm0003",
+  "national_dex": 3,
+  "regional_dex": null,
+  "display_name": "Mega-Venusaur",
+
+  "species": {
+    "types": ["grass", "poison"],
+    "base_stats": { "hp": 80, "attack": 100, "defense": 123, "special_attack": 125, "special_defense": 120, "speed": 86 },
+    "abilities": { "normal": ["thick_fat"], "hidden": "" },
+    "growth_rate": "medium_slow",
+    "base_exp_yield": 281,
+    "ev_yield": { "special_attack": 2, "special_defense": 1 },
+    "catch_rate": null,
+    "base_friendship": null,
+    "gender_ratio_female": null,
+    "egg_groups": ["monster", "grass"],
+    "egg_cycles": null,
+    "wild_held_items": [],
+    "evolves_from": "pm0003",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": null,
+    "level_up": [],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Semilla",
+    "description": "Sus piernas y lomo se han fortalecido para poder soportar el peso de la flor, que ha crecido considerablemente tras la megaevolución.",
+    "height_m": 2.4,
+    "weight_kg": 155.5,
+    "habitat": null
+  },
+
+  "forms": {
+    "default": "mega",
+    "list": []
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "animations": {
+      "wait":             "battlewait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           null,
+      "idle_2":           null,
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            null,
+      "eat":              null,
+      "eat_2":            null,
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          null,
+      "attack_1":         "attack01",
+      "attack_2":         { "start": "attack03_start", "loop": "attack03_loop", "end": "attack03_end" },
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             null,
+      "notice":           null,
+      "hate":             null,
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            null,
+      "addition_base":    null,
+      "turn_0":           "turn_r000",
+      "turn_move_left":   "turnmove01_l090",
+      "turn_move_right":  "turnmove01_r090",
+      "step_in":          { "start": "stepin01_start", "main": "stepin01", "end": "stepin01_end" },
+      "step_in_2":        "stepin02",
+      "step_out_2":       "stepout02",
+      "step_left":        "stepleft02",
+      "step_right":       "stepright02",
+      "charge":           "charge01_loop",
+      "mega_appeal":      "megaappeal01"
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.6, "run_speed": 4.2 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

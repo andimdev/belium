@@ -207,6 +207,17 @@ public partial class WaterReflectionModel3D : Node
 		{
 			if (to.Visible != from.Visible)
 				to.Visible = from.Visible;
+			// Materiales puestos en ejecución sobre el modelo (p. ej. la paleta shiny de PokemonView3D).
+			if (from is MeshInstance3D mf && to is MeshInstance3D mt)
+			{
+				int n = Mathf.Min(mf.GetSurfaceOverrideMaterialCount(), mt.GetSurfaceOverrideMaterialCount());
+				for (int i = 0; i < n; i++)
+				{
+					Material m = mf.GetSurfaceOverrideMaterial(i);
+					if (mt.GetSurfaceOverrideMaterial(i) != m)
+						mt.SetSurfaceOverrideMaterial(i, m);
+				}
+			}
 		}
 		foreach ((Skeleton3D from, Skeleton3D to) in _skeletons)
 		{

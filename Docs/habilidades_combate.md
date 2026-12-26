@@ -1,0 +1,179 @@
+# Habilidades: datos, combate y estadísticas
+
+Aquí se recopila cómo se escribe cada habilidad, cuándo actúa en combate y qué hace con las estadísticas. Al añadir una
+habilidad a `Resources/Pokemon/utils/abilities.json`, se añade también a la tabla del §6.
+
+**Estado (25-12-2026):** solo datos. El combate todavía no lee `abilities.json`; este documento es la especificación para
+cuando se programe.
+
+## 1. Formato
+
+```json
+"solar_power": {
+  "name": "Poder Solar",
+  "description": "…",
+  "effects": [
+    { "kind": "stat_boost", "when": { "weather": "harsh_sun" }, "boosts": { "special_attack": 0.5 } },
+    { "kind": "hp_change", "method": "turn_end", "when": { "weather": "harsh_sun" }, "amount": "-1/8" }
+  ]
+}
+```
+
+Cada efecto contesta hasta cuatro preguntas, siempre con las mismas claves:
+
+| Clave | Pregunta | Si falta |
+|---|---|---|
+| `kind` | qué hace (§2) | obligatoria |
+| `method` | en qué momento ocurre (§3) | `passive`: vale todo el rato |
+| `when` | qué debe cumplirse, todo a la vez | sin condiciones |
+| `types`, `categories`, `move_flags` | a qué movimientos afecta (solo en `damage_*`) | a todos |
+
+- `method` y `when` significan lo mismo que en las evoluciones y las formas (`Docs/integración_pokemon.md`, 24-12-2026).
+- El momento nunca va dentro de `when`: `when` solo lleva estados que se pueden mirar (clima, PS, lugar…).
+- Con varios filtros de movimiento se cumplen todos; dentro de una lista basta con uno.
+- Si una habilidad hace dos cosas, son dos efectos. Cada uno repite su `when`: no se hereda del anterior.
+- Los ids van en inglés y `snake_case`; `name` y `description`, en español.
+
+## 2. Qué puede hacer un efecto (`kind`)
+
+| `kind` | Campos | Qué hace |
+|---|---|---|
+| `damage_dealt` | `multiplier` | Multiplica el daño que **hace** el Pokémon. 1.5 = +50 % |
+| `damage_taken` | `multiplier` | Multiplica el daño que **recibe**. 0.5 = la mitad |
+| `stat_boost` | `boosts` | **Suma** una fracción a la estadística. 0.5 = +50 %, 1 = el doble, 1.25 = +125 % |
+| `hp_change` | `amount` | Cambia los PS en una fracción de los **máximos**: `"-1/8"` pierde, `"1/16"` recupera. Mínimo 1 PS |
+| `set_weather` | `weather`, `turns` | Cambia el clima durante esos turnos |
+| `stat_stage` | `stages`, `target` | Sube o baja niveles de estadística (§4). Aún no lo usa ninguna |
+
+Multiplicador y suma no se escriben igual: +50 % es `"multiplier": 1.5` en el daño, pero `0.5` en `boosts`.
+
+Las fracciones de PS van como texto (`"1/3"`, `"-1/8"`) para calcular con enteros. Con `0.33`, un Pokémon de 99 PS no
+activaría Mar Llamas justo en 33.
+
+## 3. Cuándo ocurre (`method`)
+
+| `method` | Momento |
+|---|---|
+| `passive` | Siempre que se cumpla `when`. Se mira cada vez que se usa el dato, no se guarda |
+| `enter_battle` | Al salir al campo: inicio del combate, cambio o relevo tras un debilitado. También al ganar la habilidad en pleno combate |
+| `turn_end` | Al final de cada turno, si sigue en el campo y no está debilitado |
+
+Reglas:
+
+- **Entradas simultáneas:** actúa primero el más rápido. Si dos cambian el clima, queda el del más lento.
+- **Megaevolución:** la habilidad nueva sustituye a la anterior en ese instante y ejecuta su `enter_battle`. Así
+  Mega-Charizard Y pone el sol en el mismo turno en que megaevoluciona, antes de atacar.
+- **Final del turno:** primero se descuenta el turno del clima. Si el sol se acaba ahí, Poder Solar ya no quita PS.
+- **Movimientos de varios golpes:** `hp_at_most` se mira en cada golpe.
+- **Orden del turno:** la Velocidad se recalcula después de cada acción. Si sale el sol a mitad de turno, Clorofila ya
+  cuenta para los que faltan por actuar.
+- Un Pokémon debilitado o en su Poké Ball no aplica nada. El clima que puso sí sigue hasta que se acaben sus turnos.
+
+## 4. Habilidades y estadísticas
+
+En combate hay tres capas y no se mezclan:
+
+1. **Estadística calculada:** base, IV, EV, nivel y naturaleza. No cambia durante el combate, salvo al cambiar de forma.
+2. **Niveles** (−6 a +6): Danza Dragón, Gruñido, Intimidación…
+   - Ataque, defensas y velocidad: `(2 + n) / 2` si suben y `2 / (2 + n)` si bajan. +1 = ×1,5; −1 = ×0,67.
+   - Precisión y evasión: igual, con 3 en vez de 2.
+3. **`stat_boost` de habilidades:** `× (1 + suma de los bonus activos)`.
+
+```
+estadística en combate = calculada × niveles × (1 + suma de stat_boost)      (se redondea hacia abajo)
+```
+
+Diferencias entre un nivel y un `stat_boost`:
+
+| | `stat_stage` (nivel) | `stat_boost` |
+|---|---|---|
+| Límite | −6 a +6 | ninguno |
+| Dura | hasta cambiar de Pokémon | mientras se cumpla `when` |
+| Lo borra Niebla o lo copia Más Psique | sí | no |
+| Golpe crítico | ignora las bajadas del atacante y las subidas del defensor | no lo ignora |
+| Aviso en pantalla | «¡Subió su Ataque!» | ninguno |
+
+- Los `boosts` del mismo Pokémon se **suman** entre sí. Aura Distorsión en el Mundo Distorsión: 1 + 1,25 + 1,25 = ×3,5.
+- Los PS no admiten `boosts` ni niveles; para eso está `hp_change`.
+- `evasion` y `accuracy` no salen de la especie. Valen 1 y actúan sobre la probabilidad de acierto:
+  `precisión del movimiento × niveles × (1 + accuracy) / (1 + evasion)`. Con +0,3 de evasión, un movimiento de 100 pasa a 77 %.
+- Un `stat_boost` no se guarda en la partida ni cambia la pantalla de datos: solo existe en combate.
+
+Ejemplo: Velocidad 80, un nivel bajado y Clorofila con sol → `80 × 2/3 × 2 = 106`.
+
+## 5. Habilidades y daño
+
+```
+base  = ⌊⌊⌊2 × nivel / 5 + 2⌋ × potencia × ataque / defensa⌋ / 50⌋ + 2
+daño  = base × clima × crítico × azar × mismo tipo × eficacia × quemadura
+        × todos los damage_dealt del atacante × todos los damage_taken del defensor
+```
+
+- `ataque` y `defensa` son las estadísticas en combate del §4 (físicas o especiales según el movimiento).
+- El sol ya multiplica por 1,5 el Fuego y por 0,5 el Agua en `clima`. Sequía solo pone el sol: no repite ese bonus.
+- Los multiplicadores se aplican uno tras otro: no se suman. Mar Llamas (×1,5) contra Sebo (×0,5) da ×0,75.
+- El daño mínimo es 1. Si la eficacia es 0, el daño es 0 y ninguna habilidad lo cambia.
+- Los movimientos de daño fijo (Sísmico, Furia Dragón) no usan estos multiplicadores.
+- `types` mira el tipo del **movimiento**, no el del Pokémon.
+
+Ejemplo, la Charmander de Cynthia (nivel 35, 83 PS): Mar Llamas se activa con 27 PS o menos (27 × 3 ≤ 83). Con sol, Poder
+Solar le quitaría ⌊83 / 8⌋ = 10 PS por turno.
+
+**Lo que necesita `moves.json`:** cada movimiento con `type`, `category` (`physical`, `special`, `status`), `power`,
+`accuracy` y `flags` (`["contact"]`…). Sin `flags`, Garra Dura no puede saber qué movimientos hacen contacto. Contacto no es
+lo mismo que físico: Terremoto es físico y no hace contacto.
+
+## 6. Habilidades escritas
+
+| Id | Nombre | Efecto | Lo que hay que recordar |
+|---|---|---|---|
+| `heavy_body` | Cuerpo Pesado | Movimientos físicos ×1,5 | Propia del juego |
+| `distorted_aura` | Aura Distorsión | Defensas ×2,25; Dragón, Hada, Siniestro y Fantasma recibidos ×0,5. En el Mundo Distorsión, defensas ×3,5 y evasión +0,3 | Propia del juego. Falta decidir cómo invoca las estructuras: necesitará un `kind` nuevo |
+| `overgrow` | Espesura | Planta ×1,5 con 1/3 de PS o menos | Se apaga si se cura |
+| `blaze` | Mar Llamas | Fuego ×1,5 con 1/3 de PS o menos | Igual |
+| `torrent` | Torrente | Agua ×1,5 con 1/3 de PS o menos | Igual |
+| `chlorophyll` | Clorofila | Velocidad ×2 con sol | Cambia el orden del turno |
+| `thick_fat` | Sebo | Fuego y Hielo recibidos ×0,5 | |
+| `solar_power` | Poder Solar | Con sol, At. Esp. ×1,5 y pierde 1/8 de PS al final del turno | Sin sol no pierde PS. Puede debilitarse |
+| `drought` | Sequía | Pone el sol 5 turnos al salir | No reinicia los turnos si ya hace sol |
+| `tough_claws` | Garra Dura | Movimientos de contacto ×1,3 | Depende de `flags` en `moves.json` |
+
+## 7. Habilidades que usan las especies y aún no están escritas
+
+| Id | Nombre | Cómo se escribiría |
+|---|---|---|
+| `swift_swim` | Nado Rápido | como Clorofila, con `"weather": "rain"` |
+| `marvel_scale` | Escama Especial | `stat_boost` defensa 0.5 con una condición nueva: tiene un problema de estado |
+| `technician` | Experto | `damage_dealt` 1.5 con una condición nueva: potencia de 60 o menos |
+| `rough_skin` | Piel Tosca | `hp_change` `-1/8` al rival, con un `method` nuevo: recibir contacto |
+| `intimidate` | Intimidación | `stat_stage` ataque −1 a los rivales, `enter_battle` |
+| `steadfast` | Impasible | `stat_stage` velocidad +1, `method` nuevo: retroceder |
+| `justified` | Justiciero | `stat_stage` ataque +1, `method` nuevo: recibir un golpe Siniestro |
+| `competitive` | Tenacidad | `stat_stage` At. Esp. +2, `method` nuevo: un rival le baja una estadística |
+| `hustle` | Entusiasmo | `stat_boost` ataque 0.5, y precisión ×0,8 solo en los físicos |
+| `sand_veil` | Velo Arena | con tormenta de arena, el rival acierta ×0,8; no le daña la arena |
+| `natural_cure` | Cura Natural | se cura del estado al retirarse |
+| `leaf_guard` | Defensa Hoja | con sol, no sufre problemas de estado |
+| `poison_point` | Punto Tóxico | 30 % de envenenar a quien le hace contacto |
+| `cute_charm` | Gran Encanto | 30 % de enamorar a quien le hace contacto |
+| `clear_body` | Cuerpo Puro | los rivales no pueden bajarle estadísticas |
+| `inner_focus` | Fuerza Mental | no retrocede; inmune a Intimidación |
+| `oblivious` | Despiste | inmune a enamoramiento, Mofa e Intimidación |
+| `serene_grace` | Dicha | duplica la probabilidad de los efectos secundarios |
+| `adaptability` | Adaptable | el bonus por mismo tipo es ×2 en vez de ×1,5 |
+| `super_luck` | Afortunado | un nivel más de crítico |
+| `prankster` | Bromista | +1 de prioridad en movimientos de estado; fallan contra Siniestro |
+| `pressure` | Presión | el rival gasta 1 PP más |
+| `infiltrator` | Allanamiento | ignora barreras y Sustituto |
+| `light_metal` | Metal Liviano | pesa la mitad |
+
+Cada `method`, `when` o `kind` nuevo se añade a las tablas de arriba antes de usarlo en el json.
+
+## 8. Errores que conviene evitar
+
+- Poner el momento o el filtro en una clave propia (`condition: "contact_moves"`): el combate no sabría cuál leer.
+- Olvidar el `when` en el segundo efecto: Poder Solar quitaría PS también sin sol.
+- Usar `stat_boost` para subir el daño de un tipo: subiría el de todos los movimientos.
+- Repetir en la habilidad lo que ya hace el clima.
+
+Los valores de las habilidades oficiales están contrastados con los datos de Pokémon Showdown (25-12-2026).

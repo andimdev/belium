@@ -16,6 +16,11 @@ public sealed class PokemonVisualData
 	/// <summary>Variante del modelo por clave (<c>"male": 0</c>, <c>"female": 1</c>…).</summary>
 	public IReadOnlyDictionary<string, int> ModelVariants { get; init; } = new Dictionary<string, int>();
 
+	/// <summary>
+	/// Variante del modelo fijada por la forma (<c>visual.model_variant</c>; manda sobre el sexo). -1 = sin dato.
+	/// </summary>
+	public int ModelVariant { get; init; } = -1;
+
 	/// <summary>Giro inicial del modelo en los menús, en grados (<c>visual.menu.rotation_y</c>).</summary>
 	public float MenuYawDegrees { get; init; }
 
@@ -37,6 +42,9 @@ public sealed class PokemonVisualData
 	/// <summary>Igual que <see cref="OverworldWalkSpeed"/> para el clip de correr (<c>visual.overworld.run_speed</c>).</summary>
 	public float OverworldRunSpeed { get; init; }
 
+	/// <summary>Luz que da de noche (<c>visual.light</c>), o null si el json no la trae.</summary>
+	public PokemonLightData Light { get; init; }
+
 	/// <summary>Roles de animación por nombre (<c>wait</c>, <c>walk</c>, <c>sleep</c>…).</summary>
 	public IReadOnlyDictionary<string, PokemonAnimationRole> Animations { get; init; } =
 		new Dictionary<string, PokemonAnimationRole>();
@@ -44,6 +52,8 @@ public sealed class PokemonVisualData
 	/// <summary>Variante para un sexo (<c>"male"</c>/<c>"female"</c>), o 0 si la especie no los distingue.</summary>
 	public int VariantFor(string gender)
 	{
+		if (ModelVariant >= 0)
+			return ModelVariant;
 		string key = NormalizeGender(gender);
 		if (!GenderDifferences || key.Length == 0)
 			return 0;

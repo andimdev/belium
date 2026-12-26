@@ -93,6 +93,12 @@ mapa principal: `World/Player3D`, misma posición, señales y exports; `player_p
 
 En el editor `Player3D` no muestra sprite ni cápsula: los dos se ponen al ejecutar (Play, F6).
 
+### Girar sin dar un paso (2026-12-26)
+
+Un toque suave hacia el lado **contrario** al que mira solo voltea al jugador. Si la tecla sigue pulsada `TapTurnSeconds` (0,15 s, en
+`OverworldPlayer3D`), camina. Hacia el mismo lado o en cruz no cambia nada: el paso sale al pulsar. La misma regla vale al terminar un paso;
+el tiempo cuenta desde que se pulsó la tecla. Prueba: `Tools/Overworld/test_tap_turn.gd`.
+
 ## Añadir un personaje / sus sprites
 
 1. Copiar la hoja a `Resources/Character/<id>/<Nombre>.png` (importar como la de Cyrus: sin compresión con

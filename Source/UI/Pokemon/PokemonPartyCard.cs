@@ -5,8 +5,8 @@ using Godot;
 namespace Belium.UI.Pokemon;
 
 /// <summary>
-/// Tarjeta de un hueco del equipo en el submenú Pokémon: arte, Poké Ball, nivel, sexo, nombre, barra de PS y
-/// estado. Un hueco vacío se dibuja como un marco tenue y no se puede elegir. Un Pokémon debilitado sale en gris.
+/// Tarjeta de un hueco del equipo en el submenú Pokémon: arte, Poké Ball, sexo y nivel, nombre, barra de PS,
+/// estado e icono shiny (a la derecha de la franja del nivel, donde iba antes el sexo). Un hueco vacío se dibuja como un marco tenue y no se puede elegir. Un Pokémon debilitado sale en gris.
 /// </summary>
 public partial class PokemonPartyCard : Control
 {
@@ -18,6 +18,22 @@ public partial class PokemonPartyCard : Control
 	public static readonly Vector2 CardSize = new(285, 104);
 	private const float Inset = 6f;
 	private const float ArtSize = 150f;
+	// Franja del nivel: el sexo va antes del nivel, separado unos píxeles; sexo, nivel e icono shiny centrados en
+	// vertical en la franja (de y = Inset a y = 33, centro geométrico 19,5). Se usa 19: el texto solo cae en filas
+	// enteras («Nv. 35» ocupa las filas 11–26 de la tarjeta, centro 19), así coinciden al píxel.
+	private const float StripCenterY = 19f;
+	// Ajuste fino del texto del nivel respecto a StripCenterY (medido en capturas: 0 = cifras centradas).
+	private const float LevelTextNudgeY = 0f;
+	private const float GenderCenterX = 167f;
+	private const float GenderRadius = 10f;
+	private const float GenderLevelGap = 7f;
+	private const float LevelLeftNoGender = 161f;
+	private const float LevelRight = 250f;	// deja sitio al icono shiny
+	private const float BallRadius = 17f;	// Poké Ball de la esquina izquierda (PartyTheme.DrawPokeBall)
+	// Icono shiny sin fondo donde iba antes el sexo (esquina derecha de la franja). Pedido de Andi: 4 px más grande
+	// que la versión con círculo (16 px de estrellas → 20 px).
+	private const float ShinyIconX = 263f;	// CardSize.X − 22, donde iba el sexo
+	private const float ShinyIconSize = 20f;
 
 	public int Slot { get; private set; }
 	public bool Mirrored { get; private set; }
@@ -264,7 +280,8 @@ public partial class PokemonPartyCard : Control
 		_greyMaterial = new ShaderMaterial { Shader = ResourceLoader.Load<Shader>("res://Shaders/UI/grayscale.gdshader") };
 		_artClip.AddChild(_art);
 
-		_overlay = new Control { Size = CardSize, MouseFilter = MouseFilterEnum.Ignore };
+		// Con mipmaps: shiny_icon.png es grande (1280 px) y se dibuja a ~40 px.
+		_overlay = new Control { Size = CardSize, MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
 		_overlay.Draw += DrawOverlay;
 		AddChild(_overlay);
 
@@ -342,6 +359,10 @@ public partial class PokemonPartyCard : Control
 		_art.Material = Data.IsFainted ? _greyMaterial : null;
 
 		_level.Text = $"Nv. {Data.Instance.Level}";
+		// Sexo antes del nivel; sin sexo (p. ej. Metagross), el nivel empieza donde iría el símbolo.
+		float levelLeft = HasGenderSymbol ? GenderCenterX + GenderRadius + GenderLevelGap : LevelLeftNoGender;
+		_level.Position = new Vector2(levelLeft, StripCenterY - 14f + LevelTextNudgeY);
+		_level.Size = new Vector2(LevelRight - levelLeft, 28);
 		_name.Text = Data.Name;
 		FitName();
 		_hpText.Text = $"{Data.Hp}/{Data.MaxHp}";
@@ -361,6 +382,8 @@ public partial class PokemonPartyCard : Control
 		_overlay.QueueRedraw();
 		QueueRedraw();
 	}
+
+	private bool HasGenderSymbol => Data != null && Data.GenderKey is "male" or "female";
 
 	private const float NameLeft = 105f;
 	private const float NameRight = 273f;
@@ -397,7 +420,8 @@ public partial class PokemonPartyCard : Control
 		strip.Add(new Vector2(CardSize.X - Inset + bleed, 33));
 		strip.Add(new Vector2(143, 33));
 		_overlay.DrawColoredPolygon(strip.ToArray(), new Color(0.96f, 0.96f, 0.975f, 0.92f));
-		PartyTheme.DrawGender(_overlay, new Vector2(CardSize.X - 22, 20), 10, Data.GenderKey);
+		if (HasGenderSymbol)
+			PartyTheme.DrawGender(_overlay, new Vector2(GenderCenterX, StripCenterY), GenderRadius, Data.GenderKey);
 
 		// Barra de PS.
 		var track = new Rect2(26, 70, CardSize.X - 26 - 14, 9);
@@ -413,6 +437,9 @@ public partial class PokemonPartyCard : Control
 			_overlay.DrawLine(fill.Position + new Vector2(4, 2), fill.Position + new Vector2(fill.Size.X - 4, 2), new Color(1, 1, 1, 0.35f), 2, true);
 		}
 
-		PartyTheme.DrawPokeBall(_overlay, new Vector2(12, 12), 17, Data.IsFainted);
+		PartyTheme.DrawPokeBall(_overlay, new Vector2(12, 12), BallRadius, Data.IsFainted);
+		// Shiny: icono sin fondo a la derecha de la franja del nivel.
+		if (Data.Instance.Shiny)
+			PartyTheme.DrawShinyIcon(_overlay, new Vector2(ShinyIconX, StripCenterY), ShinyIconSize, Data.IsFainted);
 	}
 }

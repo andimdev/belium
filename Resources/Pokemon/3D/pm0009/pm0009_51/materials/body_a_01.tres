@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" load_steps=7 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/Pokemon/pokemon_layered.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0009/pm0009_51/textures/pm0009_51_00_body_a_alb.png" id="2_albedo_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0009/pm0009_51/textures/pm0009_51_00_body_a_lym.png" id="3_layer_mask"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0009/pm0009_51/textures/pm0009_51_00_body_a_nrm.png" id="4_normal_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0009/pm0009_51/textures/pm0009_51_00_body_a_ao.png" id="5_occlusion_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0009/pm0009_51/textures/pm0009_51_00_body_a_spe_msk.png" id="6_specular_texture"]
+
+[resource]
+resource_name = "body_a_01"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo_texture")
+shader_parameter/layer_mask = ExtResource("3_layer_mask")
+shader_parameter/normal_texture = ExtResource("4_normal_texture")
+shader_parameter/occlusion_texture = ExtResource("5_occlusion_texture")
+shader_parameter/specular_texture = ExtResource("6_specular_texture")
+shader_parameter/uv_scale = Vector2(2, 1)
+shader_parameter/uv_pingpong_u = true
+shader_parameter/uv_remap_surface_maps = false
+shader_parameter/multiply_layers = true
+shader_parameter/layer1_color = Color(0.540000, 0.428294, 0.318597, 1)
+shader_parameter/layer2_color = Color(0.058056, 0.058056, 0.058056, 1)
+shader_parameter/layer3_color = Color(0.000000, 0.000000, 0.000000, 1)
+shader_parameter/layer4_color = Color(0.000000, 0.000000, 0.000000, 1)
+shader_parameter/base_tint = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/mask_color = Color(1.000000, 1.000000, 1.000000, 1)
+shader_parameter/roughness = 0.5000
+shader_parameter/metallic = 0.0000
+shader_parameter/specular = 1.0

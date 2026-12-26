@@ -6,9 +6,9 @@
   "display_name": "Feebas",
 
   "species": {
-    "types": ["agua"],
+    "types": ["water"],
     "base_stats": { "hp": 20, "attack": 15, "defense": 20, "special_attack": 10, "special_defense": 55, "speed": 80 },
-    "abilities": { "normal": ["nado_rapido", "despiste"], "hidden": "adaptable" },
+    "abilities": { "normal": ["swift_swim", "oblivious"], "hidden": "adaptability" },
     "growth_rate": "erratic",
     "base_exp_yield": 40,
     "ev_yield": { "speed": 1 },
@@ -25,7 +25,7 @@
   "learnset": {
     "evolution": null,
     "level_up": [
-      [1, "salpicadura"], [15, "placaje"], [25, "azote"]
+      [1, "splash"], [15, "tackle"], [25, "flail"]
     ],
     "tm": [],
     "egg": [],
@@ -43,7 +43,6 @@
   "visual": {
     "gender_differences": false,
     "model_variants": null,
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

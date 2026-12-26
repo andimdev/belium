@@ -24,6 +24,13 @@ uniform float alpha_scissor : hint_range(0.0, 1.0) = 0.5;
 uniform float top_light_response : hint_range(0.0, 1.0) = 0.1;
 // Luz que atraviesa el sprite cuando la fuente está detrás (antes: backlight 0.35).
 uniform vec3 backlight_color : source_color = vec3(0.35);
+// Parte de la luz del Pokémon seguidor que recibe el sprite. La normal mira a la cámara, así que con el Pokémon detrás el
+// pelo se aclaraba más que el suelo y parecía que la luz salía del personaje. Las demás luces no cambian.
+uniform float pokemon_light_gain : hint_range(0.0, 1.0) = 0.3;
+// Cuánto se frena esa luz cuanto más fuerte llega, para que un área grande o un strength alto tampoco lo hagan brillar.
+uniform float pokemon_light_softness : hint_range(0.0, 2.0) = 0.5;
+// Marca de esa luz: 2 × LightSpecular de PokemonLight3D.cs (SpriteMark = 0.23). Ninguna otra luz debe usar ese valor.
+const float POKEMON_LIGHT_MARK = 0.46;
 
 void vertex() {
 	// Billboard en eje Y. Se protege el caso degenerado (vista o luz justo
@@ -57,4 +64,25 @@ void fragment() {
 	vec3 up_view = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	NORMAL = normalize(mix(vec3(0.0, 0.0, 1.0), up_view, top_light_response));
 	BACKLIGHT = backlight_color;
+}
+
+float schlick(float u) {
+	float m = 1.0 - u;
+	float m2 = m * m;
+	return m2 * m2 * m;
+}
+
+// La misma cuenta que hace Godot con diffuse_burley y BACKLIGHT, más pokemon_light_gain para la luz del Pokémon.
+void light() {
+	float n_l = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	float n_v = max(dot(NORMAL, VIEW), 1e-4);
+	float l_h = clamp(dot(LIGHT, normalize(VIEW + LIGHT)), 0.0, 1.0);
+	float f = 2.0 * l_h * l_h * ROUGHNESS - 0.5;
+	float burley = (1.0 / PI) * (1.0 + f * schlick(n_v)) * (1.0 + f * schlick(n_l)) * n_l;
+	vec3 lit = LIGHT_COLOR * ATTENUATION * (vec3(burley) + (vec3(1.0 / PI) - burley) * BACKLIGHT);
+	bool from_pokemon = !LIGHT_IS_DIRECTIONAL && abs(SPECULAR_AMOUNT - POKEMON_LIGHT_MARK) < 0.001;
+	if (from_pokemon) {
+		lit *= pokemon_light_gain / (1.0 + pokemon_light_softness * max(lit.r, max(lit.g, lit.b)));
+	}
+	DIFFUSE_LIGHT += lit;
 }

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Prueba: Togepi (pm0175) listo para el seguidor genérico (Source/Pokemon/Overworld/PokemonFollower3D.cs).
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_togepi.gd
-## Usa la partida real: Togepi (uid c0175001) debe estar en el equipo. Lo pone de seguidor solo en memoria
+## Parte de la partida real; si Togepi (uid c0175001) está en una caja, usa una copia en user://_test_togepi con él en
+## el último puesto del equipo (se borra al final; la partida del jugador no se toca). Lo pone de seguidor solo en memoria
 ## (SetFollower, sin guardar) y comprueba modelo, clips de cada rol, velocidad de caminar y que siga al jugador.
 
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
@@ -13,6 +14,8 @@ const ROLE_CLIPS := [
 ]
 var _ok := 0
 var _max_drift := 0.0
+const TEST_DIR := "user://_test_togepi"
+var _real_dir := ""
 var _fail := 0
 
 
@@ -40,6 +43,46 @@ func _sample_drift(follower: Node3D, view: Node3D) -> void:
 		return
 
 
+## Si Togepi está en una caja, carga una copia de la partida con él en el equipo (cambiado por el último).
+func _ensure_in_party(partida: Node) -> void:
+	for p in partida.call(&"GetPartySummary"):
+		if str((p as Dictionary).get("uid", "")) == TOGEPI:
+			return
+	var json_path := TEST_DIR + "/partida.json"
+	var error := str(partida.call(&"ConvertDatToJson", partida.call(&"GetDatPath"), json_path))
+	_check(error.is_empty(), "copia de la partida (%s)" % error)
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(json_path))
+	var party: Array = data["character"]["party"]
+	for box in data["character"]["boxes"]:
+		var slots: Array = box["slots"]
+		for i in slots.size():
+			if slots[i] is Dictionary and str(slots[i].get("uid", "")) == TOGEPI:
+				var last: Variant = party[-1]
+				party[-1] = slots[i]
+				slots[i] = last
+	# JSON.parse_string da decimales a los enteros (35.0) y la partida los exige enteros.
+	var integers := RegEx.create_from_string("(-?\\d+)\\.0(?=[,\\s}\\]])")
+	var file := FileAccess.open(json_path, FileAccess.WRITE)
+	file.store_string(integers.sub(JSON.stringify(data, "  "), "$1", true))
+	file.close()
+	error = str(partida.call(&"ConvertJsonToDat", json_path, TEST_DIR + "/partida.dat"))
+	_check(error.is_empty(), "copia con Togepi en el equipo (%s)" % error)
+	partida.call(&"SetSaveDirectory", TEST_DIR)
+	partida.call(&"LoadOrCreate")
+	print("  Togepi está en una caja: se prueba con una copia de la partida")
+
+
+## Borra la copia y vuelve a la partida real.
+func _restore_save() -> void:
+	var partida := root.get_node_or_null(^"Partida")
+	if partida == null or _real_dir.is_empty() or str(partida.call(&"GetSaveDirectory")) == _real_dir:
+		return
+	partida.call(&"DeleteSaveFiles")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_DIR))
+	partida.call(&"SetSaveDirectory", _real_dir)
+	partida.call(&"LoadOrCreate")
+
+
 func _check(cond: bool, what: String) -> void:
 	if cond:
 		_ok += 1
@@ -55,6 +98,8 @@ func _run() -> void:
 		_finish()
 		return
 	var original := str(partida.call(&"GetFollower"))
+	_real_dir = str(partida.call(&"GetSaveDirectory"))
+	_ensure_in_party(partida)
 	var in_party := false
 	for p in partida.call(&"GetPartySummary"):
 		if str((p as Dictionary).get("uid", "")) == TOGEPI:
@@ -137,5 +182,6 @@ func _run() -> void:
 
 
 func _finish() -> void:
+	_restore_save()
 	print("Togepi seguidor: %d correctas, %d fallos" % [_ok, _fail])
 	quit(0 if _fail == 0 else 1)

@@ -28,7 +28,7 @@ public sealed class PartySlotData
 	public PartySlotData(PokemonInstance instance, int? hpOverride = null)
 	{
 		Instance = instance;
-		Species = PokemonSpeciesCatalog.Get(instance.Species);
+		Species = PokemonSpeciesCatalog.GetForm(instance.Species, instance.Form);
 		Name = !string.IsNullOrWhiteSpace(instance.Nickname) ? instance.Nickname : Species?.DisplayName ?? instance.Species;
 		GenderKey = PokemonVisualData.NormalizeGender(instance.Gender);
 		MaxHp = Species != null
@@ -36,7 +36,7 @@ public sealed class PartySlotData
 			: Mathf.Max(instance.Hp, 1);
 		Hp = Mathf.Clamp(hpOverride ?? instance.Hp, 0, MaxHp);
 		Types = Species?.Types ?? System.Array.Empty<string>();
-		Art = PokemonImageLibrary.GetArt(instance.Species, instance.Form, instance.Gender, false);	// shiny: más adelante
+		Art = PokemonImageLibrary.GetArt(instance.Species, instance.Form, instance.Gender, instance.Shiny);
 	}
 
 	/// <summary>Color de interfaz del primer tipo de la especie.</summary>

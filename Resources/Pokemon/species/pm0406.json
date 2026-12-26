@@ -6,18 +6,18 @@
   "display_name": "Budew",
 
   "species": {
-    "types": ["planta", "veneno"],
+    "types": ["grass", "poison"],
     "base_stats": { "hp": 40, "attack": 30, "defense": 35, "special_attack": 50, "special_defense": 70, "speed": 55 },
-    "abilities": { "normal": ["cura_natural", "punto_toxico"], "hidden": "defensa_hoja" },
+    "abilities": { "normal": ["natural_cure", "poison_point"], "hidden": "leaf_guard" },
     "growth_rate": "parabolic",
     "base_exp_yield": 140,
     "ev_yield": { "special_attack": 1 },
     "catch_rate": 150,
     "base_friendship": 50,
     "gender_ratio_female": 0.5,
-    "egg_groups": ["planta", "hada"],
+    "egg_groups": ["grass", "fairy"],
     "egg_cycles": 21,
-    "wild_held_items": ["flecha_venenosa"],
+    "wild_held_items": ["poison_barb"],
     "evolves_from": null,
     "evolutions": []
   },
@@ -25,8 +25,8 @@
   "learnset": {
     "evolution": null,
     "level_up": [
-      [1, "picotazo_veneno"], [6, "absorber"], [11, "polvo_veneno"], [18, "paralizador"], [25, "carga_toxica"],
-      [34, "puya_nociva"], [43, "energibola"], [52, "danza_petalo"]
+      [1, "poison_sting"], [6, "absorb"], [11, "poison_powder"], [18, "stun_spore"], [25, "venoshock"],
+      [34, "poison_jab"], [43, "energy_ball"], [52, "petal_dance"]
     ],
     "tm": [],
     "egg": [],
@@ -44,7 +44,6 @@
   "visual": {
     "gender_differences": false,
     "model_variants": null,
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      null,

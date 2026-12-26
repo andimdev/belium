@@ -15,7 +15,7 @@
 | Pokédex | Lista con PNG; al entrar en el detalle de un Pokémon se muestra su modelo 3D. |
 | Animaciones | Andi las define en el `data.json` de cada especie. |
 | Seguidor debilitado | Deja de seguirte y nadie lo sustituye. |
-| Nombres de imágenes | `pmXXXX[_formN][_f|_m][_shiny].png`, sufijos siempre en ese orden (p. ej. `pm0350_f_shiny.png`, `pm0445_form1.png`). Si falta una variante se usa la más cercana (sin shiny, sin género, forma 0). Andi renombra los archivos. |
+| Nombres de imágenes | `pmXXXX[_formN|_id][_f|_m][_shiny].png` (`id` = `forms.list[].id`, p. ej. `pm0487_origin.png`), sufijos siempre en ese orden (p. ej. `pm0350_f_shiny.png`, `pm0445_form1.png`). Si falta una variante se usa la más cercana (sin shiny, sin género, forma 0). Andi renombra los archivos. |
 | `data.json` | La estructura de 3.2 le sirve de referencia, pero la arma él. Empieza por Milotic (pm0350) y avisa cuando esté. **La implementación espera a ese `data.json`.** |
 
 ## 1. Respuesta corta
@@ -184,6 +184,9 @@ Pasos:
 4. Puertas y cambios de mapa: al entrar en una puerta el seguidor desaparece con el jugador y reaparece detrás de
    él al salir (o en la casilla libre más cercana).
 5. Interacción: mirar al seguidor y pulsar el botón reproduce el grito y una animación (como Starly en 2D).
+   Pulsar otra vez no repite el grito hasta que termina la animación `roar` y pasa un descanso de 0,3 s (`CryCooldownSeconds` en
+   `PokemonFollower3D`; `IsCryBlocked` dice si está bloqueado). Mientras tanto la pulsación se consume: no abre el menú. El bloqueo se
+   borra al cambiar de seguidor o al volver a la Poké Ball. Prueba: `Tools/Overworld/test_tap_turn.gd`.
 6. Agua y levitación según `data.json.overworld.movement`; escala de mundo según `overworld.scale`.
 7. El seguidor se crea al cargar el mapa a partir de `character.follower` (6.1) y se actualiza con `PartyChanged` / `FollowerChanged`.
 8. Rendimiento por copia: sombra activada solo cerca, `visibility_range_end` (~40 m), animación en pausa
@@ -288,3 +291,151 @@ Pedido por Andi: «solo crea el nodo y que pueda cargar cualquier glb que se le 
   Cambiar el sexo a mitad de un rol sigue el mismo clip en la otra variante. `ModelPath` + `PlayClip` siguen
   sirviendo para glb sin datos.
 
+
+### 19-12-2026: convención de formas (`forms`) y habilidades (`utils/abilities.json`)
+
+Pedido de Andi antes de integrar a Giratina (pm0487). Regla general: **la raíz del json es la forma por defecto**
+y cada forma extra solo declara lo que cambia.
+
+- `forms` va en la raíz del json (no dentro de `visual`), porque una forma puede cambiar estadísticas,
+  habilidades, movimientos, Pokédex y aspecto. Especie sin formas: `"forms": null` o sin la clave.
+- `forms.default`: `id` de la forma que describen `species`, `learnset`, `pokedex` y `visual`.
+- `forms.list[]`: una entrada por forma, también la de por defecto.
+  - `index`: número de forma. Es el `form` del guardado (`PokemonInstance.form`) y el `_formN` de las imágenes.
+  - `id`: clave estable en inglés (`altered`, `origin`); la usan las condiciones (`when.form`).
+  - `display_name`: nombre que ve el jugador.
+  - `triggers`: qué la activa, cada uno `{ "method", "when" }`; vale cualquiera de la lista. Lista vacía = no se
+    activa: es la forma base o viene fijada de nacimiento (ver «evoluciones y formas», 24-12-2026).
+  - `overrides`: mismas claves que la raíz (`species`, `learnset`, `pokedex`, `visual`).
+- Cómo se aplica `overrides` sobre la base:
+  - Objetos: se mezclan clave a clave (p. ej. `visual.animations` solo lista los roles que cambian; un rol a
+    `null` significa que esa forma no lo tiene).
+  - Números, textos y listas: sustituyen entero al valor de la base (`types`, `learnset.level_up`, `abilities.normal`…).
+- `visual.model_variant`: variante del glb que usa la forma (como `model_variants` para el sexo). Si la forma
+  tiene otro glb, `visual.model` con su ruta.
+- `utils/abilities.json`: un mapa plano `id → { name, description, effects[] }`, como `types.json`. Que una
+  habilidad sea oculta depende de la especie (`species.abilities.hidden`), no de la habilidad, así que no hay
+  secciones `abilities`/`hidden_abilities`. `effects[]`: `kind` (`damage_dealt`, `damage_taken`, `stats`…),
+  multiplicadores (1.5 = +50 %, 0.5 = −50 %) y `when` opcional (`form`, `location`…) para efectos condicionados.
+  `stat_boost` usa `boosts` aditivos: los bonus activos se suman y la estadística de combate queda `× (1 + suma)`.
+  Aura Distorsión: +1,25 siempre y +1,25 más (y +0,3 de evasión) en el Mundo Distorsión → defensas ×2,25 y ×3,5.
+  Formato completo, momentos y orden de cálculo: `Docs/habilidades_combate.md`.
+- En C#: `PokemonSpeciesCatalog.GetForm(id, form)` aplica `overrides`; `PokemonView3D.Form` elige la forma y se puede cambiar con
+  el modelo ya cargado (roles, variante y pestañeo). Giratina (pm0487) integrada el 19-12-2026: variante 0 = `pm0487_11_00`
+  (Modificada), 1 = `pm0487_12_00` (Origen). Pruebas: `Tools/Pokemon/test_giratina_forms.gd` y `test_follower_giratina.gd`.
+
+### 24-12-2026: ids en inglés, evoluciones y formas
+
+**Ids en inglés (regla de Andi).** Habilidades, tipos, items, movimientos y grupos huevo se escriben en inglés y en `snake_case` en todos
+los json (`natural_cure`, `water`, `poison_barb`, `fairy`); el jugador ve `display_name`/`name`, en español. El tipo
+Lucha es `fight` (como su imagen). Los movimientos de `learnset`
+llevan el mismo id que los de la partida (`leech_seed`, `flash_cannon`).
+
+**Evolución y forma son cosas distintas:**
+
+| | Evolución | Forma |
+|---|---|---|
+| Qué cambia | la especie (`species` del guardado), para siempre | solo la forma (`form`); la especie es la misma |
+| Dónde se escribe | `species.evolutions` | `forms.list[].triggers` |
+| Ejemplos | Bulbasaur → Ivysaur | Mega-Venusaur, Giratina Origen, Rotom Lavado |
+
+Las megas van en `forms` porque duran un combate y necesitan un sitio para sus estadísticas, tipos, habilidad y
+modelo (`overrides`). `index` 51 = `pm0003_51`, el número de la mega en los archivos del juego (52 = segunda mega).
+
+**Archivos de cada mega** (formato de Andi, 25-12-2026): su id completo (`pm0003_51`) nombra todo lo suyo, siempre dentro
+de la especie:
+
+| Qué | Dónde |
+|---|---|
+| Datos | `species/pm0003_51.json` |
+| Modelo | `3D/pm0003/pm0003_51/pm0003_51.glb` (con sus `materials/`, `textures/` y `palettes/pm0003_51_shiny.tres`) |
+| Imágenes | `Img/pm0003/pm0003_51/pm0003_51[_f\|_m][_shiny].png` |
+| Grito | `Audio/pm0003_51.ogg` |
+
+- En `pm0003.json`, la forma 51 solo dice cuál es su archivo:
+  `"overrides": { "species": { "species_id": "pm0003_51" } }`. Con eso, `GetForm("pm0003", 51)` lee todos los datos de
+  `pm0003_51.json`; lo demás que hubiera en `overrides` no se usa, para no tener los mismos números en dos sitios.
+- En `pm0003_51.json`, `species_id` sigue siendo `pm0003` (es el mismo Pokémon) y un `null` dentro de `species` significa
+  «igual que la especie» (sexo, ratio de captura, amistad…). En `visual.animations`, `null` = la mega no tiene ese rol.
+  `forms.list` va vacía: las formas y sus condiciones se declaran solo en `pm0003.json`.
+- En la partida: `"species": "pm0003", "form": 51`. No hay que escribir `visual.model`: la ruta sale del id.
+- Si falta una imagen o el grito de la mega, se usa el de la especie.
+- Una forma sin archivo propio (Giratina Origen) sigue usando `overrides` como hasta ahora.
+- En C#: `PokemonSpecies.ResourceId` (`pm0003_51`), `PokemonSpeciesCatalog.ResourceFolder`, `PokemonCryLibrary` y
+  `PokemonView3D.ShowSpecies(especie, forma)`. Prueba: `Tools/Pokemon/test_follower_mega_venusaur.gd`.
+
+**Las dos usan la misma regla: `method` (el momento en que se comprueba) + `when` (lo que debe cumplirse).**
+
+```json
+"evolutions": [
+  { "species_id": "pm0002", "method": "level", "when": { "level": 16 } }
+]
+```
+
+- Dentro de `when` se cumple **todo**. Para «una cosa u otra», dos entradas con el mismo `species_id`.
+- Si varias entradas se cumplen a la vez, gana la primera de la lista.
+- `form` (opcional): forma en la que queda, por su `id`; `"same"` = la que ya tenía. Sin `form` = la de por defecto.
+- El objeto usado o equipado se gasta, salvo `"keep_item": true`.
+- Una forma con otra evolución (Meowth de Galar → Perrserker) pone su lista en `overrides.species.evolutions`.
+- `evolves_from` es la especie anterior (`null` si no hay) y debe coincidir con la lista de esa especie.
+
+`method` en `evolutions`:
+
+| `method` | Cuándo se comprueba | Ejemplo |
+|---|---|---|
+| `level` | al subir de nivel | `{ "level": 16 }`, `{ "friendship": 220 }`, `{ "friendship": 220, "time": "night" }` |
+| `item` | al usar un objeto sobre él | `{ "item": "shiny_stone" }`, `{ "item": "dawn_stone", "gender": "f" }` |
+| `trade` | al intercambiarlo | `{}`, `{ "held_item": "metal_coat" }`, `{ "trade_with": "pm0616" }` |
+| `battle_end` | al terminar un combate | `{ "counter": { "id": "critical_hits_in_battle", "amount": 3 } }` |
+| `interact` | al tocar un sitio del mapa | `{ "location": "…" }`, giro de Milcery |
+| `shed` | aparece además del evolucionado | Shedinja: hueco en el equipo y una Poké Ball |
+
+`method` en `forms.list[].triggers`:
+
+| `method` | Qué hace | Hasta cuándo |
+|---|---|---|
+| `passive` | sola, mientras se cumpla `when` (Giratina, Arceus, Castform, Primigenios) | deja de cumplirse |
+| `mega` | la elige el jugador en combate (`held_item`, o `knows_move` en Rayquaza) | fin del combate |
+| `gmax` | igual, para Gigamax (solo si algún día existe en el juego) | fin del combate |
+| `battle` | por un movimiento o habilidad en combate (Aegislash, Meloetta) | fin del combate o cambio |
+| `item` | al usar un objeto (Shaymin, Rotom, Hoopa) | otro objeto u otra regla |
+| `fusion` | objeto + otra especie del equipo (Kyurem, Necrozma, Calyrex) | se separan |
+
+Las formas fijadas de nacimiento (regionales, Unown, Vivillon) no tienen `triggers`.
+
+Claves de `when` (las mismas para evoluciones, formas, habilidades y encuentros; se añaden al necesitarlas):
+`level`, `friendship`, `time` (`morning`/`day`/`dusk`/`night`), `gender` (`f`/`m`), `item`, `held_item`, `location`, `region`,
+`weather`, `season`, `knows_move`, `knows_move_type`, `party_species`, `party_type`, `trade_with`, `nature` (lista), `form`,
+`ability`, `stats` (`"attack>defense"`), `hp_at_most` (`"1/3"`: PS actuales ≤ esa fracción de los máximos; se compara con enteros, `hp × 3 ≤ hp_max`), `chance` (0-1; fija por ejemplar, sacada de su `uid`), `counter`
+(`{ "id", "amount" }`: pasos juntos, daño recibido, usos de un movimiento…) y `flag` (historia, para lo que no encaje).
+
+Contraste (24-12-2026) con la tabla de evoluciones de PokeAPI (702 reglas, 484 parejas de especies): todas se pueden escribir así. Con un
+solo `value` por evolución no cabían 64 parejas (Eevee → Umbreon, Riolu → Lucario, Budew → Roselia, Snorunt → Froslass…).
+
+Pendiente al programarlo: C# todavía no lee `evolutions` ni `triggers`, y los contadores (`counter`) necesitarán un campo
+nuevo en el guardado. Sin intercambios reales, cada evolución por `trade` necesita una segunda entrada (p. ej.
+`{ "method": "item", "when": { "item": "linking_cord" } }`).
+
+### 25-12-2026: caja de colisión del seguidor y primeros pasos
+
+Pedido de Andi: que el Pokémon no se meta en edificios ni árboles y que los primeros pasos tras cargar la partida se vean
+bien. Código en `Source/Pokemon/Overworld/PokemonFollower3D.Placement.cs`.
+
+- **La caja.** `PokemonFollower/BodyBox` tiene el tamaño visible del Pokémon en reposo (se mide de sus mallas al cargarlo,
+  de 0,3 a 1,8 m de altura) y recorre el camino de Cynthia por detrás de ella, girada como irá el Pokémon. No empuja ni
+  frena a nadie. Para verla: en el editor, *Depurar › Formas de colisión visibles* (verde cabe, roja no).
+- **Mientras se camina** la caja se prueba por delante del Pokémon, sobre las casillas que ya pisó Cynthia. Donde no cabe
+  no entra: se para antes.
+- **Si no cabe**, a los 2 pasos de Cynthia alejándose (`StepsBeforeRecall`) vuelve a su Poké Ball con su animación. La
+  caja sigue el camino sin él.
+- **Sale solo** cuando la caja está en un sitio libre y tiene libre todo el camino hasta Cynthia, esté quieta, caminando o
+  corriendo; sale ya a su paso. No sale con un menú o diálogo abierto.
+- **Si Cynthia entra en un callejón y vuelve**, ese rodeo se borra del camino: el Pokémon no tiene que hacerlo.
+- Al cargar la partida y al cambiar de seguidor sigue esperando a que Cynthia esté quieta y busca sitio detrás, a los lados
+  o más atrás. Ya no se aparta de lado al pararse: nunca llega a meterse donde no cabe.
+- **Primeros pasos.** El tramo entre donde sale el Pokémon y Cynthia va siempre por la cuadrícula (con una esquina si está
+  en diagonal), y el Pokémon mira siempre hacia donde camina. Antes miraba ya hacia donde iba Cynthia y se deslizaba de lado.
+- **Ajuste.** `BodyBoxScale` (nodo `PokemonFollower`): 1 = tamaño visible; más bajo, pasa rozando.
+- La caja solo ve las colisiones del mapa: un árbol o un edificio sin colisión no cuenta.
+- Pruebas: `Tools/Pokemon/test_follower_narrow.gd` (primeros pasos y pasillo de 1,3 m con todo el equipo),
+  `test_follower_collisions.gd` y `test_follower_map.gd` (Pueblo Arena, con capturas).

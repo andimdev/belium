@@ -6,16 +6,16 @@
   "display_name": "Spiritomb",
 
   "species": {
-    "types": ["fantasma", "siniestro"],
+    "types": ["ghost", "dark"],
     "base_stats": { "hp": 75, "attack": 100, "defense": 108, "special_attack": 100, "special_defense": 108, "speed": 25 },
-    "abilities": { "normal": ["presion", "allanamiento"], "hidden": "bromista" },
+    "abilities": { "normal": ["pressure", "infiltrator"], "hidden": "prankster" },
     "growth_rate": "medium",
     "base_exp_yield": 170,
     "ev_yield": { "defense": 1, "special_defense": 1 },
     "catch_rate": 100,
     "base_friendship": 50,
     "gender_ratio_female": 0.5,
-    "egg_groups": ["amorfo"],
+    "egg_groups": ["amorphous"],
     "egg_cycles": 31,
     "wild_held_items": [],
     "evolves_from": null,
@@ -25,9 +25,9 @@
   "learnset": {
     "evolution": null,
     "level_up": [
-      [1, "tinieblas"], [1, "rayo_confuso"], [5, "sombra_vil"], [10, "rencor"], [15, "vendetta"],
-      [20, "maquinacion"], [25, "infortunio"], [30, "legado"], [35, "golpe_bajo"], [40, "maldicion"],
-      [45, "bola_sombra"], [50, "pulso_umbrio"], [55, "hipnosis"], [60, "come_suenos"], [65, "fuego_fatuo"]
+      [1, "night_shade"], [1, "confuse_ray"], [5, "shadow_sneak"], [10, "spite"], [15, "payback"],
+      [20, "nasty_plot"], [25, "hex"], [30, "memento"], [35, "sucker_punch"], [40, "curse"],
+      [45, "shadow_ball"], [50, "dark_pulse"], [55, "hypnosis"], [60, "dream_eater"], [65, "will_o_wisp"]
     ],
     "tm": [],
     "egg": [],
@@ -45,7 +45,6 @@
   "visual": {
     "gender_differences": false,
     "model_variants": null,
-    "forms": [],
     "animations": {
       "wait":             "defaultwait01_loop",
       "wait_battle":      "battlewait01_loop",

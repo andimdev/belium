@@ -155,6 +155,25 @@ public static class PartyTheme
 		ci.DrawCircle(c, r * 0.22f, white);
 	}
 
+	public const string ShinyIconPath = "res://Resources/Materials/util/shiny_icon.png";
+	/// <summary>En shiny_icon.png las estrellas ocupan unos 1038 de los 1280 px del lienzo, centradas.</summary>
+	private const float ShinyIconFill = 1038f / 1280f;
+
+	/// <summary>
+	/// Icono de Pokémon shiny (shiny_icon.png, sin fondo), centrado en <paramref name="c"/>. <paramref name="size"/>:
+	/// lado (px) que ocupan las estrellas, sin el margen transparente del PNG.
+	/// </summary>
+	public static void DrawShinyIcon(CanvasItem ci, Vector2 c, float size, bool grey = false, float alpha = 1f)
+	{
+		Texture2D icon = Texture(ShinyIconPath);
+		if (icon == null)
+			return;
+		float side = size / ShinyIconFill;
+		var rect = new Rect2(c - new Vector2(side, side) * 0.5f, new Vector2(side, side));
+		Color tint = grey ? new Color(0.62f, 0.62f, 0.66f, alpha) : new Color(1, 1, 1, alpha);
+		ci.DrawTextureRect(icon, rect, false, tint);
+	}
+
 	/// <summary>Círculo de color con el símbolo ♂/♀ en blanco. Sexo desconocido: nada.</summary>
 	public static void DrawGender(CanvasItem ci, Vector2 c, float r, string genderKey)
 	{
