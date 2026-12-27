@@ -66,6 +66,9 @@ public partial class CharacterCard : Control
 			Hover(BallAt(motion.Position));
 	}
 
+	/// <summary>Nombres de las Poké Balls dibujadas, de izquierda a derecha (pruebas).</summary>
+	public string[] GetBallNames() => _balls.Select(b => b.PokemonName).ToArray();
+
 	/// <summary>Muestra u oculta la tarjeta. Al irse el mapa (menú, batalla) desaparece con él, sin fundido.</summary>
 	public void SetShown(bool shown)
 	{

@@ -5,7 +5,6 @@ using Belium.Weather.State;
 using Belium.Weather.Zones;
 using Belium.World.Vegetation;
 using Godot;
-using GArray = Godot.Collections.Array;
 using GDictionary = Godot.Collections.Dictionary;
 
 namespace Belium.Weather.Presentation;
@@ -14,25 +13,30 @@ namespace Belium.Weather.Presentation;
 public readonly record struct TreeSpot(Vector3 Base, float Scale);
 
 /// <summary>
-/// Viste los modelos del mapa según la estación: variante de hojas de los árboles, horario de las luces y capa de nieve, gradual
-/// y con el nivel de cada zona. Usa los GlbLayerController de cada zona y atiende también a las que se cargan después.
+/// Viste los modelos del mapa según la estación: variante de hojas de los árboles, horario de las luces y capas de nieve. Los
+/// árboles (<see cref="TreeSnow"/>) y las casas (<see cref="HouseSnow"/>) la llevan todo el invierno; las casas, además, si nieva en
+/// otra estación. Usa los GlbLayerController de cada zona y atiende también a las que se cargan después.
 /// </summary>
 public sealed class SeasonDresser
 {
 	private const float CoverStep = 0.01f;
+	private const string SnowLayer = "snow";
+	private const string SeasonGroup = "season";
 	private static readonly string[] TreeScenes = { "tree_1.glb", "tree_1_no_shadow.tscn" };
 	private static readonly StringName LayersGroup = "glb_layers";
+	private static readonly StringName MethodSetLayer = "set_layer";
 	private static readonly StringName MethodApplyState = "apply_state";
 	private static readonly StringName MethodSetLightHours = "set_window_lights_hours";
 	private static readonly StringName MethodGetLayerNodes = "get_layer_nodes";
 
 	private sealed class DressedZone
 	{
-		public Node3D Root;
-		/// <summary>null = no es una CameraZone (los alrededores): cada árbol usa el nivel de la zona más cercana.</summary>
-		public WeatherZone Zone;
 		public readonly List<Node> Controllers = new();
-		public Dictionary<SnowLevel, SnowMaterials> Snow;
+		/// <summary>Los de <see cref="Controllers"/> que son árboles con capa de nieve.</summary>
+		public readonly List<Node> SnowyTrees = new();
+		public TreeSnow TreeSnow;
+		/// <summary>Casas con capa de nieve, por zona del clima.</summary>
+		public Dictionary<string, HouseSnow> HouseSnow;
 		public TreeSpot[] Trees;
 		public Season? Season;
 		public float Fraction = -1f;
@@ -67,12 +71,20 @@ public sealed class SeasonDresser
 		_map.Streamer.ZoneUnloaded -= OnZoneUnloaded;
 	}
 
-	public void Update(double minute, int startDay)
+	/// <param name="snowingZones">Zonas en las que está nevando; null si todavía no se sabe.</param>
+	/// <param name="delta">Segundos desde la última vez; infinito para aplicarlo sin transición.</param>
+	public void Update(double minute, int startDay, IReadOnlySet<string> snowingZones, float delta)
 	{
 		Season season = GameCalendar.FromMinutes(minute).Season;
 		float fraction = SnowCover.Fraction(minute, startDay);
 		foreach (DressedZone zone in _zones.Values)
+		{
 			Dress(zone, season, fraction);
+			if (snowingZones == null)
+				continue;
+			foreach ((string id, HouseSnow snow) in zone.HouseSnow)
+				snow.Update(season == Season.Winter || snowingZones.Contains(id), delta);
+		}
 	}
 
 	private void OnZoneLoaded(StringName name, Node3D root) => Add(name, root);
@@ -85,56 +97,70 @@ public sealed class SeasonDresser
 
 	private void Add(string name, Node3D root)
 	{
-		var zone = new DressedZone { Root = root, Zone = _map.ZoneOfNode(name) };
+		var zone = new DressedZone();
 		foreach (Node node in root.GetTree().GetNodesInGroup(LayersGroup))
 			if (root.IsAncestorOf(node))
 				zone.Controllers.Add(node);
 		zone.Trees = FindTrees(root);
 		if (zone.Controllers.Count == 0 && zone.Trees.Length == 0)
 			return;
+		FindSnow(zone, _map.ZoneOfNode(name));
 		_zones[name] = zone;
 		CollectTrees();
 	}
 
-	/// <param name="fraction">Parte de la nieve de su nivel que tiene ahora cada zona, de 0 a 1.</param>
+	/// <summary>Separa las capas «Snow» de la zona en árboles y casas.</summary>
+	/// <param name="home">null = no es una CameraZone (los alrededores): cada casa sigue a la zona más cercana.</param>
+	private void FindSnow(DressedZone zone, WeatherZone home)
+	{
+		var trees = new List<GeometryInstance3D>();
+		var houses = new List<GeometryInstance3D>();
+		foreach (Node controller in zone.Controllers)
+		{
+			List<GeometryInstance3D> layers = SnowLayers(controller);
+			bool isTree = layers.Any(TreeSnow.Owns);
+			(isTree ? trees : houses).AddRange(layers);
+			if (isTree)
+				zone.SnowyTrees.Add(controller);
+		}
+		zone.TreeSnow = new TreeSnow(trees);
+		zone.HouseSnow = houses.GroupBy(layer => (home ?? NearestZone(layer))?.Id ?? "")
+			.ToDictionary(group => group.Key, group => new HouseSnow(group.ToList()));
+	}
+
+	/// <param name="fraction">Parte de la nieve del invierno que tienen ahora los árboles, de 0 a 1.</param>
 	private void Dress(DressedZone zone, Season season, float fraction)
 	{
 		bool seasonChanged = zone.Season != season;
 		bool coverChanged = Mathf.Abs(fraction - zone.Fraction) > CoverStep || (fraction == 0f && zone.Fraction != 0f);
 		if (!seasonChanged && !coverChanged)
 			return;
-		bool layerChanged = zone.Fraction < 0f || (fraction > 0f) != (zone.Fraction > 0f);
-		if (seasonChanged || layerChanged)
-		{
-			var state = new GDictionary { ["season"] = VariantOf(season), ["snow"] = fraction > 0f };
-			foreach (Node controller in zone.Controllers)
+		if (zone.Fraction < 0f || (fraction > 0f) != (zone.Fraction > 0f))
+			foreach (Node controller in zone.SnowyTrees)
 				if (GodotObject.IsInstanceValid(controller))
-					controller.Call(MethodApplyState, state);
-		}
+					controller.Call(MethodSetLayer, SnowLayer, fraction > 0f);
 		if (seasonChanged)
 		{
 			NightHours hours = NightHours.Of(season);
+			var state = new GDictionary { [SeasonGroup] = VariantOf(season) };	// los modelos sin variantes lo ignoran
 			foreach (Node controller in zone.Controllers)
-				if (GodotObject.IsInstanceValid(controller))
-					controller.Call(MethodSetLightHours, hours.LightsOn, hours.LightsOff);
+			{
+				if (!GodotObject.IsInstanceValid(controller))
+					continue;
+				controller.Call(MethodApplyState, state);
+				controller.Call(MethodSetLightHours, hours.LightsOn, hours.LightsOff);
+			}
 		}
 		if (fraction > 0f)
-		{
-			zone.Snow ??= SnowNodes(zone).GroupBy(node => LevelOf(zone, node))
-				.ToDictionary(level => level.Key, level => new SnowMaterials(level));
-			foreach ((SnowLevel level, SnowMaterials snow) in zone.Snow)
-				snow.SetAmount(fraction, SnowLevels.GroundCover(level));
-		}
+			zone.TreeSnow.SetAmount(fraction);
 		zone.Season = season;
 		zone.Fraction = fraction;
 	}
 
-	private SnowLevel LevelOf(DressedZone zone, Node3D node)
+	private WeatherZone NearestZone(Node3D node)
 	{
-		if (zone.Zone != null)
-			return zone.Zone.SnowLevel;
 		var point = new Vector2(node.GlobalPosition.X, node.GlobalPosition.Z);
-		return _map.Zones.Zones.MinBy(z => z.Distance(point))?.SnowLevel ?? SnowLevel.Light;
+		return _map.Zones.Zones.MinBy(z => z.Distance(point));
 	}
 
 	/// <summary>Variante del grupo «season» de GlbLayerController; el invierno usa la de verano con la capa de nieve.</summary>
@@ -145,17 +171,13 @@ public sealed class SeasonDresser
 		_ => "default",
 	};
 
-	private static IEnumerable<GeometryInstance3D> SnowNodes(DressedZone zone)
+	private static List<GeometryInstance3D> SnowLayers(Node controller)
 	{
-		foreach (Node controller in zone.Controllers)
-		{
-			if (!GodotObject.IsInstanceValid(controller))
-				continue;
-			GArray nodes = controller.Call(MethodGetLayerNodes, "snow").AsGodotArray();
-			foreach (Variant node in nodes)
-				if (node.AsGodotObject() is GeometryInstance3D geometry)
-					yield return geometry;
-		}
+		var layers = new List<GeometryInstance3D>();
+		foreach (Variant node in controller.Call(MethodGetLayerNodes, SnowLayer).AsGodotArray())
+			if (node.AsGodotObject() is GeometryInstance3D layer)
+				layers.Add(layer);
+		return layers;
 	}
 
 	private static TreeSpot[] FindTrees(Node3D root)

@@ -71,7 +71,7 @@ public partial class WeatherPresenter : Node3D
 	{
 		_shown = now.Sample;
 		_heat = now.HarshSun ? 1f : 0f;
-		_dresser.Update(minute, startDay);
+		_dresser.Update(minute, startDay, now.SnowingZones, float.PositiveInfinity);
 		_windDriver.SetLevel(WindLevel(now.Sample, GameCalendar.FromMinutes(minute)), instant: true);
 		_windDriver.SetLineVisibility(LineVisibility(now.Sample));
 		_audio.Snap();
@@ -83,7 +83,7 @@ public partial class WeatherPresenter : Node3D
 		Approach(ref _shown, now.Sample, blend);
 		_heat = Mathf.Lerp(_heat, now.HarshSun ? 1f : 0f, blend);
 		GameDate date = GameCalendar.FromMinutes(minute);
-		_dresser.Update(minute, startDay);
+		_dresser.Update(minute, startDay, now.SnowingZones, delta);
 		_windDriver.SetLevel(WindLevel(now.Sample, date));	// Viento ya hace su propia transición
 		_windDriver.SetLineVisibility(LineVisibility(_shown));
 

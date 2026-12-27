@@ -37,6 +37,7 @@ public partial class PokemonPartyStage : SubViewportContainer
 	private string _shownKey = "";
 	private float _yaw;
 	private float _targetYaw;
+	private float _initialYaw;
 	private bool _pressing;
 	private float _dragDistance;
 	private Tween _fade;
@@ -124,7 +125,7 @@ public partial class PokemonPartyStage : SubViewportContainer
 		_shownKey = key;
 		_fade?.Kill();
 		Modulate = new Color(1, 1, 1, 0);
-		_yaw = _targetYaw = initialYaw;
+		_yaw = _targetYaw = _initialYaw = initialYaw;
 		_turntable.RotationDegrees = new Vector3(0, _yaw, 0);
 		_cry.Stop();
 		_cry.Stream = PokemonCryLibrary.GetCry(speciesId, form);
@@ -135,10 +136,14 @@ public partial class PokemonPartyStage : SubViewportContainer
 			OnModelLoaded(_view.Model);
 	}
 
+	/// <summary>Ese Pokémon es el que se muestra (o el que se está cargando).</summary>
+	public bool IsShowing(string speciesId, int form, string gender, bool shiny) => _shownKey == $"{speciesId}/{form}/{gender}/{shiny}";
+
 	/// <summary>Quita el modelo (equipo vacío).</summary>
 	public void Clear()
 	{
 		_shownKey = "";
+		_fade?.Kill();
 		_view.SpeciesId = "";
 		_view.ModelPath = "";
 		Modulate = new Color(1, 1, 1, 0);
@@ -179,7 +184,8 @@ public partial class PokemonPartyStage : SubViewportContainer
 				else if (_pressing)
 				{
 					_pressing = false;
-					if (_dragDistance < ClickSlop)
+					// En las cajas el ratón solo gira el modelo.
+					if (_dragDistance < ClickSlop && FixedHeight <= 0f)
 						Roar();
 				}
 				AcceptEvent();
@@ -259,15 +265,26 @@ public partial class PokemonPartyStage : SubViewportContainer
 
 	/// <summary>
 	/// Encuadre con <see cref="FixedHeight"/>: proyecta los vértices posados y busca la distancia con la que el modelo mide
-	/// ese alto en pantalla. En vertical centra la silueta; en horizontal, el cuerpo (la mediana de los vértices: unas alas
-	/// o una cola a un lado no lo desplazan). False si no hay mallas posadas que medir (headless).
+	/// ese alto en pantalla. En vertical centra la silueta; el eje de giro pasa por el cuerpo (la mediana de los vértices:
+	/// unas alas o una cola a un lado no lo desplazan), así que al girar no se mueve del sitio. Se encuadra siempre en la
+	/// pose inicial, y la cámara no cambia al girar. False si no hay mallas posadas que medir (headless).
 	/// </summary>
 	private bool FrameFixedHeight()
 	{
 		var basis = new Basis(Vector3.Right, Mathf.DegToRad(-FixedPitch));
-		List<Vector3> points = PosedVertices(basis.Inverse());
+		List<Vector3> points = PosedVertices(_turntable.GlobalTransform.AffineInverse());
 		if (points.Count == 0 || _viewport.Size.Y <= 0)
 			return false;
+		var axis = new Vector3(Median(points, p => p.X), 0, Median(points, p => p.Z));
+		_view.Position -= axis;
+		Basis toView = basis.Inverse() * new Basis(Vector3.Up, Mathf.DegToRad(_initialYaw));
+		float radius = 0f;	// lo más que se acerca a la cámara al girar
+		for (int i = 0; i < points.Count; i++)
+		{
+			Vector3 p = points[i] - axis;
+			radius = Mathf.Max(radius, new Vector2(p.X, p.Z).Length());
+			points[i] = toView * p;
+		}
 
 		Vector2 screen = _viewport.Size;
 		float focal = screen.Y * 0.5f / Mathf.Tan(Mathf.DegToRad(Fov * 0.5f));	// píxeles por unidad a distancia 1
@@ -279,11 +296,8 @@ public partial class PokemonPartyStage : SubViewportContainer
 			low = Mathf.Min(low, p.Y);
 			high = Mathf.Max(high, p.Y);
 		}
-		float nearest = front + (high - low) * 0.25f;
+		float nearest = Mathf.Max(front, radius) + (high - low) * 0.25f;
 		var camera = new Vector3(0, (low + high) * 0.5f, front + (high - low) * focal / FixedHeight);
-		// Para la mediana basta una muestra; ordenar todos los vértices en cada vuelta se nota.
-		const int sampling = 16;
-		var xs = new float[(points.Count + sampling - 1) / sampling];
 		Rect2 rect = default;
 		// La perspectiva agranda lo que está más cerca: unas pocas vueltas bastan para converger.
 		for (int step = 0; step < 8; step++)
@@ -293,31 +307,38 @@ public partial class PokemonPartyStage : SubViewportContainer
 			{
 				float k = focal / (camera.Z - points[i].Z);
 				var p = new Vector2((points[i].X - camera.X) * k, (camera.Y - points[i].Y) * k);
-				if (i % sampling == 0)
-					xs[i / sampling] = p.X;
 				min = min.Min(p);
 				max = max.Max(p);
 			}
 			rect = new Rect2(min + screen * 0.5f, max - min);
 			if (step == 7)
 				break;
-			Array.Sort(xs);
 			float middle = (front + back) * 0.5f;
 			float unit = (camera.Z - middle) / focal;
-			camera.X += xs[xs.Length / 2] * unit;
 			camera.Y -= (min.Y + max.Y) * 0.5f * unit;
 			float scale = Mathf.Max(rect.Size.Y / FixedHeight, rect.Size.X / (screen.X * MaxOverflowWidth));
 			camera.Z = Mathf.Max(nearest, middle + (camera.Z - middle) * scale);
 		}
 		ModelRect = rect;
 		_camera.Transform = new Transform3D(basis, basis * camera);
-		_camera.Near = Mathf.Max(0.01f, (camera.Z - front) * 0.1f);
-		_camera.Far = (camera.Z - back) * 4f + 10f;
+		_camera.Near = Mathf.Max(0.01f, (camera.Z - radius) * 0.1f);
+		_camera.Far = (camera.Z + radius) * 4f + 10f;
 		return true;
 	}
 
-	/// <summary>Vértices de las mallas visibles en la pose actual, en el mundo del escenario y pasados por <paramref name="view"/>.</summary>
-	private List<Vector3> PosedVertices(Basis view)
+	/// <summary>Mediana de una muestra de los vértices: ordenarlos todos se nota.</summary>
+	private static float Median(List<Vector3> points, Func<Vector3, float> value)
+	{
+		const int sampling = 16;
+		var sample = new float[(points.Count + sampling - 1) / sampling];
+		for (int i = 0; i < sample.Length; i++)
+			sample[i] = value(points[i * sampling]);
+		Array.Sort(sample);
+		return sample[sample.Length / 2];
+	}
+
+	/// <summary>Vértices de las mallas visibles en la pose actual, pasados del mundo del escenario por <paramref name="transform"/>.</summary>
+	private List<Vector3> PosedVertices(Transform3D transform)
 	{
 		var points = new List<Vector3>();
 		foreach (Node n in _view.Model.FindChildren("*", "MeshInstance3D", true, false))
@@ -330,7 +351,7 @@ public partial class PokemonPartyStage : SubViewportContainer
 			using ArrayMesh posed = mesh.BakeMeshFromCurrentSkeletonPose();
 			if (posed == null)
 				continue;
-			Transform3D toView = new Transform3D(view, Vector3.Zero) * mesh.GlobalTransform;
+			Transform3D toView = transform * mesh.GlobalTransform;
 			for (int s = 0; s < posed.GetSurfaceCount(); s++)
 			{
 				using Godot.Collections.Array arrays = posed.SurfaceGetArrays(s);

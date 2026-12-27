@@ -4,13 +4,17 @@ namespace Belium.UI.Boxes;
 
 /// <summary>
 /// Medidas de la caja en pantalla. Para cambiar la cuadrícula basta con <see cref="Columns"/> y <see cref="Rows"/>:
-/// las casillas se reparten solas dentro de la zona útil del fondo. No depende del guardado (SaveFile.BoxSlots).
+/// las casillas se reparten solas dentro de la zona útil del fondo. La partida guarda las mismas casillas
+/// por caja (SaveFile.BoxSlots): si cambia una, hay que cambiar la otra y adaptar las partidas (SaveJson.FitBoxes).
 /// </summary>
 public static class BoxLayout
 {
 	public const int Columns = 6;
 	public const int Rows = 5;
 	public const int SlotCount = Columns * Rows;
+
+	/// <summary>Lado mayor de la imagen de un Pokémon en su casilla, en píxeles de interfaz (pedido de Andi).</summary>
+	public const float PokemonIconSize = 60f;
 
 	/// <summary>Tamaño de los fondos (Resources/Img/box/box_XX.png).</summary>
 	public static readonly Vector2 BackgroundSize = new(582, 492);

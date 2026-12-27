@@ -10,6 +10,9 @@ namespace Belium.UI.Boxes;
 public partial class BoxPartyCard : Control
 {
 	[Signal] public delegate void HoveredEventHandler(int slot);
+	/// <summary>Clic izquierdo o derecho (después de <c>Hovered</c>).</summary>
+	[Signal] public delegate void ClickedEventHandler(int slot);
+	[Signal] public delegate void MenuRequestedEventHandler(int slot);
 
 	private const float Inset = 5f;
 	private const float ArtSide = 86f;
@@ -23,6 +26,33 @@ public partial class BoxPartyCard : Control
 	public int Slot { get; init; }
 	public PartySlotData Data { get; private set; }
 
+	/// <summary>Mientras se mueve un Pokémon, los puestos vacíos también admiten el cursor.</summary>
+	public bool AcceptsEmpty { get; set; }
+
+	/// <summary>Un grupo va a ocupar este puesto.</summary>
+	public bool Marked
+	{
+		get => _marked;
+		set
+		{
+			if (_marked == value)
+				return;
+			_marked = value;
+			_mark.Visible = value;
+		}
+	}
+
+	/// <summary>El cursor lleva a este Pokémon: la tarjeta conserva su PNG, algo oscurecida.</summary>
+	public bool Moving
+	{
+		set => Modulate = value ? new Color(0.66f, 0.66f, 0.7f) : Colors.White;
+	}
+
+	/// <summary>Dónde se dibuja el arte, en coordenadas de la tarjeta.</summary>
+	public Rect2 GetArtRect() => new(_artClip.Position + _art.Position, _art.Size);
+
+	private bool _marked;
+	private Control _mark;
 	private ColorRect _inner;
 	private ShaderMaterial _innerMaterial;
 	private ShaderMaterial _greyMaterial;
@@ -57,6 +87,10 @@ public partial class BoxPartyCard : Control
 		AddChild(_overlay);
 		_name = NewLabel(NameSize);
 		_level = NewLabel(21);
+		_mark = new Control { MouseFilter = MouseFilterEnum.Ignore, Visible = false };
+		_mark.SetAnchorsPreset(LayoutPreset.FullRect);
+		_mark.Draw += DrawMark;
+		AddChild(_mark);
 		Resized += Layout;
 		Layout();
 		ApplyData();
@@ -72,11 +106,15 @@ public partial class BoxPartyCard : Control
 
 	public override void _GuiInput(InputEvent e)
 	{
-		if (Data == null)
+		if (Data == null && !AcceptsEmpty)
 			return;
-		if (e is InputEventMouseMotion motion && motion.Relative.LengthSquared() > 0.5f
-			|| e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true })
+		if (e is InputEventMouseMotion motion && motion.Relative.LengthSquared() > 0.5f)
 			EmitSignal(SignalName.Hovered, Slot);
+		else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right, Pressed: true } button)
+		{
+			EmitSignal(SignalName.Hovered, Slot);
+			EmitSignal(button.ButtonIndex == MouseButton.Left ? SignalName.Clicked : SignalName.MenuRequested, Slot);
+		}
 	}
 
 	public override void _Draw()
@@ -97,6 +135,14 @@ public partial class BoxPartyCard : Control
 		DrawLine(c - new Vector2(15, 0), c - new Vector2(5, 0), line, 2.5f, true);
 		DrawLine(c + new Vector2(5, 0), c + new Vector2(15, 0), line, 2.5f, true);
 		DrawArc(c, 5, 0, Mathf.Tau, 24, line, 2.5f, true);
+	}
+
+	private void DrawMark()
+	{
+		StyleBoxFlat frame = PartyTheme.RoundedPanel(new Color(PartyTheme.Accent, 0.26f), 16, 0f);
+		frame.SetBorderWidthAll(4);
+		frame.BorderColor = PartyTheme.Accent;
+		_mark.DrawStyleBox(frame, new Rect2(Vector2.Zero, Size));
 	}
 
 	private Label NewLabel(int fontSize)

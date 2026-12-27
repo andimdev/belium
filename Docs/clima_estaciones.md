@@ -94,7 +94,7 @@ La noche cruza la medianoche: a las 02:00 ya es el día siguiente, pero sigue si
 | Viento | Leve a medio | Muy ligero de noche | Sin definir | Moderado |
 | Temperatura | Bastante alta | Noches frescas | Baja considerablemente | Agradable, con sol suave |
 | Noche | Riesgo moderado de tormenta eléctrica, con rayos que iluminan el mapa y lluvia torrencial | Mayormente despejada | Extremadamente nublada; es poco probable un cielo despejado | Sin definir |
-| Edificios | Texturas normales | Texturas normales | Nieve o escarcha, según la zona | Texturas normales |
+| Edificios | Texturas normales | Texturas normales | Con su capa de nieve | Texturas normales |
 
 Reglas propias:
 - **Invierno:** el día 1 cae una nevada muy sutil. A partir del día 2 las nevadas pueden ser extremas, pero solo en zonas `heavy` (§4.3).
@@ -119,8 +119,8 @@ Reglas propias:
 
 Cómo funciona:
 - **Árboles:** su propia capa `Snow`, con su material de siempre, entera en todas las zonas durante el invierno (Andi, 2026-12-27: nada de texturas añadidas). Usa `tree_wind.gdshader`, así que se mueve con las ramas.
-- **Casas:** la capa `Snow` usa `Shaders/Weather/snow_layer.gdshader`, con cantidad de nieve de 0 a 1 según la zona.
-- `SnowMaterials` decide cuál toca.
+- **Casas:** la capa `Snow` que trae cada modelo, con su propio material (Andi, 2026-12-27: nada de capas añadidas). Se ve todo el invierno, nieve o no, y en las demás estaciones solo mientras cae una nevada o una ventisca forzada en su zona. Entra y sale con un fundido de 3 segundos.
+- `TreeSnow` lleva la de los árboles y `HouseSnow` la de las casas.
 - `SeasonDresser` aplica la estación y la nieve a cada zona al cargarse y cuando cambian, también a los árboles de `TreeMultiMesh3D`.
 - El suelo y la hierba todavía no tienen variantes de estación.
 
@@ -148,7 +148,7 @@ Cómo funciona:
 
 Una subzona usa el nivel de su zona principal. **Decidido:** las nevadas extremas y ventiscas se verán en la versión final, sobre todo en el norte de Sinnoh, la parte más fría de la región. El sistema las incluye desde el principio, aunque ninguna zona de la demo sea `heavy`. Se prueban subiendo una zona a `heavy` de forma temporal.
 
-**Nieve en el suelo (decidido)**
+**Nieve acumulada (decidido).** Vale para los árboles y para el suelo cuando tenga texturas. Las casas no la usan (§4.2).
 
 | Momento | Qué pasa |
 |---|---|

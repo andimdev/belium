@@ -42,7 +42,7 @@ Lo que lo hace rápido y apto para cientos de copias:
 | Datos de especie | Funciona | `Resources/Pokemon/species/pmXXXX.json`, leídos por `PokemonSpeciesCatalog` |
 | Nodo genérico | Funciona | `Source/Pokemon/PokemonView3D.cs`, con `PokemonModelCache` |
 | Imágenes | Funciona | `Source/Pokemon/PokemonImageLibrary.cs` |
-| Submenú del equipo | Funciona. «Datos» y «Objeto» aún no hacen nada | `Scenes/GUI/sub_menu_pokemon.tscn`, `Source/UI/Pokemon/` |
+| Submenú del equipo | Funciona. «Datos», «Cambiar nombre» y «Objeto» aún no hacen nada | `Scenes/GUI/sub_menu_pokemon.tscn`, `Source/UI/Pokemon/` |
 | Seguidor del jugador | Funciona | `Source/Pokemon/Overworld/PokemonFollower3D.cs` |
 | Pokédex | Sin empezar | §5 |
 | NPC con seguidor | Sin empezar | §6 |
@@ -73,7 +73,7 @@ puestos y elegir seguidor. Los controles y el uso de memoria están en la cabece
 La Poké Ball de cada tarjeta es la del campo `ball` del Pokémon en la partida; nombre e imagen salen de
 `Resources/Pokemon/utils/items.json` (`Source/Inventory/ItemCatalog.cs`).
 
-Falta: las opciones «Datos» y «Objeto» del menú de cada tarjeta.
+Falta: las opciones «Datos», «Cambiar nombre» y «Objeto» del menú de cada tarjeta.
 
 ## 5. Submenú Pokédex (Pokédex Nacional): sin hacer
 

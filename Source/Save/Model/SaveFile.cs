@@ -14,7 +14,8 @@ public sealed class SaveFile
 	/// <summary>Cajas que caben en la partida. Se empieza con <see cref="InitialBoxes"/> abiertas.</summary>
 	public const int BoxCount = 32;
 	public const int InitialBoxes = 16;
-	public const int BoxSlots = 36;
+	/// <summary>Plazas por caja: las 6×5 que muestra el submenú (BoxLayout.SlotCount).</summary>
+	public const int BoxSlots = 30;
 	public const int MaxMoney = 999_999_999;
 
 	public int FormatVersion { get; set; } = CurrentFormatVersion;

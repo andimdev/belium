@@ -20,7 +20,9 @@ public sealed class PartySlotData
 	public int MaxHp { get; }
 	public bool IsFainted => !Instance.IsEgg && Hp <= 0;
 	public float HpRatio => MaxHp > 0 ? Mathf.Clamp(Hp / (float)MaxHp, 0f, 1f) : 0f;
-	public Texture2D Art { get; }
+	/// <summary>Se carga la primera vez que se usa: recorriendo las cajas no hace falta.</summary>
+	public Texture2D Art => _art ??= PokemonImageLibrary.GetArt(Instance.Species, Instance.Form, Instance.Gender, Instance.Shiny);
+	private Texture2D _art;
 	/// <summary>Claves de tipo (types.json) de la especie; se puede cambiar solo para vistas previas.</summary>
 	public System.Collections.Generic.IReadOnlyList<string> Types { get; set; }
 
@@ -36,7 +38,6 @@ public sealed class PartySlotData
 			: Mathf.Max(instance.Hp, 1);
 		Hp = Mathf.Clamp(hpOverride ?? instance.Hp, 0, MaxHp);
 		Types = Species?.Types ?? System.Array.Empty<string>();
-		Art = PokemonImageLibrary.GetArt(instance.Species, instance.Form, instance.Gender, instance.Shiny);
 	}
 
 	/// <summary>Nombre que ve el jugador: el mote o, sin él, el de su especie y forma.</summary>

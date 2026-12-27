@@ -23,7 +23,7 @@
 | Tiempo y clima | 1 día de juego = 15 minutos reales. Hora, clima y posición se guardan y se cargan tal cual. | 09-12-2026 |
 | Perfil: qué registra | Solo partidas con la historia terminada (y, si se decide, su post-game). Una historia sin terminar se desecha. | 09-12-2026 |
 | Perfil corrupto | El perfil es sagrado: si se corrompe o se edita, se pierden los datos de las partidas anteriores. | 09-12-2026 |
-| Tamaño de caja | 36 Pokémon por caja: 32 × 36 = 1.152 plazas. | 27-12-2026 |
+| Tamaño de caja | 30 Pokémon por caja (6×5, como se ven): 32 × 30 = 960 plazas (Andi). | 27-12-2026 |
 | Crianza | Habrá huevos, crianza y Pokérus. | 09-12-2026 |
 | Autoguardado | Cada 90 segundos (si el jugador lo activa), solo durante la exploración: caminar, correr, entrar a casas, pueblos. Nunca en combates ni cinemáticas. | 09-12-2026 |
 | Calendario | El tiempo no se detiene en menús, combates ni cinemáticas. Hay días de la semana y estaciones; todo se guarda y más adelante se mostrará en el menú. | 09-12-2026 |
@@ -132,8 +132,9 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
 - `hp`: vida del personaje, de 0 a 100 (`Partida.GetCharacterHp` / `SetCharacterHp`). Una partida sin este campo empieza con 100.
 - `unlocked_boxes`: cuántas cajas se pueden usar, de 1 a 32. Empieza en 16; las otras 16 se abren conforme avanza la historia (Andi, 27-12-2026)
   con `Partida.UnlockBoxes(cantidad)`. Falta decidir en qué momentos.
-- `boxes`: 32 cajas fijas de 36 plazas (1.152 Pokémon). Una partida anterior (36 de 30) se adapta sola al cargarla: cada Pokémon sigue en su
-  sitio y los de las cajas 33 a 36 pasan a los primeros huecos libres. Una plaza vacía es `null`, así cada Pokémon conserva su posición.
+- `boxes`: 32 cajas fijas de 30 plazas (960 Pokémon). Una partida anterior (36 cajas de 30, o 32 de 36) se adapta sola al cargarla: cada Pokémon
+  que cabe sigue en su sitio y los de las plazas 31-36 o las cajas 33-36 pasan a los primeros huecos libres. Si no caben todos, no se carga
+  (`LastLoadStatus` = `error`) y el archivo no se toca. Una plaza vacía es `null`, así cada Pokémon conserva su posición.
 - `daycare`: Pokémon dejados en la guardería, si hay huevo esperando y el contador de pasos para generarlo.
 - `pokedex`: vacía al crear la partida.
 - `story.visited_zones`: los `zone_id` de las CameraZones (`map_zones_3d.gd`).
@@ -293,7 +294,7 @@ arranque en el último lugar y CameraZone guardados, tanto desde el bootstrap co
 |---|---|
 | `Resources/Save/partida_inicial.json` | Semilla de la partida nueva: `cynthia_grown` (historia `cynthia`) en Pueblo Arena (64, 71) mirando abajo, Milotic nv. 35; sin IDs de entrenador |
 | `Source/Save/Model/SaveFile.cs`, `PokemonInstance.cs` | Clases tipadas de §3 y §4 (`SaveFile`, `CharacterState`, `Location`, `PokemonInstance`…) |
-| `Source/Save/SaveJson.cs` | JSON snake_case (System.Text.Json); completa lo que falte (32 cajas × 36 plazas) y valida |
+| `Source/Save/SaveJson.cs` | JSON snake_case (System.Text.Json); completa lo que falte (32 cajas × 30 plazas) y valida |
 | `Source/Save/SaveCodec.cs` | `.dat`: `BLM1` + versión (uint16) + nonce 12 + gzip cifrado AES-GCM + etiqueta 16; la cabecera también va firmada |
 | `Source/Save/SaveStore.cs` | Rutas y escritura atómica (`.tmp` + renombrar), sin `.backup` |
 | `Source/Save/SaveFactory.cs` | Partida nueva desde la semilla (fechas, `trainer_id` y `secret_trainer_id` nuevos, también en `original_trainer` de sus Pokémon) |

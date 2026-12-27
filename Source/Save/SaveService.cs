@@ -130,6 +130,15 @@ public partial class SaveService : Node
 				GD.Print($"[Partida] Cargada {_store.DatPath} ({_current.PlayerCharacter}, {_current.Character.Party.Count} Pokémon).");
 				return LastLoadStatus;
 			}
+			catch (SaveBoxesFullException e)
+			{
+				// La partida está bien: no se sustituye por la semilla ni se escribe nada.
+				_current = null;
+				LastError = e.Message;
+				LastLoadStatus = "error";
+				GD.PushError($"Partida: no se puede cargar {_store.DatPath}: {e.Message} El archivo no se ha tocado.");
+				return LastLoadStatus;
+			}
 			catch (Exception e) when (e is SaveCorruptException or IOException)
 			{
 				LastError = e.Message;
@@ -317,6 +326,58 @@ public partial class SaveService : Node
 			});
 		}
 		return result;
+	}
+
+	/// <summary>
+	/// Ordena los Pokémon de todas las cajas abiertas y guarda, como Mover en el equipo. Si algo falla devuelve false y las
+	/// cajas quedan como estaban.
+	/// </summary>
+	public bool SortBoxes(System.Collections.Generic.IComparer<PokemonInstance> order)
+	{
+		if (_current == null)
+			return false;
+		var boxes = _current.Character.Boxes;
+		var before = boxes.Select(b => b.Slots).ToList();
+		if (!BoxSorter.Sort(_current.Character, order))
+		{
+			LastError = "Al ordenar no coincidían los Pokémon: no se ha cambiado nada.";
+			GD.PushError($"Partida: {LastError}");
+			return false;
+		}
+		if (WriteCurrent())
+			return true;
+		for (int i = 0; i < boxes.Count; i++)
+			boxes[i].Slots = before[i];
+		return false;
+	}
+
+	/// <summary>
+	/// Mueve Pokémon entre el equipo y las cajas (<see cref="PokemonStorage"/>) y guarda. <paramref name="party"/> son los
+	/// seis puestos con sus huecos y queda actualizado. Si algo falla devuelve false, con <see cref="LastError"/>, y todo
+	/// queda como estaba.
+	/// </summary>
+	public bool MovePokemon(PokemonInstance[] party, System.Collections.Generic.IReadOnlyList<StorageMove> moves,
+		string follower, Func<PokemonInstance, bool> canFollow)
+	{
+		if (_current == null)
+			return false;
+		CharacterState c = _current.Character;
+		var oldPlaces = (PokemonInstance[])party.Clone();
+		(var oldParty, string oldFollower) = (c.Party, c.Follower);
+		var oldBoxes = c.Boxes.Select(b => b.Slots).ToList();
+		string error = PokemonStorage.Apply(c, party, moves, follower, canFollow);
+		if (error.Length > 0)
+		{
+			LastError = error;
+			return false;
+		}
+		if (WriteCurrent())
+			return true;
+		Array.Copy(oldPlaces, party, party.Length);
+		(c.Party, c.Follower) = (oldParty, oldFollower);
+		for (int i = 0; i < c.Boxes.Count; i++)
+			c.Boxes[i].Slots = oldBoxes[i];
+		return false;
 	}
 
 	/// <summary>Cajas del PC que se pueden usar.</summary>

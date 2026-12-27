@@ -34,6 +34,17 @@ public static class PokemonImageLibrary
 		return null;
 	}
 
+	/// <summary>Ruta del arte de un ejemplar sin cargarlo, o "" si la especie no tiene ninguna imagen.</summary>
+	public static string FindPath(string speciesId, int form, string gender, bool shiny)
+	{
+		foreach (string path in Candidates(speciesId, form, gender, shiny))
+		{
+			if (ResourceLoader.Exists(path))
+				return path;
+		}
+		return "";
+	}
+
 	/// <summary>Rutas a probar, de la más exacta a la más general.</summary>
 	public static IEnumerable<string> Candidates(string speciesId, int form, string gender, bool shiny)
 	{

@@ -19,7 +19,7 @@ uniform bool use_albedo_tex = true;
 uniform vec4 albedo_color : source_color = vec4(1.0);
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
-// Solo la capa «Snow»: 0 = escondida dentro de las ramas, 1 = entera. La lleva SnowMaterials.cs.
+// Solo la capa «Snow»: 0 = escondida dentro de las ramas, 1 = entera. La lleva TreeSnow.cs.
 uniform float snow_growth : hint_range(0.0, 1.0) = 1.0;
 
 void vertex() {

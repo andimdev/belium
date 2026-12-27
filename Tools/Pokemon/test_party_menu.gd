@@ -127,6 +127,11 @@ func _run() -> void:
 	var follow0 := bool(screen.call(&"IsMenuOptionEnabled", "follow"))
 	_check(follow0 == (uid0 != original_follower), "Seguir desactivado si ya es el seguidor")
 	await _shot("menu_01_izquierda")
+	# Opciones sin función todavía: no cierran el menú ni cambian nada.
+	_check(screen.call(&"GetMenuOptions") == ["data", "move", "rename", "item", "follow", "exit"], "Cambiar nombre va debajo de Mover")
+	for id: String in ["data", "rename", "item"]:
+		screen.call(&"ChooseMenuOption", id)
+		_check(bool(screen.get(&"IsMenuOpen")) and _saved_json().is_empty(), "%s aún no hace nada" % id)
 	# Con el menú abierto no se elige otra tarjeta.
 	await _key(KEY_DOWN)
 	_check(int(screen.call(&"GetSelectedSlot")) == 0, "con el menú abierto ↓ no cambia de tarjeta")

@@ -18,6 +18,8 @@ public struct WeatherNow
 	public float Temperature;
 	/// <summary>Sol intenso: 40 °C o más con la zona despejada; se va con 38 °C.</summary>
 	public bool HarshSun;
+	/// <summary>Zonas del mapa en las que está nevando.</summary>
+	public IReadOnlySet<string> SnowingZones;
 }
 
 /// <summary>
@@ -62,6 +64,7 @@ public sealed class WeatherSimulation
 			Zone = zone,
 			Weather = _resolver.ResolveZone(Fronts, zone, minute),
 			Sample = _resolver.ResolvePoint(Fronts, zone, point, minute),
+			SnowingZones = Map.Zones.Where(z => _resolver.IsSnowing(Fronts, z, minute)).Select(z => z.Id).ToHashSet(),
 		};
 		now.Temperature = _temperature.At(minute, now.Weather.Id, now.Sample.Intensity, zone.TemperatureOffset);
 		_harshSun = now.Weather.Id == WeatherIds.Clear

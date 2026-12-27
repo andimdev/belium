@@ -174,20 +174,45 @@ func _test_models() -> void:
 		await _press(pair[0])
 		await _frames(2)
 		var wrong_season := 0
-		var wrong_snow := 0
-		var snow_layers := 0
 		for controller: Node in get_nodes_in_group(&"glb_layers"):
 			if (controller.get(&"variant_groups") as Dictionary).has("season"):
 				wrong_season += int(controller.call(&"get_variant", "season") != pair[1])
-			var total := (controller.call(&"get_layer_nodes", "snow") as Array).size()
-			snow_layers += total
-			var shown := _visible_layer(controller, "snow")
-			wrong_snow += int(shown != (total if pair[2] else 0))
 		_check(wrong_season == 0, "todos los árboles en variante %s" % pair[1])
-		_check(wrong_snow == 0 and snow_layers > 0, "%d capas de nieve %s" % [snow_layers, "visibles" if pair[2] else "ocultas"])
+		_check_snow(true, pair[2])
+	# Las casas tienen nieve todo el invierno, nieve o no, y en las demás estaciones solo mientras nieva (forzada).
+	for step: Array in [[KEY_K, KEY_F2, false, true, true], [KEY_K, KEY_4, false, true, true], [KEY_K, KEY_2, false, true, true],
+			[KEY_K, KEY_5, true, true, true], [KEY_I, KEY_4, true, false, true], [KEY_I, KEY_F2, false, false, false],
+			[KEY_J, KEY_4, true, false, true], [KEY_J, KEY_F2, false, false, false], [KEY_L, KEY_4, true, false, true],
+			[KEY_L, KEY_F2, false, false, false]]:
+		await _press(step[0])
+		await _press(step[1], step[2])
+		await _frames(120)
+		_check_snow(true, step[3])
+		_check_snow(false, step[4])
 	await _press(KEY_K)
 	_check(is_equal_approx(_clima.call(&"GetSnowCover", "leaftown"), 0.4), "nieve de Hojaverde: 0,40")
 	_check(is_equal_approx(_clima.call(&"GetSnowCover", "sandgem_town"), 0.15), "nieve de Pueblo Arena: 0,15")
+
+
+## Todas las capas de nieve de los árboles, o las de las casas, están como se espera y con el material de su modelo.
+func _check_snow(trees: bool, expected: bool) -> void:
+	var layers := 0
+	var wrong := 0
+	for controller: Node in get_nodes_in_group(&"glb_layers"):
+		for node: Node3D in controller.call(&"get_layer_nodes", "snow"):
+			var override: Material = node.get(&"material_override")
+			var material: Material = override
+			if material == null:
+				material = (node as MeshInstance3D).get_active_material(0) if node is MeshInstance3D \
+						else (node as MultiMeshInstance3D).multimesh.mesh.surface_get_material(0)
+			var is_tree := material is ShaderMaterial
+			if is_tree != trees:
+				continue
+			layers += 1
+			wrong += int(node.visible != expected)
+			if not is_tree:
+				wrong += int(override != null or (expected and (node as GeometryInstance3D).transparency > 0.0))
+	_check(layers > 0 and wrong == 0, "%d capas de nieve de %s %s" % [layers, "árboles" if trees else "casas", "visibles" if expected else "ocultas"])
 
 
 func _test_forecast() -> void:
@@ -291,6 +316,7 @@ func _test_night_hours() -> void:
 	]:
 		await _press(season[0])
 		await _press(KEY_F2)
+		await _frames(180)  # si la estación empezó con lluvia, las luciérnagas esperan a que termine de irse
 		var seen: Array[int] = []
 		for hour: float in [season[1] - 0.05, season[1] + 0.02, season[2] - 0.05, season[2] + 0.02]:
 			seen.append(await _lights_at(hour))

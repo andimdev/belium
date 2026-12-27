@@ -4,9 +4,9 @@ using Godot;
 namespace Belium.UI.Pokemon;
 
 /// <summary>
-/// Menú flotante de una tarjeta del submenú Pokémon (Datos, Mover, Objeto, Seguir, Salir): panel blanco con esquinas
+/// Menú flotante de un Pokémon en su submenú y en el de cajas (cada uno pone sus opciones): panel blanco con esquinas
 /// redondeadas y franja negra alrededor, cursor ▶ en la opción elegida. Lo abre y coloca
-/// <see cref="PokemonPartyScreen"/>; el teclado llega por <see cref="HandleKey"/> y el ratón por el propio panel.
+/// la pantalla; el teclado llega por <see cref="HandleKey"/> y el ratón por el propio panel.
 /// Una opción desactivada se ve gris y no se puede elegir.
 /// </summary>
 public partial class PartyActionMenu : Control
@@ -16,11 +16,14 @@ public partial class PartyActionMenu : Control
 
 	public const string Data = "data";
 	public const string Move = "move";
+	public const string Rename = "rename";
 	public const string Item = "item";
+	public const string TakeItem = "take_item";
 	public const string Follow = "follow";
 	public const string Exit = "exit";
 
-	private const float Width = 214f;
+	private const float MinWidth = 214f;
+	private const float TextLeft = 52f;
 	private const float RowHeight = 44f;
 	private const float Band = 5f;	// franja negra
 	private const float PadY = 12f;
@@ -33,27 +36,23 @@ public partial class PartyActionMenu : Control
 	private float _cursorBob;
 	private Tween _tween;
 
-	public static float MenuWidth => Width;
-
 	public override void _Ready()
 	{
 		MouseFilter = MouseFilterEnum.Stop;
 		Visible = false;
 	}
 
-	/// <summary>Muestra las opciones con el cursor en la primera activa. <paramref name="enabled"/> por id.</summary>
-	public void Open(IReadOnlyDictionary<string, bool> enabled)
+	/// <summary>Muestra las opciones con el cursor en la primera activa.</summary>
+	public void Open(IReadOnlyList<(string Id, string Text, bool Enabled)> options)
 	{
 		_options.Clear();
-		void Add(string id, string text) => _options.Add((id, text, !enabled.TryGetValue(id, out bool on) || on));
-		Add(Data, "Datos");
-		Add(Move, "Mover");
-		Add(Item, "Objeto");
-		Add(Follow, "Seguir");
-		Add(Exit, "Salir");
-		Size = new Vector2(Width, PadY * 2 + RowHeight * _options.Count + Band * 2);
+		_options.AddRange(options);
+		float width = MinWidth;
+		foreach ((string _, string text, bool _) in _options)
+			width = Mathf.Max(width, TextLeft + PartyTheme.Font.GetStringSize(text, HorizontalAlignment.Left, -1, FontSize).X + 26f);
+		Size = new Vector2(Mathf.Ceil(width), PadY * 2 + RowHeight * _options.Count + Band * 2);
 		PivotOffset = new Vector2(0, 0);
-		_cursor = 0;
+		_cursor = Mathf.Max(0, _options.FindIndex(o => o.Enabled));
 		Visible = true;
 		QueueRedraw();
 
@@ -65,6 +64,15 @@ public partial class PartyActionMenu : Control
 		_tween.TweenProperty(this, "scale", Vector2.One, 0.18f).SetTrans(Tween.TransitionType.Back).SetEase(Tween.EaseType.Out);
 	}
 
+	/// <summary>Opciones en orden (pruebas).</summary>
+	public Godot.Collections.Array<string> GetOptionIds()
+	{
+		var ids = new Godot.Collections.Array<string>();
+		foreach ((string id, string _, bool _) in _options)
+			ids.Add(id);
+		return ids;
+	}
+
 	public void Close()
 	{
 		_tween?.Kill();
@@ -72,7 +80,7 @@ public partial class PartyActionMenu : Control
 	}
 
 	/// <summary>Pivote del «pop» de entrada: la esquina pegada a la tarjeta.</summary>
-	public void SetPivotSide(bool fromLeft) => PivotOffset = new Vector2(fromLeft ? 0 : Width, 0);
+	public void SetPivotSide(bool fromLeft) => PivotOffset = new Vector2(fromLeft ? 0 : Size.X, 0);
 
 	/// <summary>Opción bajo el cursor (pruebas).</summary>
 	public string CurrentOption => _cursor >= 0 && _cursor < _options.Count ? _options[_cursor].Id : "";
@@ -124,7 +132,8 @@ public partial class PartyActionMenu : Control
 		}
 		else if (e is InputEventMouseButton { Pressed: true } button)
 		{
-			if (button.ButtonIndex == MouseButton.Left)
+			// El segundo clic de uno doble pertenece a lo que abrió el menú.
+			if (button.ButtonIndex == MouseButton.Left && !button.DoubleClick)
 			{
 				int row = RowAt(button.Position);
 				if (row >= 0)
@@ -178,7 +187,7 @@ public partial class PartyActionMenu : Control
 			float top = Band + PadY + i * RowHeight;
 			(string _, string text, bool enabled) = _options[i];
 			Color ink = enabled ? PartyTheme.TextDark : Disabled;
-			DrawString(PartyTheme.Font, new Vector2(52, top + RowHeight * 0.5f + 10), text, HorizontalAlignment.Left, -1, FontSize, ink);
+			DrawString(PartyTheme.Font, new Vector2(TextLeft, top + RowHeight * 0.5f + 10), text, HorizontalAlignment.Left, -1, FontSize, ink);
 			if (i == _cursor)
 			{
 				float x = 24 + Mathf.Sin(_cursorBob) * 2.5f;

@@ -20,14 +20,14 @@ namespace Belium.UI.Pokemon;
 ///
 /// Controles: ↑/↓ o el ratón eligen; ←/→ o arrastrar giran el modelo; clic sobre el modelo = rugido; Z o Esc
 /// emiten <see cref="CloseRequested"/> (UIRoot vuelve al menú). Enter, F o clic derecho sobre una tarjeta abren su
-/// menú flotante (<see cref="PartyActionMenu"/>): Datos, Mover, Objeto, Seguir y Salir. Mientras está abierto no se
+/// menú flotante (<see cref="PartyActionMenu"/>): Datos, Mover, Cambiar nombre, Objeto, Seguir y Salir. Mientras está abierto no se
 /// puede elegir otra tarjeta; Salir, Z o Esc lo cierran.
 /// <list type="bullet">
 /// <item>Mover: la tarjeta queda marcada y ↑/↓ o el ratón eligen otro puesto ocupado; Enter/F o clic la intercambian
 /// con ese Pokémon (Z/Esc cancela). El orden se guarda al momento (.dat, y .json en el editor).</item>
 /// <item>Seguir: ese Pokémon pasa a ser el seguidor y se guarda al momento. El seguidor del mapa cambia cuando se
 /// cierran los menús y el jugador recupera el control (PokemonFollower3D espera a que no haya bloqueos).</item>
-/// <item>Datos y Objeto todavía no hacen nada.</item>
+/// <item>Datos, Cambiar nombre y Objeto todavía no hacen nada.</item>
 /// </list>
 ///
 /// Memoria: mientras está abierto retiene en <see cref="PokemonModelCache"/> los modelos de todo el equipo (cambiar
@@ -207,13 +207,14 @@ public partial class PokemonPartyScreen : Control
 		OpenMenu(slot);
 	}
 
-	/// <summary>Solo pruebas: elige una opción del menú abierto (data, move, item, follow, exit).</summary>
+	/// <summary>Solo pruebas: elige una opción del menú abierto (data, move, rename, item, follow, exit).</summary>
 	public void ChooseMenuOption(string id) => _menu?.Choose(id);
 
 	/// <summary>Solo pruebas: la opción está activa en el menú abierto.</summary>
 	public bool IsMenuOptionEnabled(string id) => _menu != null && _menu.IsEnabled(id);
 
 	/// <summary>Solo pruebas: rectángulos del menú y de una tarjeta (para comprobar la alineación).</summary>
+	public Godot.Collections.Array<string> GetMenuOptions() => _menu.GetOptionIds();
 	public Rect2 GetMenuRect() => _menu.GetRect();
 	public Rect2 GetCardRect(int slot) => _cards[slot].GetRect();
 
@@ -344,13 +345,16 @@ public partial class PokemonPartyScreen : Control
 		if (slot < 0 || slot >= _party.Count || IsMenuOpen)
 			return;
 		PartySlotData data = _party[slot];
-		var enabled = new Dictionary<string, bool>
-		{
-			[PartyActionMenu.Move] = _party.Count > 1,
-			[PartyActionMenu.Follow] = CanFollow(data),
-		};
 		_menuSlot = slot;
-		_menu.Open(enabled);
+		_menu.Open(new[]
+		{
+			(PartyActionMenu.Data, "Datos", true),
+			(PartyActionMenu.Move, "Mover", _party.Count > 1),
+			(PartyActionMenu.Rename, "Cambiar nombre", true),
+			(PartyActionMenu.Item, "Objeto", true),
+			(PartyActionMenu.Follow, "Seguir", CanFollow(data)),
+			(PartyActionMenu.Exit, "Salir", true),
+		});
 		PlaceMenu(slot);
 		_menuBlocker.Visible = true;
 		_click.Play();
@@ -363,7 +367,7 @@ public partial class PokemonPartyScreen : Control
 		bool left = slot < 3;
 		float gap = 22f;
 		float cardX = card.Position.X;
-		float x = left ? cardX + PokemonPartyCard.CardSize.X + gap : cardX - PartyActionMenu.MenuWidth - gap;
+		float x = left ? cardX + PokemonPartyCard.CardSize.X + gap : cardX - _menu.Size.X - gap;
 		float y = card.Position.Y;
 		float maxY = Size.Y - 48f - 10f - _menu.Size.Y;	// sin tapar el pie
 		_menu.Position = new Vector2(x, Mathf.Min(y, maxY));

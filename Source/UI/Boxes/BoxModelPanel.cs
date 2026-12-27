@@ -7,6 +7,8 @@ namespace Belium.UI.Boxes;
 /// <summary>
 /// Panel derecho del submenú de cajas, en dos tarjetas: arriba el modelo 3D (<see cref="PokemonPartyStage"/>), que acaba
 /// donde acaba la caja, y debajo la ficha con Poké Ball, nivel, nombre, sexo y tipos del Pokémon que está bajo el cursor.
+/// Un Pokémon shiny lleva su icono arriba a la derecha del modelo. En las cajas el modelo espera a que el cursor pare
+/// (<see cref="ModelDelay"/>) y se carga en segundo plano: mientras, se ve la ficha con la tarjeta vacía.
 /// Entra desde el borde derecho y vuelve a salir cuando el cursor deja a los Pokémon; oculto no dibuja nada.
 /// </summary>
 public partial class BoxModelPanel : Control
@@ -28,7 +30,8 @@ public partial class BoxModelPanel : Control
 	private const float InfoLeft = AccentWidth + AccentSlant + StripeWidth + 3f;
 	private const float InfoRight = 12f;
 	private const float GenderRadius = 11f;
-	private const float ShinySize = 19f;
+	private const float ShinySize = 34f;
+	private const double ModelDelay = 0.12;
 	private static readonly StringName TopColor = "color_top";
 	private static readonly StringName BottomColor = "color_bottom";
 	private static readonly StringName RectSize = "rect_size";
@@ -46,9 +49,22 @@ public partial class BoxModelPanel : Control
 	private float _openT;
 	private float _modelHeight;
 	private float _gap;
+	private double _modelWait = -1;
+	private BoxModelKeeper _keeper;
 
 	/// <summary>El panel está abierto (o abriéndose).</summary>
 	public bool IsOpen { get; private set; }
+
+	/// <summary>Modelos de las cajas retenidos en memoria (pruebas).</summary>
+	public int HeldModels => _keeper.HeldCount;
+
+	/// <summary>Nombre del Pokémon de la ficha (pruebas).</summary>
+	public string ShownName => _data?.Name ?? "";
+
+	/// <summary>Rectángulo del icono de shiny en coordenadas del panel (vacío si no lo es).</summary>
+	public Rect2 ShinyRect => IsShiny
+		? new Rect2(ModelRect.End.X - Inset - 10f - ShinySize, ModelRect.Position.Y + Inset + 10f, ShinySize, ShinySize)
+		: default;
 
 	/// <summary>Escenario del modelo 3D.</summary>
 	public PokemonPartyStage GetStage() => _stage;
@@ -80,8 +96,6 @@ public partial class BoxModelPanel : Control
 		_body.AddChild(_back);
 		_stage = new PokemonPartyStage();
 		_body.AddChild(_stage);
-		// El panel se cierra al sacar el ratón del equipo: el modelo no se puede tocar.
-		_stage.MouseFilter = MouseFilterEnum.Ignore;
 		_overlay = new Control { MouseFilter = MouseFilterEnum.Ignore, TextureFilter = TextureFilterEnum.LinearWithMipmaps };
 		_overlay.Draw += DrawOverlay;
 		_body.AddChild(_overlay);
@@ -94,9 +108,12 @@ public partial class BoxModelPanel : Control
 			MouseFilter = MouseFilterEnum.Ignore,
 		};
 		_body.AddChild(_name);
+		_keeper = new BoxModelKeeper();
+		AddChild(_keeper);
 	}
 
-	public void ShowPokemon(PartySlotData data)
+	/// <summary>Muestra un Pokémon. Con <paramref name="fromBox"/>, el modelo espera a que el cursor se detenga.</summary>
+	public void ShowPokemon(PartySlotData data, bool fromBox = false)
 	{
 		_data = data;
 		Color type = data.PrimaryTypeColor;
@@ -105,15 +122,41 @@ public partial class BoxModelPanel : Control
 		_name.Text = data.Name.ToUpperInvariant();
 		LayoutName();
 		_overlay.QueueRedraw();
-		if (data.Species != null && !data.Instance.IsEgg)
-			_stage.ShowPokemonShiny(data.Instance.Species, data.Instance.Form, data.GenderKey, data.Instance.Shiny,
-				data.Species.Visual.MenuYawDegrees);
-		else
+		_modelWait = -1;
+		if (data.Species == null || data.Instance.IsEgg)
 			_stage.Clear();
+		else if (!fromBox)
+			ShowModel();
+		else if (!_stage.IsShowing(data.Instance.Species, data.Instance.Form, data.GenderKey, data.Instance.Shiny))
+		{
+			_stage.Clear();	// nunca se ve el modelo anterior con la ficha nueva
+			_modelWait = ModelDelay;
+		}
 		SetOpen(true);
 	}
 
-	public void HidePanel() => SetOpen(false);
+	public void HidePanel()
+	{
+		_modelWait = -1;
+		SetOpen(false);
+	}
+
+	/// <summary>Suelta los modelos de las cajas al cerrar el submenú.</summary>
+	public void ReleaseModels() => _keeper.Finish();
+
+	public override void _Process(double delta)
+	{
+		if (_modelWait < 0)
+			return;
+		_modelWait -= delta;
+		if (_modelWait >= 0)
+			return;
+		_keeper.Use(_data.Species.Visual.ModelPath ?? "");
+		ShowModel();
+	}
+
+	private void ShowModel() => _stage.ShowPokemonShiny(_data.Instance.Species, _data.Instance.Form, _data.GenderKey,
+		_data.Instance.Shiny, _data.Species.Visual.MenuYawDegrees);
 
 	private void SetOpen(bool open)
 	{
@@ -155,7 +198,7 @@ public partial class BoxModelPanel : Control
 		_overlay.QueueRedraw();
 	}
 
-	/// <summary>El nombre ocupa lo que dejan libre el sexo y el icono de shiny, y encoge si no cabe.</summary>
+	/// <summary>El nombre ocupa lo que dejan libre el sexo, y encoge si no cabe.</summary>
 	private void LayoutName()
 	{
 		Rect2 info = InfoRect;
@@ -169,8 +212,9 @@ public partial class BoxModelPanel : Control
 
 	private bool HasGender => _data?.GenderKey is "male" or "female";
 
-	private float IconsWidth() =>
-		(HasGender ? GenderRadius * 2f + 6f : 0f) + (_data?.Instance.Shiny == true ? ShinySize + 6f : 0f);
+	private bool IsShiny => _data != null && _data.Instance.Shiny && !_data.Instance.IsEgg;
+
+	private float IconsWidth() => HasGender ? GenderRadius * 2f + 6f : 0f;
 
 	private void DrawBody()
 	{
@@ -211,12 +255,9 @@ public partial class BoxModelPanel : Control
 		float x = info.End.X - InfoRight;
 		float nameY = _name.Position.Y + _name.Size.Y * 0.5f;
 		if (HasGender)
-		{
 			PartyTheme.DrawGender(_overlay, new Vector2(x - GenderRadius, nameY), GenderRadius, _data.GenderKey);
-			x -= GenderRadius * 2f + 6f;
-		}
-		if (_data.Instance.Shiny)
-			PartyTheme.DrawShinyIcon(_overlay, new Vector2(x - ShinySize * 0.5f, nameY), ShinySize);
+		if (IsShiny)
+			PartyTheme.DrawShinyIcon(_overlay, ShinyRect.GetCenter(), ShinySize);
 
 		_overlay.DrawRect(new Rect2(InfoLeft, top + info.Size.Y * 0.54f, info.End.X - InfoRight - InfoLeft, 1), new Color(PartyTheme.TextDark, 0.16f));
 

@@ -8,7 +8,7 @@ using Godot;
 namespace Belium.UI.Boxes;
 
 /// <summary>
-/// Carga en segundo plano los modelos 3D del equipo mientras el menú está abierto, para que el submenú de cajas (y el
+/// Carga en segundo plano los modelos 3D del equipo y las miniaturas de la primera caja mientras el menú está abierto, para que el submenú de cajas (y el
 /// de Pokémon) los encuentre listos. UIRoot llama a <see cref="Begin"/> al abrir el menú y a <see cref="End"/> al
 /// cerrarlo: entonces los suelta y su VRAM se libera, salvo la del que siga en uso (el seguidor).
 /// </summary>
@@ -22,7 +22,7 @@ public partial class PartyModelPreloader : Node
 	public int HeldCount => _held.Count;
 
 	/// <summary>Todos los modelos pedidos han terminado de cargar.</summary>
-	public bool IsReady => _loading.Count == 0;
+	public bool IsReady => _loading.Count == 0 && BoxIconCache.PendingCount == 0;
 
 	public override void _Ready()
 	{
@@ -30,17 +30,21 @@ public partial class PartyModelPreloader : Node
 		SetProcess(_loading.Count > 0);
 	}
 
+	/// <summary>Carga los modelos del equipo; si ya estaban, solo los de los nuevos, y suelta los de quienes ya no están.</summary>
 	public void Begin()
 	{
 		_active = true;
 		SaveFile save = GetNodeOrNull<SaveService>("/root/Partida")?.Current;
 		if (save == null)
 			return;
+		var wanted = new HashSet<string>();
 		foreach (PokemonInstance p in save.Character.Party)
 		{
 			if (p == null || p.IsEgg)
 				continue;
 			string path = PokemonSpeciesCatalog.GetForm(p.Species, p.Form)?.Visual.ModelPath ?? "";
+			if (path.Length > 0)
+				wanted.Add(path);
 			if (path.Length == 0 || _held.Contains(path))
 				continue;
 			PokemonModelCache.Acquire(path);
@@ -48,13 +52,22 @@ public partial class PartyModelPreloader : Node
 			if (PokemonModelCache.Request(path))
 				_loading.Add(path);
 		}
-		SetProcess(_loading.Count > 0);
+		ReleaseUnused(wanted);
+		if (save.Character.Boxes.Count > 0)
+		{
+			foreach (BoxPage.Entry entry in BoxPage.Read(save.Character.Boxes[0]))
+				BoxIconCache.Request(entry?.IconPath ?? "");
+		}
+		SetProcess(!IsReady);
 	}
 
 	public void End()
 	{
 		_active = false;
+		BoxIconCache.Trim();
+		SetProcess(!IsReady);
 		ReleaseUnused();
+		ReleasedModelSweeper.Sweep(GetTree());
 	}
 
 	public override void _Process(double delta)
@@ -67,9 +80,10 @@ public partial class PartyModelPreloader : Node
 			_loading.RemoveAt(i);
 			break;
 		}
+		BoxIconCache.Pump();
 		if (!_active)
 			ReleaseUnused();
-		SetProcess(_loading.Count > 0);
+		SetProcess(!IsReady);
 	}
 
 	public override void _ExitTree()
@@ -78,17 +92,19 @@ public partial class PartyModelPreloader : Node
 			PokemonModelCache.Release(path);
 		_held.Clear();
 		_loading.Clear();
+		BoxIconCache.Shutdown();
 	}
 
 	/// <summary>
 	/// Suelta los modelos ya cargados. Los que siguen cargando se sueltan al terminar: una carga empezada no se puede
 	/// cancelar y, si nadie la recoge, Godot la guarda en memoria.
 	/// </summary>
-	private void ReleaseUnused()
+	/// <param name="keep">Los que siguen haciendo falta.</param>
+	private void ReleaseUnused(HashSet<string> keep = null)
 	{
 		for (int i = _held.Count - 1; i >= 0; i--)
 		{
-			if (_loading.Contains(_held[i]))
+			if (_loading.Contains(_held[i]) || keep?.Contains(_held[i]) == true)
 				continue;
 			PokemonModelCache.Release(_held[i]);
 			_held.RemoveAt(i);

@@ -650,6 +650,8 @@ func _close_box_screen(show_menu: bool) -> void:
 		_box_screen.call(&"Close")
 		_box_screen.queue_free()
 	_box_screen = null
+	if show_menu:
+		_party_preloader.call(&"Begin")	# el equipo puede haber cambiado
 	if show_menu and _menu_open:
 		_menu.visible = true
 		_refresh_cards()

@@ -9,7 +9,7 @@ namespace Belium.Save;
 
 /// <summary>
 /// JSON de la partida: snake_case, indentado, nulos incluidos (una plaza de caja vacía es <c>null</c>).
-/// <see cref="Normalize"/> completa lo que falte (32 cajas × 36 plazas, listas vacías) y <see cref="Validate"/>
+/// <see cref="Normalize"/> completa lo que falte (32 cajas × 30 plazas, listas vacías) y <see cref="Validate"/>
 /// rechaza lo que no puede ser; un error de validación se trata igual que un archivo corrupto.
 /// </summary>
 public static class SaveJson
@@ -81,7 +81,7 @@ public static class SaveJson
 			while (box.Slots.Count < SaveFile.BoxSlots)
 				box.Slots.Add(null);
 		}
-		RemoveExtraBoxes(c);
+		FitBoxes(c);
 		c.Daycare ??= new DaycareState();
 		c.Daycare.Slots ??= new();
 		c.Bag ??= new BagState();
@@ -104,25 +104,29 @@ public static class SaveJson
 	}
 
 	/// <summary>
-	/// Las partidas anteriores al 27-12-2026 tenían 36 cajas de 30 plazas. Las que sobran se quitan y sus Pokémon pasan a
-	/// los primeros huecos libres. Si no caben, la caja se queda y <see cref="Validate"/> rechaza la partida: nunca se pierden.
+	/// Las partidas anteriores tenían 36 cajas de 30 plazas o 32 de 36. Lo que sobra se quita y sus Pokémon pasan a los
+	/// primeros huecos libres: antes los de las cajas abiertas y luego los demás. Los que ya cabían no se mueven. Si no
+	/// caben todos, lanza <see cref="SaveBoxesFullException"/> sin cambiar nada: nunca se pierden.
 	/// </summary>
-	private static void RemoveExtraBoxes(CharacterState c)
+	private static void FitBoxes(CharacterState c)
 	{
-		while (c.Boxes.Count > SaveFile.BoxCount)
+		var kept = c.Boxes.Take(SaveFile.BoxCount).ToList();
+		var extra = kept.SelectMany(b => b.Slots.Skip(SaveFile.BoxSlots))
+			.Concat(c.Boxes.Skip(SaveFile.BoxCount).SelectMany(b => b.Slots))
+			.Where(p => p != null).ToList();
+		int free = kept.Sum(b => b.Slots.Take(SaveFile.BoxSlots).Count(p => p == null));
+		if (extra.Count > free)
+			throw new SaveBoxesFullException($"{extra.Count} Pokémon no caben en las cajas: solo quedan {free} plazas libres "
+				+ $"({SaveFile.BoxCount} cajas de {SaveFile.BoxSlots}).");
+
+		foreach (var box in kept.Where(b => b.Slots.Count > SaveFile.BoxSlots))
+			box.Slots.RemoveRange(SaveFile.BoxSlots, box.Slots.Count - SaveFile.BoxSlots);
+		c.Boxes.RemoveRange(kept.Count, c.Boxes.Count - kept.Count);
+		// Las cajas abiertas son las primeras: recorrerlas en orden ya las llena antes que las cerradas.
+		foreach (var p in extra)
 		{
-			var extra = c.Boxes[^1];
-			for (int i = 0; i < extra.Slots.Count; i++)
-			{
-				if (extra.Slots[i] == null)
-					continue;
-				var target = c.Boxes.Take(SaveFile.BoxCount).FirstOrDefault(b => b.Slots.Contains(null));
-				if (target == null)
-					return;
-				target.Slots[target.Slots.IndexOf(null)] = extra.Slots[i];
-				extra.Slots[i] = null;
-			}
-			c.Boxes.RemoveAt(c.Boxes.Count - 1);
+			var target = kept.First(b => b.Slots.Contains(null));
+			target.Slots[target.Slots.IndexOf(null)] = p;
 		}
 	}
 
@@ -130,7 +134,7 @@ public static class SaveJson
 	/// Seguidor vacío o que ya no está en el equipo → el primero del equipo que no sea huevo (o "" si no hay).
 	/// Un seguidor debilitado se conserva: deja de seguir, pero no se sustituye.
 	/// </summary>
-	private static void NormalizeFollower(CharacterState c)
+	internal static void NormalizeFollower(CharacterState c)
 	{
 		c.Follower ??= "";
 		if (c.Follower.Length > 0 && c.Party.Any(p => p != null && p.Uid == c.Follower))
@@ -199,4 +203,13 @@ public static class SaveJson
 public sealed class SaveCorruptException : Exception
 {
 	public SaveCorruptException(string message, Exception inner = null) : base(message, inner) { }
+}
+
+/// <summary>
+/// La partida está sana, pero sus Pokémon no caben en las cajas actuales. No es un archivo corrupto: no se regenera ni se
+/// escribe nada.
+/// </summary>
+public sealed class SaveBoxesFullException : Exception
+{
+	public SaveBoxesFullException(string message) : base(message) { }
 }

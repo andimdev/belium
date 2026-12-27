@@ -16,6 +16,8 @@ public sealed class WeatherResolver
 	private const float EdgeMeters = 12f;
 	private const float FarthestIntensity = 0.4f;
 	private const float GrowMinutes = 30f;
+	/// <summary>Crecida a partir de la cual los copos ya se notan.</summary>
+	private const float SnowingFrom = 0.25f;
 	private const string StorySource = "story";
 
 	private readonly WeatherZoneMap _map;
@@ -45,6 +47,16 @@ public sealed class WeatherResolver
 		else if (main.Weather != WeatherIds.Clear)
 			result = new ZoneWeather(main.Weather, SnowLevelFor(main, zone), windy, cloudy);
 		return result;
+	}
+
+	/// <summary>Cae una nevada o una ventisca en la zona, sin contar su principio y su final, cuando apenas hay copos.</summary>
+	public bool IsSnowing(IReadOnlyList<WeatherFront> fronts, WeatherZone zone, double minute)
+	{
+		Collect(fronts, zone, null, minute);
+		foreach (var (front, _) in _active)
+			if (front.Weather is WeatherIds.Snow or WeatherIds.Blizzard && Ramp(front, minute) >= SnowingFrom)
+				return true;
+		return _active.Count == 0 && zone.ResidentWeather is (WeatherIds.Snow or WeatherIds.Blizzard);
 	}
 
 	/// <summary>Todo lo que hay que mostrar en un punto de la zona.</summary>

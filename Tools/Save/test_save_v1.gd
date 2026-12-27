@@ -113,7 +113,7 @@ func _test_seed_roundtrip() -> void:
 	_check(data.character.party[0].species == seed.character.party[0].species and data.character.party[0].moves == seed.character.party[0].moves, "JSON exportado = semilla (equipo)")
 	_check(int(data.character.party[0].original_trainer.trainer_id) == int(data.character.trainer_id) and data.character.party[0].original_trainer.secret_trainer_id == data.character.secret_trainer_id, "IDs del personaje también en original_trainer del Milotic")
 	_check(not data.character.party[0].original_trainer.has("character"), "original_trainer sin campo character")
-	_check(data.character.boxes.size() == 32 and data.character.boxes[31].slots.size() == 36, "32 cajas de 36 plazas")
+	_check(data.character.boxes.size() == 32 and data.character.boxes[31].slots.size() == 30, "32 cajas de 30 plazas")
 	_check(int(data.character.unlocked_boxes) == 16 and int(data.character.hp) == 100, "16 cajas abiertas y 100 de vida al empezar")
 	_check(_partida.call(&"UnlockBoxes", 4) == 20 and _partida.call(&"UnlockBoxes", 50) == 32, "la historia abre cajas, 32 como máximo")
 	_partida.call(&"SetCharacterHp", 250)
@@ -124,41 +124,71 @@ func _test_seed_roundtrip() -> void:
 	_check(_partida.call(&"ConvertJsonToDat", rt_json, rt_dat) == "", "json2dat")
 	_check(_partida.call(&"VerifyDat", rt_dat) == "", "el .dat reconvertido es válido")
 	_test_old_boxes(data, rt_json, rt_dat)
+	_test_full_boxes(data, rt_json, rt_dat)
 	FileAccess.open(rt_json, FileAccess.WRITE).store_string(FileAccess.get_file_as_string(rt_json).replace("\"level\": 35", "\"level\": 900"))
 	_check(_partida.call(&"ConvertJsonToDat", rt_json, rt_dat) != "", "json2dat rechaza un nivel 900")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rt_json))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rt_dat))
 
 
-## Una partida con 36 cajas de 30 plazas pasa a 32 de 36 sin perder ni mover lo que ya cabía.
-func _test_old_boxes(current: Dictionary, json_path: String, dat_path: String) -> void:
+## Guarda `boxes` ([caja, plaza, uid]) en cajas de otro tamaño, la carga y devuelve dónde queda cada uid, o el error.
+func _convert_boxes(current: Dictionary, box_count: int, slot_count: int, places: Array, json_path: String, dat_path: String) -> Variant:
 	var old := current.duplicate(true)
 	var boxes: Array = []
-	for i in 36:
+	for i in box_count:
 		var slots: Array = []
-		slots.resize(30)
+		slots.resize(slot_count)
 		boxes.append({"name": "Caja %d" % (i + 1), "slots": slots})
-	var pokemon: Dictionary = old.character.party[0]
-	for place: Array in [["box_a", 0, 21], ["box_b", 31, 29], ["box_c", 35, 7]]:
-		var stored := pokemon.duplicate(true)
-		stored.uid = place[0]
-		boxes[place[1]].slots[place[2]] = stored
+	for place: Array in places:
+		var stored: Dictionary = old.character.party[0].duplicate(true)
+		stored.uid = place[2]
+		boxes[place[0]].slots[place[1]] = stored
 	old.character.boxes = boxes
 	var original := FileAccess.get_file_as_string(json_path)
 	# JSON.stringify escribe los enteros como «35.0», y la partida espera «35».
 	var whole := RegEx.create_from_string("(?<=\\d)\\.0(?=[,\\]}])")
 	FileAccess.open(json_path, FileAccess.WRITE).store_string(whole.sub(JSON.stringify(old), "", true))
-	_check(_partida.call(&"ConvertJsonToDat", json_path, dat_path) == "", "se lee una partida de 36 cajas de 30")
+	var error: String = _partida.call(&"ConvertJsonToDat", json_path, dat_path)
+	if not error.is_empty():
+		FileAccess.open(json_path, FileAccess.WRITE).store_string(original)
+		return error
 	_partida.call(&"ConvertDatToJson", dat_path, json_path)
 	var new_boxes: Array = JSON.parse_string(FileAccess.get_file_as_string(json_path)).character.boxes
 	var found := {}
 	for i in new_boxes.size():
+		if new_boxes[i].slots.size() != 30:
+			_check(false, "la caja %d queda en 30 plazas" % (i + 1))
 		for j in new_boxes[i].slots.size():
 			if new_boxes[i].slots[j] != null:
 				found[new_boxes[i].slots[j].uid] = [i, j]
-	_check(new_boxes.size() == 32 and new_boxes[0].slots.size() == 36, "queda en 32 cajas de 36")
-	_check(found == {"box_a": [0, 21], "box_b": [31, 29], "box_c": [0, 0]}, "los Pokémon siguen en su sitio y el de la caja 36 pasa a la 1 " + str(found))
+	_check(new_boxes.size() == 32, "queda en 32 cajas")
 	FileAccess.open(json_path, FileAccess.WRITE).store_string(original)
+	return found
+
+
+## Las partidas de 36 cajas de 30 plazas y las de 32 de 36 pasan a 32 de 30 sin perder ni mover lo que ya cabía.
+func _test_old_boxes(current: Dictionary, json_path: String, dat_path: String) -> void:
+	var found: Variant = _convert_boxes(current, 36, 30, [[0, 21, "a"], [31, 29, "b"], [35, 7, "c"]], json_path, dat_path)
+	_check(found == {"a": [0, 21], "b": [31, 29], "c": [0, 0]}, "36×30: el de la caja 36 pasa a la 1 y los demás no se mueven " + str(found))
+	found = _convert_boxes(current, 32, 36, [[0, 0, "a"], [0, 29, "b"], [0, 30, "c"], [4, 35, "d"], [31, 33, "e"]], json_path, dat_path)
+	_check(found == {"a": [0, 0], "b": [0, 29], "c": [0, 1], "d": [0, 2], "e": [0, 3]}, "32×36: los de las plazas 31-36 pasan a huecos libres " + str(found))
+
+
+## Cajas llenas: si lo que sobra cabe justo, se carga entero; con uno más, no se carga y no se escribe nada.
+func _test_full_boxes(current: Dictionary, json_path: String, dat_path: String) -> void:
+	var places: Array = []
+	for box in 32:
+		for slot in 36:
+			if places.size() < 960:
+				places.append([box, slot, "p%d" % places.size()])
+	var found: Variant = _convert_boxes(current, 32, 36, places, json_path, dat_path)
+	_check(found is Dictionary and found.size() == 960, "960 Pokémon con plazas 31-36 ocupadas: caben todos")
+	places.append([31, 35, "uno_mas"])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(dat_path))
+	found = _convert_boxes(current, 32, 36, places, json_path, dat_path)
+	_check(found is String and "no caben" in found, "961 Pokémon: no se carga («%s»)" % str(found).left(120))
+	_check(not FileAccess.file_exists(dat_path), "y no se escribe ningún .dat")
+	_partida.call(&"ConvertJsonToDat", json_path, dat_path)
 
 
 func _test_corruption() -> void:
