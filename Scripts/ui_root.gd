@@ -16,6 +16,7 @@ enum InterfaceMode {
 const MENU_MUSIC_VOLUME_FACTOR := 0.50
 const DIALOGUE_INDEX_ROOT := "res://Resources/Dialogue/Compiled/Indexes"
 const BATTLE_WEATHER_TRANSITION_DURATION := 5.0
+const TIME_CARD_REFRESH_SECONDS := 0.2
 ## Motivos de bloqueo del control de los jugadores (autoload ControlJugador).
 ## Cada interfaz suelta solo el suyo; el reloj del juego sigue corriendo.
 const CONTROL_LOCK_MENU := &"menu"
@@ -23,6 +24,9 @@ const CONTROL_LOCK_DIALOGUE := &"dialogue"
 const CONTROL_LOCK_BATTLE := &"battle"
 ## Submenú Pokémon (C#: Source/UI/Pokemon/PokemonPartyScreen.cs). Se crea la primera vez que se abre.
 const PARTY_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_pokemon.tscn"
+## Submenú de cajas (C#: Source/UI/Boxes/BoxScreen.cs) y precarga de los modelos del equipo mientras el menú está abierto.
+const BOX_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_boxes.tscn"
+const PARTY_PRELOADER_SCRIPT := "res://Source/UI/Boxes/PartyModelPreloader.cs"
 
 ## Raíz persistente de la interfaz del mapa. Los elementos que se agreguen a
 ## Interface permanecen en coordenadas de pantalla, independientes de la
@@ -40,6 +44,9 @@ const PARTY_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_pokemon.tscn"
 @onready var _location_label: Label = \
 	$Interface/TooltipPlace/TooltipPanel/ContentMargin/Label
 @onready var _menu: OverworldMenu = $Interface/Menu
+@onready var _time_card: TimeCard = $Interface/TimeCard
+## Tarjeta del personaje (C#, Source/UI/Overworld/CharacterCard.cs).
+@onready var _character_card: Control = $Interface/CharacterCard
 @onready var _dialogue_runner: DialogueRunner = $DialogueRunner
 
 var _environment: Node
@@ -57,6 +64,11 @@ var _menu_open := false
 ## Submenú Pokémon abierto encima del menú (el menú sigue «abierto»: bloqueo y música igual).
 var _party_open := false
 var _party_screen: Control
+## Submenú de cajas, igual que el de Pokémon.
+var _boxes_open := false
+var _box_screen: Control
+var _box_scene: PackedScene
+var _party_preloader: Node
 var _time_refresh_elapsed := 0.0
 var _map_music_bus_index := -1
 var _map_music_restore_volume_db := 0.0
@@ -85,6 +97,8 @@ func _ready() -> void:
 	_dialogue_runner.effects_requested.connect(_on_dialogue_effects_requested)
 	_save_manager = get_node_or_null("/root/SaveManager")
 	_partida = get_node_or_null("/root/Partida")
+	_party_preloader = (load(PARTY_PRELOADER_SCRIPT) as CSharpScript).new() as Node
+	add_child(_party_preloader)
 	_player_control = get_node_or_null("/root/ControlJugador")
 	_world_environment_manager = get_node_or_null("/root/WorldEnvironment")
 	if (
@@ -117,14 +131,13 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if not _menu_open:
-		return
-	_refresh_menu_clock()
 	_time_refresh_elapsed += delta
-	if _time_refresh_elapsed < 0.2:
+	if _time_refresh_elapsed < TIME_CARD_REFRESH_SECONDS:
 		return
 	_time_refresh_elapsed = 0.0
-	_refresh_menu_play_time()
+	_refresh_cards()
+	if _menu_open:
+		_refresh_menu_play_time()
 
 
 ## Tiempo de juego de la partida (autoload Partida); sin él, el del guardado antiguo.
@@ -201,6 +214,7 @@ func enter_battle_mode() -> bool:
 		_location_tween.kill()
 		_location_tween = null
 	_location_tooltip.visible = false
+	_refresh_cards()
 	_set_player_control_locked(CONTROL_LOCK_BATTLE, true)
 	_environment.process_mode = Node.PROCESS_MODE_DISABLED
 	if (
@@ -281,7 +295,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	if _party_open:
+	if _party_open or _boxes_open:
 		# El submenú consume sus propias teclas; aquí solo se evita que lleguen al menú.
 		return
 
@@ -311,6 +325,7 @@ func show_location(location_name: String) -> void:
 	_location_tooltip.visible = true
 	_location_tooltip.modulate.a = 0.0
 	_location_tooltip.position = _get_hidden_location_position()
+	_refresh_cards()
 
 	_location_tween = create_tween()
 	_location_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -387,31 +402,43 @@ func _find_time_of_day(root: Node) -> TimeOfDay:
 	return null
 
 
-## Pasa al menú la hora y la fecha del juego. Con Sky3D se lee su TimeOfDay (con
-## System Sync activo coincide con el reloj del sistema); sin él, se usa el reloj
-## del sistema.
-func _refresh_menu_clock() -> void:
-	var total_seconds := 0
-	var day := 1
-	var month := 1
+func _refresh_cards() -> void:
+	_refresh_time_card()
+	# En el menú su sitio es del panel de descripción.
+	_character_card.call(&"SetShown", not _menu_open and not is_battle_mode_active())
+	_character_card.call(&"Refresh")
+
+
+## Pone en la tarjeta de tiempo la fecha, el clima y la temperatura del autoload «Clima» y decide
+## dónde y cómo se ve. En un mapa sin «Clima» solo sale en el menú, con la hora y la fecha de
+## Sky3D o, sin él, las del sistema.
+func _refresh_time_card() -> void:
+	var clima := get_node_or_null(^"/root/Clima")
+	var status: Dictionary = clima.call(&"GetStatus") if clima != null else {}
+	_time_card.set_mode(_pick_time_card_mode(not status.is_empty()))
+	if _time_card.get_mode() == TimeCard.Mode.HIDDEN:
+		return
+	if not status.is_empty():
+		_time_card.show_status(status)
+		return
 	if is_instance_valid(_time_of_day):
-		# current_time es un decimal en horas: 12:15:38 puede reconstruirse como
-		# 12:15:37,9999, así que se redondea con 1 ms de margen.
-		total_seconds = clampi(floori(_time_of_day.current_time * 3600.0 + 0.001), 0, 86399)
-		day = _time_of_day.day
-		month = _time_of_day.month
+		# current_time es un decimal en horas: 12:15 puede reconstruirse como 12:14:59,9999,
+		# así que se redondea con 1 ms de margen.
+		var minutes := clampi(floori((_time_of_day.current_time * 3600.0 + 0.001) / 60.0), 0, 1439)
+		_time_card.show_clock(minutes / 60, minutes % 60, _time_of_day.day, _time_of_day.month)
 	else:
 		var now := Time.get_datetime_dict_from_system()
-		total_seconds = int(now.hour) * 3600 + int(now.minute) * 60 + int(now.second)
-		day = int(now.day)
-		month = int(now.month)
-	_menu.set_game_clock(
-		total_seconds / 3600,
-		(total_seconds % 3600) / 60,
-		total_seconds % 60,
-		day,
-		month
-	)
+		_time_card.show_clock(now.hour, now.minute, now.day, now.month)
+
+
+func _pick_time_card_mode(has_weather: bool) -> TimeCard.Mode:
+	if _party_open or _boxes_open or is_battle_mode_active():
+		return TimeCard.Mode.HIDDEN
+	if _menu_open:
+		return TimeCard.Mode.MENU
+	if not has_weather:
+		return TimeCard.Mode.HIDDEN
+	return TimeCard.Mode.ASIDE if _location_tooltip.visible else TimeCard.Mode.COMPACT
 
 
 func _on_active_camera_zone_changed(
@@ -465,6 +492,7 @@ func _get_hidden_location_position() -> Vector2:
 func _on_location_animation_finished() -> void:
 	_location_tween = null
 	_location_tooltip.visible = false
+	_refresh_cards()
 
 
 func _open_menu() -> void:
@@ -479,10 +507,11 @@ func _open_menu() -> void:
 	_time_refresh_elapsed = 0.0
 	_set_player_control_locked(CONTROL_LOCK_MENU, true)
 	_refresh_menu_play_time()
-	_refresh_menu_clock()
 	_menu.visible = true
+	_refresh_cards()
 	_menu.focus_default_option()
 	_set_map_music_ducked(true)
+	_preload_submenus()
 	menu_visibility_changed.emit(true)
 
 
@@ -491,9 +520,13 @@ func _close_menu() -> void:
 		return
 	if _party_open:
 		_close_party_screen(false)
+	if _boxes_open:
+		_close_box_screen(false)
+	_party_preloader.call(&"End")
 	_menu_open = false
 	_menu.visible = false
 	_interface_mode = InterfaceMode.OVERWORLD
+	_refresh_cards()
 	_set_player_control_locked(CONTROL_LOCK_MENU, false)
 	_set_map_music_ducked(false)
 	menu_visibility_changed.emit(false)
@@ -502,6 +535,9 @@ func _close_menu() -> void:
 func _on_menu_option_activated(option_id: StringName) -> void:
 	if option_id == &"pokemon":
 		_open_party_screen()
+		return
+	if option_id == &"boxes":
+		_open_box_screen()
 		return
 	if option_id != &"save":
 		return
@@ -526,7 +562,7 @@ func _on_menu_option_activated(option_id: StringName) -> void:
 
 
 func _open_party_screen() -> void:
-	if not _menu_open or _party_open:
+	if not _menu_open or _party_open or _boxes_open:
 		return
 	if not is_instance_valid(_party_screen):
 		var scene := load(PARTY_SCREEN_SCENE) as PackedScene
@@ -539,6 +575,7 @@ func _open_party_screen() -> void:
 		_party_screen.connect(&"CloseRequested", _on_party_close_requested)
 	_party_open = true
 	_menu.visible = false
+	_refresh_cards()
 	_party_screen.call(&"Open")
 
 
@@ -558,6 +595,64 @@ func _close_party_screen(show_menu: bool) -> void:
 	_party_screen = null
 	if show_menu and _menu_open:
 		_menu.visible = true
+		_refresh_cards()
+		_menu.focus_default_option()
+
+
+## Mientras se ve el menú se cargan en segundo plano la escena de las cajas y los modelos 3D del equipo:
+## al pulsar E ya están listos.
+func _preload_submenus() -> void:
+	_party_preloader.call(&"Begin")
+	if _box_scene == null and _get_box_scene_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		ResourceLoader.load_threaded_request(BOX_SCREEN_SCENE)
+
+
+func _get_box_scene_status() -> ResourceLoader.ThreadLoadStatus:
+	return ResourceLoader.load_threaded_get_status(BOX_SCREEN_SCENE)
+
+
+func _open_box_screen() -> void:
+	if not _menu_open or _party_open or _boxes_open:
+		return
+	if _box_scene == null:
+		if _get_box_scene_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			_box_scene = load(BOX_SCREEN_SCENE) as PackedScene
+		else:
+			_box_scene = ResourceLoader.load_threaded_get(BOX_SCREEN_SCENE) as PackedScene
+	if _box_scene == null:
+		_menu.show_status_message("No se pudieron abrir las cajas.")
+		return
+	_box_screen = _box_scene.instantiate() as Control
+	_box_screen.visible = false
+	$Interface.add_child(_box_screen)
+	_box_screen.connect(&"CloseRequested", _on_box_close_requested)
+	_boxes_open = true
+	_box_screen.call(&"Open")
+	_refresh_cards()
+	# El menú sigue debajo hasta que las cajas, que lo tapan entero, ya se han dibujado: entre los dos nunca queda
+	# un fotograma con el mapa a la vista.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _boxes_open:
+		_menu.visible = false
+
+
+func _on_box_close_requested() -> void:
+	_close_box_screen(true)
+
+
+func _close_box_screen(show_menu: bool) -> void:
+	if not _boxes_open:
+		return
+	_boxes_open = false
+	# Como el submenú Pokémon: se borra al cerrar para liberar sus modelos, imágenes y el SubViewport.
+	if is_instance_valid(_box_screen):
+		_box_screen.call(&"Close")
+		_box_screen.queue_free()
+	_box_screen = null
+	if show_menu and _menu_open:
+		_menu.visible = true
+		_refresh_cards()
 		_menu.focus_default_option()
 
 

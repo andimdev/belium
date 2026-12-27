@@ -1,9 +1,10 @@
 extends SceneTree
 ## Luz de los Pokémon (visual.light) en el mapa real, con ventana, para calibrar Strengths de PokemonLight3D.cs:
-##   GODOT --path . -s res://Tools/Pokemon/test_light_map.gd [-- --uid <uid>] [--at 58,88] [--tag prado] [--energies 1.7,2.6,3.6,4.8,6.2]
+##   GODOT --path . -s res://Tools/Pokemon/test_light_map.gd [-- --uid <uid>] [--at 58,88] [--tag prado] [--face up] [--energies 1.7,2.6,3.6,4.8,6.2]
 ## Guarda en Tools/Pokemon/_shots/light_map/: fuerzas.png (sin luz y las 5 fuerzas, a las 22), parpadeo.png (8 fotos
-## seguidas), dia.png (12:00), y comprueba que cruza las 18:00 y las 07:00 en el mismo fotograma y con el mismo fundido
-## que las luces del mapa. No guarda la partida.
+## seguidas) y horas.png (12:00, 18:30 y 22:00; arriba sin la luz y abajo con ella). Comprueba que está encendida a esas horas y que no
+## cambia al cruzar las 18:00 y las 07:00, cuando se encienden y se apagan las del mapa. --face up pone al Pokémon detrás del
+## jugador (el peor caso para el pelo). No guarda la partida.
 
 const MAP := "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn"
 var OUT := "res://Tools/Pokemon/_shots/light_map"
@@ -52,6 +53,7 @@ func _run(args: PackedStringArray) -> void:
 	p.z += roundf(at[1] - p.z)
 	player.global_position = player.call(&"GroundPosition", p, true)
 	player.call(&"ResetVisualInterpolation")
+	player.call(&"SetFacing", StringName(_arg(args, "--face", "left")))
 	await create_timer(4.0).timeout
 	for i in 900:
 		if bool(follower.get(&"IsActive")) and not bool(follower.get(&"IsSummoning")):
@@ -94,15 +96,27 @@ func _run(args: PackedStringArray) -> void:
 		if bool(node.get(&"automatic_window_lights")):
 			controllers.append(node)
 	print("controladores de luces del mapa: ", controllers.size())
-	light.set(&"_uniform", true)	# para comparar el fundido sin parpadeo
+	light.set(&"_uniform", true)	# para comparar sin parpadeo
 	await _frames(2)
-	own = float(light.get(&"CurrentEnergy"))	# encendida del todo
+	own = float(light.get(&"CurrentEnergy"))
 	await _cross(clock, light, controllers, own, 6.99, 7.0, false)
 	await _cross(clock, light, controllers, own, 17.99, 18.0, true)
-	clock.current_time = 12.0
-	await create_timer(2.0).timeout
-	_check(not bool(light.get(&"IsLit")), "de día no alumbra")
-	(await _photo(follower)).save_png(OUT + "/dia.png")
+
+	var omni := light.get_node(^"Omni") as OmniLight3D
+	sheet = Image.create(CROP.x * 3, CROP.y * 2, false, Image.FORMAT_RGB8)
+	var hours := [12.0, 18.5, 22.0]
+	for i in hours.size():
+		clock.current_time = hours[i]
+		await create_timer(2.0).timeout
+		_check(bool(light.get(&"IsLit")) and is_equal_approx(float(light.get(&"CurrentEnergy")), own), "a las %.1f alumbra igual" % hours[i])
+		sheet.blit_rect(await _photo(follower), Rect2i(Vector2i.ZERO, CROP), Vector2i(i * CROP.x, CROP.y))
+		light.process_mode = Node.PROCESS_MODE_DISABLED	# parado, para poder apagarla a mano
+		omni.visible = false
+		await _frames(3)
+		sheet.blit_rect(await _photo(follower), Rect2i(Vector2i.ZERO, CROP), Vector2i(i * CROP.x, 0))
+		light.process_mode = Node.PROCESS_MODE_ALWAYS
+		await _frames(3)
+	sheet.save_png(OUT + "/horas.png")
 	print("Luz en el mapa: %d correctas, %d fallos" % [_ok, _fail])
 	quit(0 if _fail == 0 else 1)
 
@@ -112,32 +126,19 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
-## Pasa de una hora a otra y compara, fotograma a fotograma, el fundido del Pokémon con el del mapa.
+## Pasa de una hora a otra: las luces del mapa cambian y la del Pokémon sigue igual en todos los fotogramas.
 func _cross(clock: TimeOfDay, light: Node3D, controllers: Array, full: float, before: float, after: float, on: bool) -> void:
 	clock.current_time = before
 	await create_timer(2.0).timeout
-	_check(bool(light.get(&"IsLit")) != on, "a las %.2f todavía %s" % [before, "apagada" if on else "encendida"])
 	clock.current_time = after
-	var start := Time.get_ticks_usec()
-	var map_flip := -1
-	var own_flip := -1
 	var worst := 0.0
-	var frame := 0
+	var start := Time.get_ticks_usec()
 	while Time.get_ticks_usec() - start < 1600000:
 		await process_frame
-		var map_on := bool(controllers[0].call(&"is_layer_enabled", "night_lights"))
-		var blend := float(controllers[0].get(&"_window_light_blend"))
-		var mine := float(light.get(&"CurrentEnergy")) / full if bool(light.get(&"IsLit")) else 0.0
-		if map_flip < 0 and map_on == on:
-			map_flip = frame
-		if own_flip < 0 and absf(mine - (0.0 if on else 1.0)) > 0.0001:
-			own_flip = frame
-		worst = maxf(worst, absf(mine - blend))
-		frame += 1
-	print("  %.2f → %.2f: mapa en el fotograma %d, Pokémon en el %d; diferencia máxima del fundido %.3f" % [before, after, map_flip, own_flip, worst])
-	_check(map_flip >= 0 and absi(own_flip - map_flip) <= 2, "cambia a la vez que el mapa a las %.2f" % after)
-	_check(worst < 0.12, "mismo fundido que el mapa (%.3f)" % worst)
-	_check(bool(light.get(&"IsLit")) == on, "queda %s" % ("encendida" if on else "apagada"))
+		worst = maxf(worst, absf((float(light.get(&"CurrentEnergy")) if bool(light.get(&"IsLit")) else 0.0) / full - 1.0))
+	print("  %.2f → %.2f: cambio máximo de la luz del Pokémon %.4f" % [before, after, worst])
+	_check(bool(controllers[0].call(&"is_layer_enabled", "night_lights")) == on, "las luces del mapa cambian a las %.2f" % after)
+	_check(worst < 0.001, "la del Pokémon no cambia a las %.2f" % after)
 
 
 ## Recorte de la pantalla centrado en el Pokémon.

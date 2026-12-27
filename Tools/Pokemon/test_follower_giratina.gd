@@ -42,12 +42,13 @@ func _ensure_in_party(partida: Node) -> void:
 	_check(error.is_empty(), "copia de la partida (%s)" % error)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(json_path))
 	var party: Array = data["character"]["party"]
+	var slot := 0 if str(party[-1].get("uid", "")) == str(partida.call(&"GetFollower")) else party.size() - 1	# no quitar al seguidor
 	for box in data["character"]["boxes"]:
 		var slots: Array = box["slots"]
 		for i in slots.size():
 			if slots[i] is Dictionary and str(slots[i].get("uid", "")) == GIRATINA:
-				var last: Variant = party[-1]
-				party[-1] = slots[i]
+				var last: Variant = party[slot]
+				party[slot] = slots[i]
 				slots[i] = last
 	# JSON.parse_string da decimales a los enteros (35.0) y la partida los exige enteros.
 	var integers := RegEx.create_from_string("(-?\\d+)\\.0(?=[,\\s}\\]])")
@@ -124,7 +125,7 @@ func _run() -> void:
 	_check(anims.get_animation(walk_clip).loop_mode != Animation.LOOP_NONE, "walk en bucle")
 	var walk_speed := float(follower.get(&"WalkClipSpeed"))
 	var run_speed := float(follower.get(&"RunClipSpeed"))
-	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %d" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), int(follower.get(&"WalkCellsBehind"))])
+	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %.1f" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), float(follower.get(&"WalkCellsBehind"))])
 	# Origen flota: walk_speed/run_speed son 0 en el json y los clips no desplazan; el clip va a velocidad normal.
 	_check(is_zero_approx(walk_speed) and is_zero_approx(run_speed), "Origen flota: sin velocidad de clip")
 	_check(int(follower.get(&"RestCellsBehind")) >= 1, "distancia de reposo")

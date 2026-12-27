@@ -29,7 +29,7 @@ public sealed class PartySlotData
 	{
 		Instance = instance;
 		Species = PokemonSpeciesCatalog.GetForm(instance.Species, instance.Form);
-		Name = !string.IsNullOrWhiteSpace(instance.Nickname) ? instance.Nickname : Species?.DisplayName ?? instance.Species;
+		Name = NameOf(instance);
 		GenderKey = PokemonVisualData.NormalizeGender(instance.Gender);
 		MaxHp = Species != null
 			? PokemonStatCalculator.MaxHp(Species.BaseStats.Hp, Iv(0), Ev(0), instance.Level)
@@ -38,6 +38,11 @@ public sealed class PartySlotData
 		Types = Species?.Types ?? System.Array.Empty<string>();
 		Art = PokemonImageLibrary.GetArt(instance.Species, instance.Form, instance.Gender, instance.Shiny);
 	}
+
+	/// <summary>Nombre que ve el jugador: el mote o, sin él, el de su especie y forma.</summary>
+	public static string NameOf(PokemonInstance instance) => !string.IsNullOrWhiteSpace(instance.Nickname)
+		? instance.Nickname
+		: PokemonSpeciesCatalog.GetForm(instance.Species, instance.Form)?.DisplayName ?? instance.Species;
 
 	/// <summary>Color de interfaz del primer tipo de la especie.</summary>
 	public Color PrimaryTypeColor

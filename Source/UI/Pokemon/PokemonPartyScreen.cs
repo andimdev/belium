@@ -295,7 +295,7 @@ public partial class PokemonPartyScreen : Control
 		for (int i = 0; i < SlotCount; i++)
 			_cards[i].SetSelected(i == slot);
 		PartySlotData data = _party[slot];
-		_header.SetPokemon(data.Name, data.GenderKey);
+		_header.SetPokemon(data.Name, data.GenderKey, data.Instance.Ball);
 		SetTypes(data.Species);
 		if (data.Species != null && !data.Instance.IsEgg)
 			_stage.ShowPokemonShiny(data.Instance.Species, data.Instance.Form, data.GenderKey, data.Instance.Shiny,

@@ -319,6 +319,31 @@ public partial class SaveService : Node
 		return result;
 	}
 
+	/// <summary>Cajas del PC que se pueden usar.</summary>
+	public int GetUnlockedBoxes() => _current?.Character.UnlockedBoxes ?? 0;
+
+	/// <summary>
+	/// Abre más cajas al avanzar la historia (en memoria hasta Guardar), sin pasar de <see cref="SaveFile.BoxCount"/>.
+	/// Devuelve cuántas quedan abiertas.
+	/// </summary>
+	public int UnlockBoxes(int amount)
+	{
+		if (_current == null)
+			return 0;
+		_current.Character.UnlockedBoxes = Mathf.Clamp(_current.Character.UnlockedBoxes + Mathf.Max(amount, 0), 1, SaveFile.BoxCount);
+		return _current.Character.UnlockedBoxes;
+	}
+
+	/// <summary>Vida del personaje (0 a <see cref="CharacterState.MaxHp"/>).</summary>
+	public int GetCharacterHp() => _current?.Character.Hp ?? 0;
+
+	/// <summary>Cambia la vida del personaje (en memoria hasta Guardar), sin salirse de 0 a 100.</summary>
+	public void SetCharacterHp(int hp)
+	{
+		if (_current != null)
+			_current.Character.Hp = Mathf.Clamp(hp, 0, CharacterState.MaxHp);
+	}
+
 	/// <summary><c>uid</c> del Pokémon que sigue al jugador, o "" si ninguno.</summary>
 	public string GetFollower() => _current?.Character.Follower ?? "";
 

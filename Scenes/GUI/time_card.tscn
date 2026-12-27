@@ -1,0 +1,137 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/time_card.gd" id="1_script"]
+[ext_resource type="Shader" path="res://Shaders/time_card.gdshader" id="2_shader"]
+[ext_resource type="FontFile" path="res://Resources/Font/LilitaOne-Regular.ttf" id="3_bold"]
+[ext_resource type="FontFile" uid="uid://bfrm17shhfj72" path="res://Resources/Font/SmoochSans-Regular.ttf" id="4_thin"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_look"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+shader_parameter/saturation = 1.0
+shader_parameter/brightness = 1.0
+shader_parameter/opacity = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_card"]
+bg_color = Color(0.980392, 0.980392, 0.992157, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 10
+shadow_color = Color(0.02, 0.02, 0.035, 0.58)
+shadow_size = 7
+shadow_offset = Vector2(0, 4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_season"]
+resource_local_to_scene = true
+bg_color = Color(0.270588, 0.270588, 0.282353, 1)
+corner_radius_top_left = 20
+corner_radius_bottom_left = 20
+corner_detail = 10
+
+[sub_resource type="LabelSettings" id="LabelSettings_season"]
+font = ExtResource("3_bold")
+font_size = 19
+
+[sub_resource type="LabelSettings" id="LabelSettings_temperature"]
+font = ExtResource("3_bold")
+font_size = 23
+
+[sub_resource type="LabelSettings" id="LabelSettings_time"]
+font = ExtResource("4_thin")
+font_size = 32
+font_color = Color(0.19, 0.19, 0.22, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_date"]
+font = ExtResource("4_thin")
+font_size = 22
+font_color = Color(0.36, 0.36, 0.4, 1)
+
+[node name="TimeCard" type="Control"]
+custom_minimum_size = Vector2(360, 84)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 360.0
+offset_bottom = 84.0
+mouse_filter = 2
+script = ExtResource("1_script")
+
+[node name="Card" type="CanvasGroup" parent="."]
+material = SubResource("ShaderMaterial_look")
+fit_margin = 16.0
+clear_margin = 16.0
+use_mipmaps = false
+
+[node name="Background" type="Panel" parent="Card"]
+offset_right = 360.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_card")
+
+[node name="SeasonPanel" type="Panel" parent="Card"]
+offset_right = 122.0
+offset_bottom = 84.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_season")
+
+[node name="SeasonEdge" type="Polygon2D" parent="Card"]
+color = Color(0.270588, 0.270588, 0.282353, 1)
+antialiased = true
+polygon = PackedVector2Array(120, 0, 162, 0, 122, 84, 120, 84)
+
+[node name="SeasonIcon" type="TextureRect" parent="Card"]
+texture_filter = 4
+offset_left = 5.0
+offset_top = 21.0
+offset_right = 47.0
+offset_bottom = 63.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SeasonName" type="Label" parent="Card"]
+offset_left = 49.0
+offset_top = 11.0
+offset_right = 145.0
+offset_bottom = 37.0
+text = "Primavera"
+label_settings = SubResource("LabelSettings_season")
+vertical_alignment = 1
+
+[node name="Temperature" type="Label" parent="Card"]
+offset_left = 51.0
+offset_top = 41.0
+offset_right = 131.0
+offset_bottom = 71.0
+text = "20° C"
+label_settings = SubResource("LabelSettings_temperature")
+vertical_alignment = 1
+
+[node name="WeatherIcon" type="TextureRect" parent="Card"]
+texture_filter = 4
+offset_left = 151.0
+offset_top = 21.0
+offset_right = 193.0
+offset_bottom = 63.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TimeValue" type="Label" parent="Card"]
+offset_left = 196.0
+offset_top = 6.0
+offset_right = 354.0
+offset_bottom = 48.0
+text = "00:00"
+label_settings = SubResource("LabelSettings_time")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DateValue" type="Label" parent="Card"]
+offset_left = 196.0
+offset_top = 45.0
+offset_right = 354.0
+offset_bottom = 77.0
+text = "Lun, 1 de primavera"
+label_settings = SubResource("LabelSettings_date")
+horizontal_alignment = 1
+vertical_alignment = 1

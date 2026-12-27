@@ -463,6 +463,25 @@ def pm0009_body_b(lab):
     return zones(lab, [("body_b: caparazón", brown - edge, P9_SHELL, 1.0, 1.0), ("body_b: canto de las compuertas", edge, P9_EDGE, 0.75, 1.0)])
 
 
+# ---------- pm0491 Darkrai: colores medidos en HOME (491.png y shiny/491.png); cuerpo gris → morado, cuello rojo → rosa, pelo blanco frío → cálido ----------
+P491_BODY, P491_COLLAR, P491_HAIR = (42, 28, 66), (190, 68, 138), (176, 175, 171)  # HOME: (54, 35, 88), (225, 81, 164) y (225, 224, 221); la luz los aclara
+P491_IRIS, P491_SLIT = ((40, 96, 123), (71, 140, 81)), ((22, 59, 78), (37, 75, 41))  # capas de import_hints.json → verde; oscuros por la luz
+P491_RIM = (38, 38, 34)  # borde del ojo: gris oscuro en el shiny, negro en el normal (retouch_normal.py, "ring")
+
+
+def pm0491_body(lab, hair_rows=0.0):
+    h, chroma, light, _ = masks(lab)
+    collar = step(chroma, 0.04, 0.07) * (1 - step(h, 50, 65))
+    hair = step(light, 0.44, 0.50) * (1 - collar) * (rows(lab) < hair_rows)  # más abajo, las puntas claras de la cola son cuerpo
+    rim = np.zeros_like(light)
+    if hair_rows:  # solo body_b tiene pelo y borde del ojo
+        y, x = (np.mgrid[:lab.shape[0], :lab.shape[1]] + 0.5) / lab.shape[0]
+        rim = 1 - step(np.hypot(x - 0.9184, y - 0.7466), 0.032, 0.036)
+        collar, hair = collar * (1 - rim), hair * (1 - rim)
+    parts = [("cuerpo", 1 - collar - hair - rim, P491_BODY, 0.8), ("borde del ojo", rim, P491_RIM, 0.0), ("cuello", collar, P491_COLLAR, 1.0), ("pelo", hair, P491_HAIR, 0.8)]
+    return painted(lab, [("body: " + n, m, *r) for n, m, *r in parts if (m > 0.9).any()])
+
+
 # "textures": material → (textura normal, función). "eyes": material → {capa lym: par normal → shiny}.
 # "baked": material con capas lym → {capa: par} o función. "over": como "textures", pero parte del shiny del generador.
 SPECIES = {
@@ -498,6 +517,9 @@ SPECIES = {
     "pm0443": {"textures": {f"body_{v}": (f"pm0443_{v}_00_body_alb.png", pm0443_body) for v in ("00", "01")}},
     "pm0448": {"textures": {"body_a": ("pm0448_00_00_body_a_alb.png", pm0448_body), "body_b_01": ("pm0448_00_00_body_b_alb.png", pm0448_body)}},
     "pm0468": {"baked": L468},
+    "pm0491": {"textures": {"body_a": ("pm0491_00_00_body_a_alb.png", pm0491_body),
+                            "body_b": ("pm0491_00_00_body_b_alb.png", lambda lab: pm0491_body(lab, 0.46))},
+               "eyes": {"l_eye": {1: P491_IRIS, 3: P491_SLIT}}},
 }
 
 

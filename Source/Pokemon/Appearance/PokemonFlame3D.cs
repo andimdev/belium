@@ -49,13 +49,14 @@ public partial class PokemonFlame3D : Node3D
 
 	/// <summary>Chasquido en curso, de 1 a 0.</summary>
 	public float Crackle { get; private set; }
+	private float _glow;	// Crackle suavizado, para la luz
 	/// <summary>Chasquidos desde que existe (pruebas).</summary>
 	public int PopCount { get; private set; }
 	/// <summary>Echa humo ahora: la llama se ve y el Pokémon no está saliendo de su Poké Ball ni volviendo.</summary>
 	public bool IsBurning => _wasActive;
 
 	/// <summary>
-	/// Peso de la luz tenue de la llama (0-1). <see cref="PokemonLight3D"/> la apaga de noche, cuando alumbra ella.
+	/// Peso de la luz tenue de la llama (0-1). <see cref="PokemonLight3D"/> la apaga mientras alumbra ella.
 	/// </summary>
 	public float GlowWeight { get; set; } = 1f;
 
@@ -346,8 +347,9 @@ public partial class PokemonFlame3D : Node3D
 		_flame.SetInstanceShaderParameter(CrackleParam, Crackle);
 
 		float t = _time + _seed;
-		float tremble = 0.85f + 0.10f * Mathf.Sin(t * 11f) + 0.07f * Mathf.Sin(t * 23.7f + 1.3f);
-		_light.LightEnergy = LightEnergy * (tremble + 0.7f * Crackle) * GlowWeight;
+		// La llama crepita, pero lo que alumbra alrededor solo respira, como PokemonLight3D.
+		_glow = Mathf.Lerp(_glow, Crackle, 1f - Mathf.Exp(-delta / 0.45f));
+		_light.LightEnergy = LightEnergy * (0.95f + 0.02f * Mathf.Sin(t * 1.3f) + 0.08f * _glow) * GlowWeight;
 	}
 
 	/// <summary>Ajusta todo al alto de la llama en el mundo (cambia al crecer el Pokémon o con la escala del mapa).</summary>

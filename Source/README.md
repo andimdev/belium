@@ -10,9 +10,10 @@ o el botón *Build* del editor mono.
 ```
 Source/
 ├── Integration/          Adaptadores a código que no es nuestro o que sigue en GDScript.
-│   ├── Sky3D/            Sky3DSkyReader → ISkyStateProvider (hora y luz de luna)
+│   ├── Sky3D/            Sky3DSkyReader → ISkyStateProvider (hora y luz de luna); Sky3DWeatherAdapter (escribe hora,
+│   │                     nubes y luz para Clima)
 │   ├── Terrain3D/        Terrain3DGateway → ITerrainHeightProvider + instancias de hierba
-│   └── Wind/             WindAutoloadReader → IWindProvider (autoload Viento)
+│   └── Wind/             WindAutoloadReader → IWindProvider (autoload Viento); WindAutoloadDriver (Clima → Viento)
 ├── Save/                 Partida: SaveService (autoload «Partida»), SaveCodec (.dat AES-GCM), SaveStore (escritura
 │                         atómica), SaveJson, SaveFactory, MapLocationBinder, PlayableCharacters (tabla única
 │                         historia ↔ personaje), TrainerIds (IDs de entrenador); Model/ = clases del archivo
@@ -28,6 +29,16 @@ Source/
 │   ├── Species/          Pokédex de solo lectura: PokemonSpeciesCatalog (species/pmXXXX.json), PokemonSpecies,
 │   │                     PokemonVisualData, PokemonAnimationRole. Docs/integración_pokemon.md §10
 │   └── Playback/         PokemonActionPlayer (roles start/main/loop/end), PokemonClipResolver
+├── Inventory/            ItemCatalog: lee utils/items.json (nombre e imagen de cada objeto)
+├── UI/                   Pokemon/ = pantalla del equipo; Boxes/ = submenú de cajas; Overworld/ = CharacterCard, tarjeta del personaje
+│                         (Docs/menu_overworld.md)
+├── Weather/              WeatherService (autoload «Clima»): coordina reloj, pronóstico y dibujo. Docs/clima_estaciones.md
+│   ├── Calendar/         GameCalendar, GameClock: fecha, tramos y hora del juego; NightHours: luces y luciérnagas por estación
+│   ├── Forecast/         WeatherIds, WeatherCatalog, WeatherRules (condiciones), ForecastGenerator, WeatherPlan, WeatherNews
+│   ├── Zones/            WeatherZone, WeatherZoneMap: CameraZone, metadatos y vecindad
+│   ├── State/            WeatherResolver, WeatherSimulation, TemperatureModel, SnowCover, WeatherIcons, BattleWeather
+│   ├── Presentation/     WeatherPresenter y sus piezas: partículas, niebla, rayos, sonido, estación y nieve de los modelos
+│   └── Debug/            WeatherDebugKeys (solo en builds de depuración)
 └── World/                Sistemas del mundo (overworld).
     ├── Movement/         OverworldPlayer3D (jugador Player3D: paso por casillas, interpolación visual;
     │                     un toque hacia el lado contrario solo gira), MovementGrid3D,
@@ -48,8 +59,7 @@ Carpetas previstas (se crean cuando haya código, no antes):
 |---|---|---|
 | `Core/` | Utilidades sin dependencias de juego: eventos, RNG con semilla, máquina de estados genérica, servicios. | Solo lo que usen dos o más sistemas. |
 | `Battle/` | Reglas de combate: turnos, daño, tipos, estados, IA rival. `Battle/Presentation/` para animaciones de combate. | Reglas en C# puro (testeables sin nodos); la presentación escucha eventos de la batalla. |
-| `Weather/` | Estados de clima y transiciones. | La lógica aquí; lo visual en shaders vía uniforms globales (igual que `GrassShaderGlobals`). |
-| `Inventory/` | Objetos, bolsa, efectos de uso. | Datos en `Resource` (`.tres`), lógica aquí. |
+| `Inventory/` (resto) | Bolsa y efectos de uso de los objetos. | Datos en `Resource` (`.tres`), lógica aquí. |
 | `AI/` | Comportamiento de NPC y rivales (FSM / utility / behavior tree). | |
 
 ## Reglas (SOLID aplicado a Godot)

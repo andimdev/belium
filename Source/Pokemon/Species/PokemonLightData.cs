@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Belium.Pokemon.Species;
 
 /// <summary>
-/// Bloque <c>visual.light</c> de <c>species/pmXXXX.json</c>: la luz que da la especie de noche, sea del tipo que sea.
+/// Bloque <c>visual.light</c> de <c>species/pmXXXX.json</c>: la luz que da la especie a cualquier hora, sea del tipo que sea.
 /// La muestra <see cref="Appearance.PokemonLight3D"/>. Sin bloque o con <c>emits_light: false</c>, no da luz.
 /// </summary>
 public sealed class PokemonLightData

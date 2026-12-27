@@ -337,7 +337,7 @@ public partial class PokemonFollower3D
 			Vector3 ground = _player.GroundPosition(candidate);
 			if (!ground.IsFinite() || Mathf.Abs(ground.Y - player.Y) > MaxHeightStep)
 				continue;
-			// Nada entre el jugador y el sitio: con los grandes, que descansan a 3 casillas, el centro puede quedar ya al
+			// Nada entre el jugador y el sitio: con los grandes, que descansan a varias casillas, el centro puede quedar ya al
 			// otro lado de una pared. Y el centro del trayecto, libre para el núcleo del cuerpo.
 			if (!IsLineFree(player, ground))
 				continue;
@@ -346,7 +346,7 @@ public partial class PokemonFollower3D
 				continue;
 			foreach (float tryYaw in CandidateYaws(ground, player, facing, side))
 			{
-				if (!IsBodyFree(ground, tryYaw))
+				if (!IsBodyFree(ground, tryYaw) || TouchesPlayer(ground, tryYaw, player))
 					continue;
 				spot = ground;
 				yaw = tryYaw;
@@ -354,6 +354,18 @@ public partial class PokemonFollower3D
 			}
 		}
 		return false;
+	}
+
+	/// <summary>
+	/// Su cuerpo tocaría al jugador (con las puntas de las alas, que la caja de colisión no cuenta). De frente no pasa nunca (la distancia de reposo lo evita), pero de lado un ala o la cola sí pueden
+	/// llegar hasta él.
+	/// </summary>
+	private bool TouchesPlayer(Vector3 at, float yaw, Vector3 player)
+	{
+		Vector3 local = new Basis(Vector3.Up, -yaw) * Flat(player - at);
+		float dx = Mathf.Max(Mathf.Abs(local.X) - _reach.Side, 0f);
+		float dz = Mathf.Max(Mathf.Max(_bodyBox.Position.Z - local.Z, local.Z - Mathf.Max(_bodyBox.End.Z, _reach.Rest)), 0f);
+		return new Vector2(dx, dz).Length() < PokemonFollowerReach.PlayerRadius;
 	}
 
 	/// <summary>Orientaciones a probar: mirando al jugador, como el jugador y de lado.</summary>

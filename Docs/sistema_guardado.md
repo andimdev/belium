@@ -17,17 +17,17 @@
 | Partida nueva | Pide confirmación y deja claro que el borrado es permanente. Sin copias de seguridad. | 09-12-2026 |
 | Archivo modificado | Si el jugador edita el archivo, la partida queda corrupta y debe empezar una nueva. | 09-12-2026 |
 | Perfil | Archivo aparte que recuerda las partidas anteriores para desbloquear eventos y dar contexto a otros personajes. | 09-12-2026 |
-| Cajas y dinero | 36 cajas de PC. Dinero máximo por jugador: 999.999.999 pokédólares. | 09-12-2026 |
+| Cajas y dinero | 32 cajas de PC, una por cada fondo de `Resources/Img/box`; se empieza con 16 abiertas (Andi, 27-12-2026). Dinero máximo por jugador: 999.999.999 pokédólares. | 09-12-2026 |
 | Datos del Pokémon | Todos los de un juego de Pokémon normal: naturaleza, IVs, EVs, habilidad, movimientos, etc. | 09-12-2026 |
 | Guardar | Lo recomendado es guardar desde el menú. Opción de autoguardado cada cierto tiempo. | 09-12-2026 |
 | Tiempo y clima | 1 día de juego = 15 minutos reales. Hora, clima y posición se guardan y se cargan tal cual. | 09-12-2026 |
 | Perfil: qué registra | Solo partidas con la historia terminada (y, si se decide, su post-game). Una historia sin terminar se desecha. | 09-12-2026 |
 | Perfil corrupto | El perfil es sagrado: si se corrompe o se edita, se pierden los datos de las partidas anteriores. | 09-12-2026 |
-| Tamaño de caja | 30 Pokémon por caja: 36 × 30 = 1.080 plazas. | 09-12-2026 |
+| Tamaño de caja | 36 Pokémon por caja: 32 × 36 = 1.152 plazas. | 27-12-2026 |
 | Crianza | Habrá huevos, crianza y Pokérus. | 09-12-2026 |
 | Autoguardado | Cada 90 segundos (si el jugador lo activa), solo durante la exploración: caminar, correr, entrar a casas, pueblos. Nunca en combates ni cinemáticas. | 09-12-2026 |
 | Calendario | El tiempo no se detiene en menús, combates ni cinemáticas. Hay días de la semana y estaciones; todo se guarda y más adelante se mostrará en el menú. | 09-12-2026 |
-| Estaciones | Semanas de 7 días, sin meses. Cada estación dura 28 días; 4 estaciones = 1 año de juego. | 09-12-2026 |
+| Estaciones | Semanas de 7 días. Mes y estación son lo mismo: 28 días cada uno; 4 = 1 año de juego. | 09-12-2026 |
 | Fecha de inicio | Cada historia empieza en un día concreto que define Andi. | 09-12-2026 |
 | Eventos canónicos | Los eventos de la última partida terminada con un personaje (incluidas misiones secundarias) son canon para las partidas de los demás. Ej.: Cynthia hizo una misión secundaria y Cyrus, al hablar con ese NPC, se entera. Si el evento no existe en el perfil, se ignora. | 09-12-2026 |
 | Personajes | 6 valores de `player_character`: `cynthia_young`, `cynthia_grown`, `belium`, `cyrus`, `lucas`, `dawn`. Belium de joven pasa a llamarse Cyrus de adulto. Los nombres no se pueden cambiar (no se guarda `display_name`). | 09-12-2026 |
@@ -78,8 +78,8 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
   "player_character": "cynthia_grown",
   "story_id": "cynthia",
   "world": {
-    "calendar": { "year": 1, "season": "spring", "day": 3, "minute": 1170 },
-    "weather_by_zone": { "route_201": { "weather": "rain", "minutes_left": 240 } }
+    "calendar": { "year": 1, "season": "spring", "day": 3, "minute": 1170, "start_day": 84 },
+    "weather": { "seed": 81234, "planned_from": 86, "planned_until": 92, "fronts": [ { "id": "…", "weather": "rain", "zones": ["route_201"], "starts_at": 124200, "ends_at": 124800 } ] }
   },
   "character": {
     "trainer_id": 48213907,
@@ -87,13 +87,16 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
     "location": { "map_id": "map_001_leaftown_201_verity_sandgem_town_202", "zone_id": "sandgem_town", "subregion_id": "", "position": [64.0, 10.5, 71.0], "facing": "down" },
     "heal_point": "pc_sandgem",
     "money": 3000,
+    "hp": 100,
     "party": [],
     "boxes": [ { "name": "Caja 1", "slots": [] } ],
+    "unlocked_boxes": 16,
     "daycare": { "slots": [], "egg_ready": false, "steps": 0 },
     "bag": {
       "medicine": [ { "id": "potion", "qty": 3 } ],
+      "balls": [ { "id": "poke_ball", "qty": 5 } ],
       "key_items": [ { "id": "town_map", "qty": 1 } ],
-      "consumables": [ { "id": "poke_ball", "qty": 5 } ]
+      "consumables": []
     },
     "pokedex": { "seen": ["pm0396"], "caught": ["pm0443"] },
     "badges": []
@@ -126,7 +129,11 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
   `RandomNumberGenerator`); la semilla no los trae. Solo van en `character` (y en `original_trainer`).
 - `character`: un solo bloque, el del personaje elegido. Los demás personajes aparecen como NPC y su estado lo define la historia.
 - `money`: entero de 0 a 999.999.999 (cabe en un `int` de 32 bits).
-- `boxes`: 36 cajas fijas de 30 plazas (1.080 Pokémon). Una plaza vacía es `null`, así cada Pokémon conserva su posición.
+- `hp`: vida del personaje, de 0 a 100 (`Partida.GetCharacterHp` / `SetCharacterHp`). Una partida sin este campo empieza con 100.
+- `unlocked_boxes`: cuántas cajas se pueden usar, de 1 a 32. Empieza en 16; las otras 16 se abren conforme avanza la historia (Andi, 27-12-2026)
+  con `Partida.UnlockBoxes(cantidad)`. Falta decidir en qué momentos.
+- `boxes`: 32 cajas fijas de 36 plazas (1.152 Pokémon). Una partida anterior (36 de 30) se adapta sola al cargarla: cada Pokémon sigue en su
+  sitio y los de las cajas 33 a 36 pasan a los primeros huecos libres. Una plaza vacía es `null`, así cada Pokémon conserva su posición.
 - `daycare`: Pokémon dejados en la guardería, si hay huevo esperando y el contador de pasos para generarlo.
 - `pokedex`: vacía al crear la partida.
 - `story.visited_zones`: los `zone_id` de las CameraZones (`map_zones_3d.gd`).
@@ -219,13 +226,16 @@ Recuerda las partidas anteriores. No se borra al empezar una partida nueva.
 - 1 día de juego = 15 minutos reales: 1 hora de juego = 37,5 s; 1 minuto de juego = 0,625 s.
 - El tiempo corre siempre que el juego está abierto, también en menús, combates y cinemáticas. Con el juego
   cerrado no avanza: al cargar sigue donde se guardó.
-- Calendario: semanas de 7 días, sin meses; cada estación dura 28 días (4 semanas = 7 horas reales); 4 estaciones
+- Calendario: semanas de 7 días; mes y estación son lo mismo (verano, otoño, invierno, primavera); cada estación dura 28 días (4 semanas = 7 horas reales); 4 estaciones
   = 1 año de juego (112 días = 28 horas reales).
 - Se guardan `year`, `season`, `day` (1-28) y `minute` (0-1439). Sky3D se ajusta a esa hora al cargar.
 - El día de la semana no se guarda: como 28 es múltiplo de 7, cada estación empieza el mismo día de la semana y
   se calcula a partir de `day`. Así nunca puede quedar desajustado.
 - Cada historia define su fecha y hora de inicio en sus datos (no en el guardado); Andi decide cuáles son.
-- Se guarda el clima activo de cada zona y cuánto le queda, para que una tormenta siga al cargar.
+- Implementado el 26-12-2026: el autoload `Clima` lee y escribe `world.calendar` y `world.weather`. Se guardan el pronóstico de 7 días y
+  sus frentes, así una tormenta sigue al cargar (`Docs/clima_estaciones.md` §6.6). `weather_by_zone` ya no existe; las partidas que lo
+  tenían se cargan igual y reciben un pronóstico nuevo.
+- `start_day` es el día absoluto en que empezó la historia (0 = día 1 de verano del año 1).
 - La posición se guarda exacta: mapa, zona, subzona, casilla y orientación. En v1 la casilla se guarda como
   `position` (posición de mundo en metros, `[x, y, z]`) en lugar de `cell`: la cuadrícula de MovementGrid3D es de
   1 m con origen 0, así que x/z son la casilla; `y` es informativa y se recalcula con el suelo al cargar.
@@ -268,7 +278,7 @@ Nada pendiente.
 1. Clases en `Source/Save/`: `SaveFile`, `WorldState`, `CharacterState`, `PokemonInstance`, `PcBoxes`, `DaycareState`, `BagState`, `PokedexState`, `StoryProgress`, `ProfileFile`.
 2. `SaveStore`: lectura y escritura JSON / `.dat`, escritura atómica, cifrado y firma.
 3. Nueva partida con elección de personaje y confirmación de borrado.
-4. Reloj de juego (15 min = 1 día, días de la semana, estaciones) y clima por zona guardables.
+4. Reloj de juego (15 min = 1 día, días de la semana, estaciones) y clima por zona guardables. **Hecho (26-12-2026).**
 5. Conectar `ui_root.gd`, diálogos, `load_new_play.gd` y Guardar del menú; retirar `save_manager.gd` y `player_identity.json`. *(Hecho 09-12-2026: `save_manager.gd` queda como fachada sin disco; `player_identity.json` eliminado.)*
 6. Conversor `.json` ↔ `.dat` y pruebas en `Tools/Save/`.
 
@@ -283,7 +293,7 @@ arranque en el último lugar y CameraZone guardados, tanto desde el bootstrap co
 |---|---|
 | `Resources/Save/partida_inicial.json` | Semilla de la partida nueva: `cynthia_grown` (historia `cynthia`) en Pueblo Arena (64, 71) mirando abajo, Milotic nv. 35; sin IDs de entrenador |
 | `Source/Save/Model/SaveFile.cs`, `PokemonInstance.cs` | Clases tipadas de §3 y §4 (`SaveFile`, `CharacterState`, `Location`, `PokemonInstance`…) |
-| `Source/Save/SaveJson.cs` | JSON snake_case (System.Text.Json); completa lo que falte (36 cajas × 30 plazas) y valida |
+| `Source/Save/SaveJson.cs` | JSON snake_case (System.Text.Json); completa lo que falte (32 cajas × 36 plazas) y valida |
 | `Source/Save/SaveCodec.cs` | `.dat`: `BLM1` + versión (uint16) + nonce 12 + gzip cifrado AES-GCM + etiqueta 16; la cabecera también va firmada |
 | `Source/Save/SaveStore.cs` | Rutas y escritura atómica (`.tmp` + renombrar), sin `.backup` |
 | `Source/Save/SaveFactory.cs` | Partida nueva desde la semilla (fechas, `trainer_id` y `secret_trainer_id` nuevos, también en `original_trainer` de sus Pokémon) |
@@ -403,7 +413,7 @@ debería quedar solo `partida.dat`.
 
 - Pantalla «partida corrupta / nueva partida» (hoy se regenera desde la semilla).
 - Partida nueva con elección de personaje y confirmación de borrado permanente; fecha de inicio de cada historia.
-- Reloj de juego propio (15 min = 1 día, estaciones) en lugar de `system_sync` de Sky3D, y clima por zona.
+- ~~Reloj de juego propio y clima por zona.~~ Hecho el 26-12-2026 (autoload `Clima`).
 - Autoguardado (90 s, solo explorando), escribir fuera del hilo principal, perfil (`perfil.dat`) y migraciones.
 - Llamar directamente a `Partida` desde `ui_root.gd` y retirar la fachada `SaveManager` (opcional).
 - Datos de especie (Pokédex): hoy los PS 122 del Milotic de la semilla están calculados a mano (base 95, nv. 35, IV 31).

@@ -4,13 +4,8 @@ extends Control
 signal option_activated(option_id: StringName)
 signal close_requested
 
-const MONTH_NAMES: Array[String] = [
-	"enero", "febrero", "marzo", "abril", "mayo", "junio",
-	"julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-]
-
-## Tiempo jugado. Ya no se muestra en el panel de tiempo (ahora va la hora del
-## juego), pero se conserva por si otra pantalla lo necesita.
+## Tiempo jugado. No se muestra (la hora del juego va en TimeCard, Scripts/time_card.gd),
+## pero se conserva por si otra pantalla lo necesita.
 @export_range(0.0, 359999.0, 1.0) var play_time_seconds := 0.0
 
 @onready var _menu_grid: GridContainer = $MenuCenter/MenuGrid
@@ -18,9 +13,8 @@ const MONTH_NAMES: Array[String] = [
 	$DescriptionPanel/DescriptionContent/DescriptionMargin/Description
 @onready var _description_icon: TextureRect = \
 	$DescriptionPanel/DescriptionContent/DescriptionIcon
-@onready var _time_value: Label = $TimePanel/TimeContent/TimeValue
-@onready var _date_value: Label = $TimePanel/TimeContent/DateValue
 @onready var _gui_click: AudioStreamPlayer = $GUI_Click
+@onready var _boxes_card: MenuSideCard = $BoxesCard
 
 var _options: Array[MainMenuOption] = []
 var _selected_option: MainMenuOption
@@ -45,14 +39,6 @@ func set_play_time(total_seconds: float) -> void:
 	play_time_seconds = maxf(total_seconds, 0.0)
 
 
-## Muestra la hora del juego (HH:MM) y debajo el día y el mes, sin el año.
-func set_game_clock(hour: int, minute: int, _second: int, day: int, month: int) -> void:
-	if not is_instance_valid(_time_value) or not is_instance_valid(_date_value):
-		return
-	_time_value.text = "%02d:%02d" % [hour, minute]
-	_date_value.text = "%d de %s" % [day, MONTH_NAMES[clampi(month, 1, 12) - 1]]
-
-
 func focus_default_option() -> void:
 	if _options.is_empty():
 		return
@@ -75,6 +61,18 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"ui_cancel"):
 		close_requested.emit()
 		get_viewport().set_input_as_handled()
+	elif _is_key_press(event, KEY_E):
+		# Cajas solo se abre con su tecla: la tarjeta no responde al ratón. Mapa (Q) aún no tiene pantalla.
+		_on_option_activated(_boxes_card.option_id)
+		get_viewport().set_input_as_handled()
+
+
+func _is_key_press(event: InputEvent, code: Key) -> bool:
+	var key_event := event as InputEventKey
+	if key_event == null or not key_event.pressed or key_event.echo:
+		return false
+	var physical_key := key_event.physical_keycode
+	return (physical_key if physical_key != 0 else key_event.keycode) == code
 
 
 func _select_option(option: MainMenuOption) -> void:

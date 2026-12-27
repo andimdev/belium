@@ -11,6 +11,7 @@
   },
   "characters": {
     "cynthia_young": {
+      "display_name": "Cynthia",
       "note": "Sin sprites todavía: usa el respaldo (cynthia_grown). Será más pequeña: ajustar frame_size y feet_pixel.",
       "spritesheet": "",
       "frame_size": [48, 64],
@@ -20,6 +21,7 @@
       "extra_animations": {}
     },
     "cynthia_grown": {
+      "display_name": "Cynthia",
       "spritesheet": "cynthia_grown/Cynthia-Grown.png",
       "frame_size": [48, 64],
       "feet_pixel": 60,
@@ -28,6 +30,7 @@
       "extra_animations": {}
     },
     "belium": {
+      "display_name": "Belium",
       "note": "Sin sprites todavía: usa el respaldo (cynthia_grown). Será más pequeño: ajustar frame_size y feet_pixel.",
       "spritesheet": "",
       "frame_size": [48, 64],
@@ -37,6 +40,7 @@
       "extra_animations": {}
     },
     "cyrus": {
+      "display_name": "Cyrus",
       "spritesheet": "cyrus/Cyrus.png",
       "frame_size": [48, 64],
       "feet_pixel": 62,
@@ -45,6 +49,7 @@
       "extra_animations": {}
     },
     "lucas": {
+      "display_name": "Lucas",
       "note": "Sin sprites todavía: usa el respaldo (cynthia_grown).",
       "spritesheet": "",
       "frame_size": [48, 64],
@@ -54,6 +59,7 @@
       "extra_animations": {}
     },
     "dawn": {
+      "display_name": "Dawn",
       "note": "Sin sprites todavía: usa el respaldo (cynthia_grown).",
       "spritesheet": "",
       "frame_size": [48, 64],

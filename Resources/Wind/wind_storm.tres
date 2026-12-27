@@ -17,6 +17,5 @@ line_width = 0.075
 line_opacity = 0.399
 line_lifetime = 1.4
 line_wave_amplitude = 0.05
-line_wave_length = 7.0
 line_wave_speed = 1.5
 line_jitter = 0.12

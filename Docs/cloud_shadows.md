@@ -16,7 +16,7 @@
 | cloud_altitude | 60 m | Altura de la capa. Con el sol bajo, más alta = sombra más desplazada |
 | pattern_scale | 2.0 | Tamaño en el suelo (1 = escala física, >1 nubes más pequeñas) |
 | speed_multiplier | 1.0 | Velocidad respecto al viento de Sky3D |
-| day_strength / night_strength | 0.50 / 0.30 | Oscurecimiento máximo (bajo = más transparente) |
+| day_strength / night_strength | 0.575 / 0.207 | Oscurecimiento máximo (bajo = más transparente) |
 | shadow_tint | azul suave | Tono de la sombra (blanco = gris neutro) |
 | stylize, edge_low, edge_high | 0.70, 0.12, 0.62 | 0 = difusa realista, 1 = mancha limpia de dibujo animado |
 | cirrus_strength | 0.12 | Velo de los cirros |

@@ -12,40 +12,9 @@
 [ext_resource type="Texture2D" uid="uid://cws8tavghqaw8" path="res://Resources/Materials/Icons/save.png" id="10_save_icon"]
 [ext_resource type="Texture2D" uid="uid://0y66eabhduju" path="res://Resources/Materials/Icons/settings.png" id="11_settings_icon"]
 [ext_resource type="Shader" uid="uid://dpqlolwbuwhk" path="res://Shaders/menu_icon_silhouette.gdshader" id="12_icon_shader"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_time"]
-bg_color = Color(0.980392, 0.980392, 0.992157, 1)
-corner_radius_top_left = 20
-corner_radius_top_right = 20
-corner_radius_bottom_right = 20
-corner_radius_bottom_left = 20
-corner_detail = 10
-shadow_color = Color(0.02, 0.02, 0.035, 0.58)
-shadow_size = 7
-shadow_offset = Vector2(0, 4)
-
-[sub_resource type="StyleBoxFlat" id="StyleBox_time_dark"]
-bg_color = Color(0.270588, 0.270588, 0.282353, 1)
-corner_radius_top_left = 20
-corner_radius_bottom_left = 20
-corner_detail = 10
-
-[sub_resource type="LabelSettings" id="LabelSettings_time_title"]
-font = ExtResource("3_kaxfg")
-font_size = 32
-shadow_size = 0
-shadow_color = Color(0, 0, 0, 0.3)
-shadow_offset = Vector2(1, 2)
-
-[sub_resource type="LabelSettings" id="LabelSettings_time_value"]
-font = ExtResource("3_kaxfg")
-font_size = 32
-font_color = Color(0.19, 0.19, 0.22, 1)
-
-[sub_resource type="LabelSettings" id="LabelSettings_time_date"]
-font = ExtResource("3_kaxfg")
-font_size = 24
-font_color = Color(0.36, 0.36, 0.4, 1)
+[ext_resource type="PackedScene" path="res://Scenes/GUI/menu_side_card.tscn" id="13_side_card"]
+[ext_resource type="Texture2D" path="res://Resources/Materials/Icons/boxes.png" id="14_boxes_icon"]
+[ext_resource type="Texture2D" path="res://Resources/Materials/Icons/map.png" id="15_map_icon"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_description"]
 content_margin_left = 24.0
@@ -124,63 +93,6 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("2_yk6lk")
 
-[node name="TimePanel" type="PanelContainer" parent="." unique_id=1470861992]
-layout_mode = 1
-offset_left = 30.0
-offset_top = 28.0
-offset_right = 370.0
-offset_bottom = 112.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_time")
-
-[node name="TimeContent" type="Control" parent="TimePanel" unique_id=1927489272]
-custom_minimum_size = Vector2(340, 84)
-layout_mode = 2
-mouse_filter = 2
-
-[node name="DarkAccent" type="Panel" parent="TimePanel/TimeContent" unique_id=1731347369]
-layout_mode = 0
-offset_right = 122.0
-offset_bottom = 84.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBox_time_dark")
-
-[node name="DarkDiagonal" type="Polygon2D" parent="TimePanel/TimeContent" unique_id=1112410774]
-color = Color(0.270588, 0.270588, 0.282353, 1)
-polygon = PackedVector2Array(120, 0, 162, 0, 122, 84)
-
-[node name="TimeTitle" type="Label" parent="TimePanel/TimeContent" unique_id=191150637]
-layout_mode = 0
-offset_left = 12.0
-offset_right = 119.0
-offset_bottom = 84.0
-text = "Tiempo"
-label_settings = SubResource("LabelSettings_time_title")
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="TimeValue" type="Label" parent="TimePanel/TimeContent" unique_id=2098629098]
-layout_mode = 0
-offset_left = 160.0
-offset_top = 6.0
-offset_right = 332.0
-offset_bottom = 48.0
-text = "00:00"
-label_settings = SubResource("LabelSettings_time_value")
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="DateValue" type="Label" parent="TimePanel/TimeContent" unique_id=1790020001]
-layout_mode = 0
-offset_left = 160.0
-offset_top = 46.0
-offset_right = 332.0
-offset_bottom = 78.0
-text = "25 de noviembre"
-label_settings = SubResource("LabelSettings_time_date")
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="DescriptionPanel" type="PanelContainer" parent="." unique_id=592594689]
 clip_contents = true
 layout_mode = 1
@@ -237,6 +149,28 @@ mouse_filter = 2
 texture = ExtResource("6_pokemon_icon")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="BoxesCard" parent="." instance=ExtResource("13_side_card")]
+layout_mode = 1
+offset_top = 222.0
+offset_right = 184.0
+offset_bottom = 280.0
+option_id = &"boxes"
+title = "Cajas"
+key_text = "E"
+accent_color = Color(0.08, 0.62, 0.9, 1)
+icon_texture = ExtResource("14_boxes_icon")
+
+[node name="MapCard" parent="." instance=ExtResource("13_side_card")]
+layout_mode = 1
+offset_top = 294.0
+offset_right = 184.0
+offset_bottom = 352.0
+option_id = &"map"
+title = "Mapa"
+key_text = "Q"
+accent_color = Color(0.98, 0.075, 0.13, 1)
+icon_texture = ExtResource("15_map_icon")
 
 [node name="MenuCenter" type="CenterContainer" parent="." unique_id=555523709]
 layout_mode = 1

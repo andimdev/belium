@@ -1,7 +1,8 @@
 extends SceneTree
 ## Prueba de la luz de los Pokémon (visual.light → Source/Pokemon/Appearance/PokemonLight3D.cs).
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_pokemon_light.gd
-## Con un GlbLayerController y un reloj como los del mapa: se enciende y se apaga con las luces, con su fundido; is_uniform
+## Está siempre encendida (Andi, 2026-12-26): sin mapa, a mediodía y al cruzar las 18:00 y las 07:00, cuando un GlbLayerController
+## y un reloj como los del mapa encienden y apagan las luces del mapa. is_uniform
 ## false parpadea y true queda fija; calla en la Poké Ball; un Pokémon sin visual.light no tiene luz; tampoco los menús.
 
 const TEST_SPECIES := "res://Resources/Pokemon/species/_test_light.json"
@@ -66,8 +67,37 @@ func _sample(light: Node3D, seconds: float) -> Vector2:
 	return range_seen
 
 
+## Con «is_uniform: false» la luz se mueve, pero poco y sin saltos de un fotograma a otro.
+func _check_soft_flicker(light: Node3D) -> void:
+	var lowest := INF
+	var highest := 0.0
+	var fastest := 0.0
+	var last := float(light.get(&"CurrentEnergy"))
+	var end := Time.get_ticks_msec() + 5000
+	while Time.get_ticks_msec() < end:
+		await process_frame
+		var energy := float(light.get(&"CurrentEnergy"))
+		var delta := maxf(root.get_process_delta_time(), 0.001)
+		fastest = maxf(fastest, absf(energy - last) / last / delta)
+		lowest = minf(lowest, energy)
+		highest = maxf(highest, energy)
+		last = energy
+	var swing := (highest - lowest) / highest
+	_check(swing > 0.005 and swing < 0.12, "el parpadeo es leve (varía un %.1f %%)" % (swing * 100.0))
+	_check(fastest < 0.25, "y sin saltos (como mucho un %.1f %% en una décima)" % (fastest * 10.0))
+
+
+## Al pasar de una hora a otra, la luz sigue encendida y con la misma energía en todos los fotogramas del fundido del mapa.
+func _steady(light: Node3D, clock: TimeOfDay, before: float, after: float, full: float) -> bool:
+	clock.current_time = before
+	await create_timer(1.5).timeout
+	clock.current_time = after
+	var seen := await _sample(light, 1.5)
+	return bool(light.get(&"IsLit")) and is_equal_approx(seen.x, full) and is_equal_approx(seen.y, full)
+
+
 func _run() -> void:
-	# Sin mapa: apagada.
+	# Sin mapa: también alumbra.
 	var view := _view("pm0004")
 	await _frames(3)
 	var light := _light(view)
@@ -75,7 +105,12 @@ func _run() -> void:
 	if light == null:
 		_finish()
 		return
-	_check(not bool(light.get(&"IsLit")), "sin luces de mapa no alumbra")
+	_check(bool(light.get(&"IsLit")), "sin luces de mapa también alumbra")
+	await _check_soft_flicker(light)
+	light.set(&"_uniform", true)	# sin parpadeo, para comparar la energía a cada hora
+	await _frames(2)
+	var full := float(light.get(&"CurrentEnergy"))
+	_check(full > 1.0, "con toda su energía desde el principio (%.2f)" % full)
 
 	# Un mapa: reloj y controlador como los de Hojaverde.
 	var map := Node3D.new()
@@ -97,16 +132,13 @@ func _run() -> void:
 	house.add_child(controller)
 	root.add_child(map)
 	await create_timer(0.8).timeout
-	_check(not controller.is_layer_enabled("night_lights") and not bool(light.get(&"IsLit")), "de día, apagada")
-
-	clock.current_time = 17.99
-	await _frames(3)
-	_check(not bool(light.get(&"IsLit")), "a las 17:59, apagada")
-	clock.current_time = 18.0
-	await _frames(3)
-	_check(map_light.is_visible_in_tree() and bool(light.get(&"IsLit")), "a las 18:00 se enciende a la vez que el mapa")
-	_check(float(light.get(&"CurrentEnergy")) < 0.3, "empieza con un fundido")
-	await create_timer(1.5).timeout
+	_check(not controller.is_layer_enabled("night_lights") and not map_light.is_visible_in_tree(), "de día, las luces del mapa están apagadas")
+	_check(bool(light.get(&"IsLit")) and is_equal_approx(float(light.get(&"CurrentEnergy")), full), "a mediodía alumbra igual")
+	_check(await _steady(light, clock, 17.99, 18.0, full), "a las 18:00 no cambia")
+	_check(map_light.is_visible_in_tree(), "a las 18:00 se encienden las del mapa")
+	_check(await _steady(light, clock, 6.99, 7.0, full), "a las 07:00 no se apaga con el mapa")
+	_check(not map_light.is_visible_in_tree() and bool(light.get(&"IsLit")), "de día, el mapa apagado y el Pokémon encendido")
+	light.set(&"_uniform", false)
 	var omni := light.get_node(^"Omni") as OmniLight3D
 	var reach := _ground_reach(omni, view)
 	_check(absf(reach - 2.0) < 0.5, "llega a sus metros en el suelo (%.2f)" % reach)
@@ -133,7 +165,7 @@ func _run() -> void:
 	_check(is_zero_approx((view.get_node(^"Fire0/Glow") as OmniLight3D).light_energy), "sustituye a la luz tenue de la llama")
 	var seen := await _sample(light, 3.0)
 	print("  is_uniform false: energía %.2f a %.2f" % [seen.x, seen.y])
-	_check(seen.y > seen.x * 1.25, "is_uniform false: la intensidad varía")
+	_check(seen.y > seen.x * 1.005 and seen.y < seen.x * 1.12, "is_uniform false: la intensidad varía, y poco")
 
 	var body := (view.get(&"Model") as Node).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	body.material_overlay = StandardMaterial3D.new()
@@ -142,13 +174,6 @@ func _run() -> void:
 	body.material_overlay = null
 	await create_timer(0.8).timeout
 	_check(bool(light.get(&"IsLit")), "fuera, vuelve a alumbrar")
-
-	clock.current_time = 7.0
-	await _frames(3)
-	_check(bool(light.get(&"IsLit")), "a las 07:00 empieza a apagarse con el fundido del mapa")
-	await create_timer(1.5).timeout
-	_check(not map_light.is_visible_in_tree() and not bool(light.get(&"IsLit")), "queda apagada como el mapa")
-	_check((view.get_node(^"Fire0/Glow") as OmniLight3D).light_energy > 0.0, "de día la llama conserva su luz tenue")
 
 	# is_uniform true en un Pokémon sin fuego: Bulbasaur con una luz azul, en un json de prueba que se borra al final.
 	clock.current_time = 22.0

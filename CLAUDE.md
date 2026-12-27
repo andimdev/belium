@@ -11,12 +11,12 @@
 Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no está importada aquí):
 - `Docs/Docs_Belium/00_PROJECT_BIBLE.md` … `12_ROADMAP.md`: canon narrativo, personajes, sistemas, audio, producción.
 - `Docs/Docs_Belium/07_GODOT_ARCHITECTURE.md` y `08_ASSET_PIPELINE.md`: arquitectura y pipeline de assets, sincronizados con el mapa 3D vigente.
-- `Docs/camera_regions.md`, `map_layers_review.md`, `pokemon_npcs.md`, `sistema_guardado.md`, `scene_loader.md`, `tall_grass.md`.
+- `Docs/camera_regions.md`, `sistema_guardado.md`, `scene_loader.md`, `clima_estaciones.md` (clima y estaciones; leerlo antes de tocar esa capa).
 
 ## 2. Stack y entorno
 
 - **Godot 4.7.2**, Forward Plus, **Jolt Physics**, D3D12 en Windows, MSAA 3D = 3. Viewport 1080×720, stretch `canvas_items`/`expand`. Escena principal: `res://Scenes/bootstrap.tscn`. GDScript coordina escenas/UI y C# implementa los sistemas 3D y de guardado.
-- **Autoloads**: `Partida` (`Source/Save/SaveService.cs`, guardado), `SceneLoader` (`Scripts/SceneLoader/scene_loader.gd`), `SaveManager` (`Scripts/Save/save_manager.gd`, fachada de diálogos/NPC sobre `Partida`, sin disco), `Ambiente` (`Scenes/Overworld/world_environment.tscn`), `Viento` (`Scripts/World/wind_manager.gd`, viento global; ver §4.8).
+- **Autoloads**: `Partida` (`Source/Save/SaveService.cs`, guardado), `SceneLoader` (`Scripts/SceneLoader/scene_loader.gd`), `SaveManager` (`Scripts/Save/save_manager.gd`, fachada de diálogos/NPC sobre `Partida`, sin disco), `Ambiente` (`Scenes/Overworld/world_environment.tscn`), `Viento` (`Scripts/World/wind_manager.gd`, viento global; ver §4.8), `Clima` (`Source/Weather/WeatherService.cs`, calendario, estaciones, clima y temperatura; ver §4.11).
 - **Guardado** (v1, 2026-12-09): autoload C# `Partida` (`Source/Save/`) con `user://Saved/partida.dat` (AES-GCM), y, **solo en desarrollo** (binario del editor, `OS.HasFeature("editor")`), su espejo legible `partida.json` en cada escritura; una build exportada escribe solo el `.dat` (2026-12-09, pedido de Andi; ningún otro archivo de guardado; el juego solo lee el `.dat`; `json2dat` ya no borra el `.json`), semilla `Resources/Save/partida_inicial.json` (`cynthia_grown` + Milotic pm0350). Paso 1 (2026-12-09): `story_id` fijo (`cynthia`, `belium`, `lucas_dawn`) y 6 `player_character` validados contra su historia (`Source/Save/PlayableCharacters.cs`; `SetPlayerCharacter` para time lapses); `trainer_id` de 8 dígitos y `secret_trainer_id` de 64 hex generados al crear la partida (`TrainerIds.cs`), también en `original_trainer` (sin `character`); `map_id` del mapa principal = `map_001_leaftown_201_verity_sandgem_town_202` (clave de `SceneLoader`; el `.tscn` no se renombró). Coloca al jugador al entrar cualquier mapa (también F6); Guardar del menú y Continuar ya lo usan. Conversor y prueba en `Tools/Save/`. Diseño y estado: `Docs/sistema_guardado.md` §11. Diálogos/NPC: `SaveManager` es una fachada que escribe en `story.flags`/`story.dialogues`/`story.visited_zones` de la partida en memoria (el «pre-save» ya no tiene archivo); llegan al `.dat` al Guardar. Los guardados viejos (`save_slot_1.json`, `pre_save_slot_1.json`, `player_identity.json`) se borraron (copia en `belium_backups/save_only_dat_20261209/`).
 - **Addons habilitados** (`project.godot`): `belium_dialogue_compiler`, `road-generator`, `sky_3d`, `terrain_3d` (**Terrain3D 1.1.0**). Presente pero **no habilitado**: `godot_ai` (ver §8).
 - Capa de render 20 = «Ground Decals».
@@ -74,12 +74,12 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 ### 4.3 Texturas exportadas desde Blender — hecho
 - 195 PNG (~520 MB, 52 materiales de `Material-LIB.blend`) en `exported/New Textures` del repo de Blender, con nombre `<Material>_<Mapa>.png` (`BaseColor`, `Metallic`, `Roughness`, `Normal`, `Alpha`). Son los PNG originales empaquetados en el `.blend`, sin recomprimir. `Dots Stroke` no tiene texturas.
 
-### 4.4 Menú del overworld con hora y fecha del juego — implementado, **sin probar en Godot**
-- El panel superior izquierdo del menú (Enter o F) muestra la hora del juego `HH:MM:SS` y debajo el día y mes en español, sin año.
-- `Scripts/ui_root.gd` (`OverworldUIRoot`): `time_of_day_path` opcional (vacío = busca un `TimeOfDay` de Sky3D bajo el padre); `_refresh_menu_clock()` lee `current_time`, `day`, `month`, suma 1 ms para evitar errores de redondeo y llama a `Menu.set_game_clock(...)`; sin `TimeOfDay` usa el reloj del sistema con `push_warning`.
-- `Scripts/menu.gd` (`OverworldMenu`): `set_game_clock(hour, minute, second, day, month)` y `MONTH_NAMES`.
-- `Scenes/GUI/menu.tscn`: `TimePanel` 340×84, `TimeValue` (fuente 32) y `DateValue` (fuente 24).
-- En Leaftown el `TimeOfDay` tiene `system_sync = true` (hora del PC).
+### 4.4 Menú del overworld con hora y fecha del juego — implementado
+- Tarjeta de tiempo (`Scenes/GUI/time_card.tscn`, `Scripts/time_card.gd`): estación, temperatura, clima, hora y fecha («Lun, 1 de primavera»). Entera en el menú (Enter o F); en el mapa sigue visible, más pequeña y atenuada, y cede el sitio al aviso de zona. Guía: `Docs/menu_overworld.md`.
+- Tarjeta del personaje (`Scenes/GUI/character_card.tscn`, `Source/UI/Overworld/CharacterCard.cs`): nombre, vida (0-100) y Poké Balls del equipo, arriba a la derecha del mapa. Guía: `Docs/menu_overworld.md`.
+- `Scripts/ui_root.gd` (`OverworldUIRoot`): `_refresh_time_card()` lee `Clima.GetStatus()` cada 0,2 s y elige el modo; en un mapa sin `Clima` usa Sky3D o el reloj del sistema, solo en el menú.
+- **Tarjetas laterales e iconos (2026-12-26):** «Cajas» (E) y «Mapa» (Q) en el borde izquierdo. E abre el submenú de cajas (`Source/UI/Boxes/`, primera versión sin Pokémon en las casillas, 2026-12-27); Q aún no hace nada. 40 iconos nuevos en `Resources/Materials/Icons`. Guía: `Docs/menu_overworld.md`.
+- La hora de Sky3D la escribe `Clima`; no usar `system_sync` ni reanudar su reloj.
 - Observación sin verificar: el UIRoot busca `get_player()` en la raíz del mapa y esta no lo publica, así que el menú no bloquea el movimiento de Cynthia.
 
 ### 4.5 Puertas de las cabañas — implementado (v2), **sin probar en Godot**
@@ -116,13 +116,13 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 ### 4.7 Hierba procedural y tulipanes — Blender hecho, Godot **descartado**
 - Blender: `hierba_mechon.glb`, `tulipan.glb`, `hierba_degradado.png`, `tulipan_paleta.png` y `hierba_plano_instancias.json` en `exported/` (repo de Blender). La escena de trabajo es `animegrass.blend` (originalmente en `C:\Users\Beltz\Downloads`).
 - La integración en Godot (shader de viento, populador de instancias en Terrain3D) se hizo el 2026-11-24 y el usuario pidió **revertirla**. El `.tscn` ya está revertido; quedan archivos sobrantes (§10) y ≈57 instancias inofensivas del id 1 en las regiones de Terrain3D (se borran con clic central sobre su tile en el dock).
-- Otros `.glb` en `exported/` que no son de esta tarea: `breakable_rock`, `cabin_1..8`, `mailbox`, `molino`, `prof_rowan_lab`, `tall_grass`, `tree_1`. Problema conocido: la capa Snow de `tree_1.glb` se ve negra en Godot.
+- Otros `.glb` en `exported/` que no son de esta tarea: `breakable_rock`, `cabin_1..8`, `mailbox`, `molino`, `prof_rowan_lab`, `tall_grass`, `tree_1`.
 
 ### 4.8 Viento global y líneas de viento — implementado 2026-11-28, **por validar en Godot**
 - Autoload `Viento` con 3 estados (`State.NIGHT_BREEZE`, `MODERATE_BREEZE`, `STORM`), valores en `Resources/Wind/*.tres` (`WindPreset`), transición suave de 4 s. Publica uniforms globales `global_wind_direction/strength/time/gust/turbulence` (declarados en `[shader_globals]` de `project.godot`).
 - Vegetación: `tree_wind.gdshader` usa el viento global; la hierba alta de Terrain3D usa `tall_grass_wind.tres` (`grass_wind.gdshader`) en lugar del StandardMaterial3D.
 - Líneas: nodo `World/Systems/WindLines` (`WindLines3D`) en el mapa 3D principal, sigue a Cynthia; shader `wind_lines.gdshader`.
-- Teclas de prueba en debug: F2/F3/F4. Detalle y API para el clima en `Docs/wind_system.md`.
+- La fuerza la decide `Clima` con `Viento.set_level()`. F2/F3/F4 ya no son del viento (§4.11). Detalle en `Docs/wind_system.md`.
 - Shaders compilados sin errores con Godot 4.7.2 (Vulkan/Forward+) en una escena de prueba fuera del proyecto.
 
 ### 4.9 Agua v5 (estanque y Lago Veraz) — rehecha 2026-12-06, **validada por Andi** («se ve hermoso»)
@@ -140,11 +140,18 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - Escena `pmXXXX/pmXXXX.tscn` con `Source/Pokemon/Pokemon3D.cs` (forma visible, shiny por `PokemonPalette`, `data.json` vacío). Sin animación, movimiento ni colisión (pedido de Andi).
 - Mallas ocultas en el `.blend` (p. ej. ojos `eye_b` de pm0376) se ocultan al importar: `pmXXXX/import_hints.json` + `Tools/Pokemon/pokemon_post_import.gd` (`import_script/path`).
 - **Fuego (regla de Andi, 2026-12-25):** todo Pokémon con fuego visible lleva `Shaders/Pokemon/pokemon_fire.gdshader` (llama que crepita); `Source/Pokemon/Appearance/PokemonFlame3D.cs` le añade solo humo ligero, pavesas y luz. Guía: `Docs/pokemon_3d.md` §Fuego.
-- **Luz de noche (regla de Andi, 2026-12-25):** un Pokémon con `visual.light` da luz a la vez que las luces del mapa (`PokemonLight3D`, `MapNightLights`); `is_uniform: false` parpadea. Guía: `Docs/pokemon_3d.md` §Luz de noche.
+- **Luz siempre encendida (regla de Andi, 2026-12-26):** un Pokémon con `visual.light` da luz a cualquier hora (`PokemonLight3D`), sin seguir a las luces del mapa; `is_uniform: false` parpadea. Guía: `Docs/pokemon_3d.md` §Luz de los Pokémon.
+- **Distancia del seguidor (regla de Andi, 2026-12-26):** todos van con el mismo hueco que la línea de Squirtle, sin tocar a Cynthia. `follower_reach.json` + `PokemonFollowerReach`; con cada Pokémon nuevo, ejecutar `measure_follower_reach.gd` y `test_follower_contact.gd`. Guía: `Docs/pokemon_3d.md` §Distancia del seguidor.
 - **Color fiel al PNG (regla de Andi, 2026-12-26):** con cualquier luz el modelo conserva el color de su PNG de HOME. `PokemonColorFit` + `color_fit.json`; un Pokémon nuevo necesita su entrada (`fit_pokemon_color.py`). Guía: `Docs/pokemon_3d.md` §Color fiel al PNG.
 - **Estándar (regla de Andi, 2026-12-26):** con cada Pokémon o mega nuevo se recorre entera la lista de `Docs/pokemon_3d.md` §Estándar, sin que lo pida.
 - **Habilidades:** formato, momentos y cálculo en combate en `Docs/habilidades_combate.md`; añadir allí cada habilidad nueva. El combate aún no lee `abilities.json`.
 - Shiny: los `.blend` no los traen; plantillas en `pmXXXX/palettes/pmXXXX_shiny.tres`. Detalle y cómo añadir Pokémon: `Docs/pokemon_3d.md`.
+
+### 4.11 Clima y estaciones, versión 1 — implementado 2026-12-26, **por validar por Andi**
+- Autoload C# `Clima` (`Source/Weather/`): única fuente de fecha y hora (la escribe en Sky3D; la hora inicial sale de la partida), 4 estaciones de 28 días, pronóstico guardado de 7 días, frentes por `CameraZone`, temperatura y 13 climas con partículas, luz, nubes, viento y sonido.
+- Teclas de prueba en debug: F2 a F7 y 1 a 7 climas, I/J/K/L estaciones, 9 siguiente tramo, 0 pronóstico, Mayús para ignorar condiciones. **F8 no**: el editor cierra el juego con ella.
+- Pendiente: texturas de nieve y otoño del suelo, noticias, combate y el interruptor de destellos suaves en Opciones.
+- Guía, API y pruebas: `Docs/clima_estaciones.md`.
 
 ## 5. Técnicas usadas (receta de cada una)
 
@@ -276,7 +283,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 
 **Sin empezar (necesitan su visto bueno):**
 - Sustituir `_temporary_fade_and_quit()` por el interior real, y la secuencia de salida.
-- Hierba alta (`tall_grass.glb`, `Docs/tall_grass.md`): shader opcional, autoload y `Shared/Materials/tall_grass.tres`.
+- Hierba alta (`tall_grass.glb`): shader opcional, autoload y `Shared/Materials/tall_grass.tres`.
 - Física/colisión del agua y rampa del estanque.
 
 ## 10. Archivos sobrantes (los borra el usuario a mano)

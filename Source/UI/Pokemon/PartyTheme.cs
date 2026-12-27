@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.Inventory;
 using Godot;
 
 namespace Belium.UI.Pokemon;
@@ -95,10 +96,9 @@ public static class PartyTheme
 
 	// ---- Dibujos ----
 
-	/// <summary>Poké Ball con aro blanco; <paramref name="grey"/> la apaga (Pokémon debilitado).</summary>
-	public const string PokeBallPath = "res://Resources/Materials/items/item_0004.png";
+	public const string DefaultBall = "poke_ball";
 	public const string TypeCardDirectory = "res://Resources/Materials/types";
-	/// <summary>En item_0004.png la bola ocupa 132 de los 160 px del lienzo, centrada en (82, 84).</summary>
+	/// <summary>En las imágenes de las Poké Balls (item_0001 a 0005) la bola ocupa 132 de los 160 px del lienzo, centrada en (82, 84).</summary>
 	private const float PokeBallFill = 132f / 160f;
 	private static readonly Vector2 PokeBallCenter = new(82f / 160f, 84f / 160f);
 	private static readonly Dictionary<string, Texture2D> Textures = new();
@@ -122,15 +122,18 @@ public static class PartyTheme
 		string.IsNullOrEmpty(resource) ? null : Texture($"{TypeCardDirectory}/mini-{resource}.png");
 
 	/// <summary>
-	/// Poké Ball (item_0004.png) de radio <paramref name="r"/> sobre un círculo blanco, como en la referencia.
-	/// Gris si el Pokémon está debilitado. Sin la imagen, se dibuja a mano.
+	/// Poké Ball de radio <paramref name="r"/> sobre un círculo blanco, como en la referencia. Gris si el Pokémon está
+	/// debilitado. Sin la imagen, se dibuja a mano.
 	/// </summary>
-	public static void DrawPokeBall(CanvasItem ci, Vector2 c, float r, bool grey = false, float alpha = 1f)
+	/// <param name="ring">Ancho del borde blanco; con 0 no hay círculo blanco, solo la bola.</param>
+	/// <param name="ballId">Clave de items.json (el <c>ball</c> del Pokémon). Una desconocida se ve como la normal.</param>
+	public static void DrawPokeBall(CanvasItem ci, Vector2 c, float r, bool grey = false, float alpha = 1f, string ballId = DefaultBall, float ring = 3.5f)
 	{
-		Texture2D ball = Texture(PokeBallPath);
+		Texture2D ball = Texture((ItemCatalog.Get(ballId) ?? ItemCatalog.Get(DefaultBall))?.IconPath ?? "");
 		if (ball != null)
 		{
-			ci.DrawCircle(c, r + 3.5f, new Color(1, 1, 1, alpha));
+			if (ring > 0f)
+				ci.DrawCircle(c, r + ring, new Color(1, 1, 1, alpha));
 			float side = r * 2f / PokeBallFill;
 			var rect = new Rect2(c - PokeBallCenter * side, new Vector2(side, side));
 			Color tint = grey ? new Color(0.62f, 0.62f, 0.66f, alpha) : new Color(1, 1, 1, alpha);
@@ -143,7 +146,8 @@ public static class PartyTheme
 		Color black = new(0.09f, 0.09f, 0.11f);
 		red.A = white.A = black.A = alpha;
 
-		ci.DrawCircle(c, r + 3.5f, new Color(1, 1, 1, alpha));
+		if (ring > 0f)
+			ci.DrawCircle(c, r + ring, new Color(1, 1, 1, alpha));
 		ci.DrawCircle(c, r, white);
 		var top = new List<Vector2> { c + new Vector2(-r, 0) };
 		for (int i = 0; i <= 24; i++)

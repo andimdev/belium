@@ -30,6 +30,10 @@ Cada efecto contesta hasta cuatro preguntas, siempre con las mismas claves:
 
 - `method` y `when` significan lo mismo que en las evoluciones y las formas (`Docs/integración_pokemon.md`, 24-12-2026).
 - El momento nunca va dentro de `when`: `when` solo lleva estados que se pueden mirar (clima, PS, lugar…).
+- Los movimientos (`Resources/Pokemon/utils/moves.json`) escriben sus `effects` con este mismo formato. Además llevan `type`, `category`
+  (`physical`/`special`/`status`), `power`, `accuracy` (`null` = no falla), `pp`, `priority`, `target`, `flags` y, si hay que esperar para
+  repetirlos, `cooldown_turns` (por Pokémon; con 3, usado en el turno 1 se puede repetir en el 5).
+- `when.temperature_at_least`: temperatura del combate, en °C (`Docs/clima_estaciones.md` §5.2).
 - Con varios filtros de movimiento se cumplen todos; dentro de una lista basta con uno.
 - Si una habilidad hace dos cosas, son dos efectos. Cada uno repite su `when`: no se hereda del anterior.
 - Los ids van en inglés y `snake_case`; `name` y `description`, en español.
@@ -44,6 +48,8 @@ Cada efecto contesta hasta cuatro preguntas, siempre con las mismas claves:
 | `hp_change` | `amount` | Cambia los PS en una fracción de los **máximos**: `"-1/8"` pierde, `"1/16"` recupera. Mínimo 1 PS |
 | `set_weather` | `weather`, `turns` | Cambia el clima durante esos turnos |
 | `stat_stage` | `stages`, `target` | Sube o baja niveles de estadística (§4). Aún no lo usa ninguna |
+| `field_effect` | `id`, `turns`, `if_active`, `effects` | Solo en movimientos. Deja en el campo, para los dos bandos, los `effects` de dentro durante esos turnos, aunque el usuario salga. No se acumula: `"restart"` vuelve a empezar la cuenta |
+| `temperature_change` | `amount`, `harsh_sun_ends_at`, `recovery_per_turn`, `recovers_to` | Solo en movimientos. Cambia los °C del combate, no los del mapa. El sol intenso se va al llegar a `harsh_sun_ends_at` o menos; cada final de turno sube `recovery_per_turn` hasta `recovers_to`, y entonces vuelve |
 
 Multiplicador y suma no se escriben igual: +50 % es `"multiplier": 1.5` en el daño, pero `0.5` en `boosts`.
 
@@ -55,6 +61,7 @@ activaría Mar Llamas justo en 33.
 | `method` | Momento |
 |---|---|
 | `passive` | Siempre que se cumpla `when`. Se mira cada vez que se usa el dato, no se guarda |
+| `on_use` | Solo en movimientos: al usarlo con éxito |
 | `enter_battle` | Al salir al campo: inicio del combate, cambio o relevo tras un debilitado. También al ganar la habilidad en pleno combate |
 | `turn_end` | Al final de cada turno, si sigue en el campo y no está debilitado |
 
@@ -64,6 +71,8 @@ Reglas:
 - **Megaevolución:** la habilidad nueva sustituye a la anterior en ese instante y ejecuta su `enter_battle`. Así
   Mega-Charizard Y pone el sol en el mismo turno en que megaevoluciona, antes de atacar.
 - **Final del turno:** primero se descuenta el turno del clima. Si el sol se acaba ahí, Poder Solar ya no quita PS.
+- **Clima del mapa:** el combate puede empezar con un clima de base sin límite de turnos (sol intenso desde 40 °C, por ejemplo). Si se
+  cambia, vuelve al acabarse los turnos del nuevo. Temperatura, Hidrochorro y niebla: `Docs/clima_estaciones.md` §5.2.
 - **Movimientos de varios golpes:** `hp_at_most` se mira en cada golpe.
 - **Orden del turno:** la Velocidad se recalcula después de cada acción. Si sale el sol a mitad de turno, Clorofila ya
   cuenta para los que faltan por actuar.

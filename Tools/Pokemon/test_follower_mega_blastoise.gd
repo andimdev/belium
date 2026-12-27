@@ -262,7 +262,7 @@ func _run() -> void:
 	_check(cry != null and cry.resource_path.ends_with("/pm0009_51.ogg"), "usa su propio grito (%s)" % (cry.resource_path if cry else "ninguno"))
 	var walk_speed := float(follower.get(&"WalkClipSpeed"))
 	var run_speed := float(follower.get(&"RunClipSpeed"))
-	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %d" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), int(follower.get(&"WalkCellsBehind"))])
+	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %.1f" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), float(follower.get(&"WalkCellsBehind"))])
 	print("  caja ", follower.get(&"BodyBoxSize"), ", pies ", (view as Node3D).position.y)
 	_check(absf(walk_speed - 0.75) < 0.03 and absf(run_speed - 3.13) < 0.1, "0,75 y 3,13 m/s, como en la ficha")
 	_check(walk_speed > 0.1 and run_speed > walk_speed, "velocidades de caminar y correr (root motion)")

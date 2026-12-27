@@ -8,11 +8,19 @@
 #             color_fit.json, queda en `fitted`. La luz lo aclara: `fitted` es más oscuro que HOME (69, 121, 192) para que en el visor
 #             salga (79, 122, 189). Si se cambia ese ajuste, hay que repetir este script.
 #   whiten    Zonas blancas o grises que la textura trae teñidas: `keep` es la parte del croma que se conserva y `light`, lo que se aclaran.
+#             Un retoque puede llevar una lista de texturas.
+#   eye_disc  Máscara del ojo dibujada de cero (R fondo, G iris, B pupila) cuando el diseño del ojo es otro que el de HOME: iris redondo sobre
+#             fondo oscuro y pupila vertical. Los colores de las capas van en import_hints.json (layer_colors y layer_colors_shiny).
+#   repaint   Colores lisos de la textura cambiados solo para el shiny: escribe otra textura (`out`) que la paleta usa como AlbedoOverride
+#             (import_hints.json, "albedo_shiny": {"<material>": "<out>"}).
+#   ring      Zona redonda de un color liso (en UV, 0-1): el borde negro del ojo de HOME, que la textura trae del gris del cuerpo.
 # Necesita numpy y Pillow.
-import argparse, json, os
+import argparse, json, os, sys
 import numpy as np
 from PIL import Image
 from retouch_shiny import ROOT, to_ok, from_ok, step
+
+if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")  # «→» no existe en cp1252
 
 SPECIES = {
     "pm0008": {
@@ -27,6 +35,22 @@ SPECIES = {
         "eye_mask": {"texture": "pm0009_00_00_eye_lym.png", "pupil": (128.0, 121.0, 12.5, 34.0), "shade": (125, 131), "iris": 2, "dark": 1},
         # Borde del caparazón y cañones: lavanda en la textura, blancos y grises neutros en HOME.
         "whiten": {"texture": "pm0009_00_00_body_b_alb.png", "hue": (215, 330), "keep": 0.2, "light": 0.03},
+    },
+    "pm0445_51": {
+        # Medidas en UV (0-1). El .blend trae todo el ojo amarillo, con la pupila inclinada; en HOME el iris es un disco junto al hocico.
+        "eye_disc": {"texture": "pm0445_51_00_eye_lym.png", "size": 256, "iris": (0.68, 0.52, 0.285), "pupil": (0.70, 0.45, 0.024, 0.14), "tilt": 0.22},
+        # Lengua y paladar del shiny (los huecos entre los dientes con la boca cerrada): en HOME son rosas; en la textura, salmón y granate.
+        "repaint": {"texture": "pm0445_51_00_body_a_alb.png", "out": "pm0445_51_00_body_a_alb_shiny.png", "tones": "pm0445_51_shiny",
+                    "colors": (((224, 121, 116), (205, 112, 128)), ((128, 48, 53), (104, 58, 70)))},
+    },
+    "pm0445_52": {
+        # El .blend lo trae pegado al hocico y casi oculto bajo el párpado; en HOME está centrado en la abertura del ojo.
+        "eye_disc": {"texture": "pm0445_52_00_eye_lym.png", "size": 256, "iris": (0.585, 0.575, 0.105), "pupil": (0.585, 0.59, 0.022, 0.075), "tilt": 0.0},
+    },
+    "pm0491": {
+        "ring": {"texture": "pm0491_00_00_body_b_alb.png", "center": (0.9184, 0.7466), "radius": (0.032, 0.036), "color": (8, 8, 9)},
+        # Puntas del humo, la falda y la cola: malva en la textura; en HOME, del mismo gris que el cuerpo.
+        "whiten": [{"texture": f"pm0491_00_00_body_{t}_alb.png", "hue": (265, 345), "keep": 0.0, "light": 0.0} for t in "ab"],
     },
 }
 
@@ -74,6 +98,16 @@ def eye_mask(px, pupil, shade, iris=1, dark=2):
     return out
 
 
+def eye_disc(size, iris, pupil, tilt):
+    y, x = (np.mgrid[:size, :size] + 0.5) / size
+    disc = np.clip((iris[2] - np.hypot(x - iris[0], y - iris[1])) * size + 0.5, 0, 1)
+    cx, cy, rx, ry = pupil
+    away = np.hypot((x - cx + (y - cy) * tilt) / rx, (y - cy) / ry)
+    black = np.clip((1 - away) * rx * size + 0.5, 0, 1)
+    out = np.stack([(1 - disc) * (1 - black), disc * (1 - black), black, np.zeros_like(x)], -1)
+    return np.round(out * 255).astype(np.uint8)
+
+
 def spots(px, tones, centers, reach, chroma, fitted):
     out = px.copy()
     lab = to_ok(px[..., :3])
@@ -98,22 +132,52 @@ def whiten(px, hue, keep, light):
     return out
 
 
+def repaint(px, tones, colors):
+    """colors: (color liso de la textura, color que debe quedar después del ajuste de color_fit.json)."""
+    out = px.copy()
+    for old, fitted in colors:
+        mask = np.abs(px[..., :3].astype(int) - old).max(-1) < 14
+        new = np.round(np.clip(from_ok(unfit_color(fitted, tones)[None]), 0, 255))[0]
+        out[mask, :3] = new
+        print("  repintado: %d px, textura %s" % (mask.sum(), new))
+    return out
+
+
+def ring(px, center, radius, color):
+    """radius: dónde empieza y dónde acaba el paso del color liso a la textura."""
+    y, x = (np.mgrid[:px.shape[0], :px.shape[1]] + 0.5) / px.shape[0]
+    w = (1 - step(np.hypot(x - center[0], y - center[1]), *radius))[..., None]
+    out = px.copy()
+    out[..., :3] = np.round(px[..., :3] * (1 - w) + np.array(color) * w)
+    return out
+
+
 def run(pid):
-    base = os.path.join(ROOT, "Resources/Pokemon/3D", pid)
+    base = os.path.join(ROOT, "Resources/Pokemon/3D", *([pid.split("_")[0]] if "_" in pid else []), pid)  # las megas, dentro de su especie
     print(pid)
-    for kind, conf in SPECIES[pid].items():
+    done = {}  # textura ya retocada en esta pasada: otro retoque de la misma sigue desde ahí
+    for kind, conf in ((k, c) for k, v in SPECIES[pid].items() for c in (v if isinstance(v, list) else [v])):
         conf = dict(conf)
         name = conf.pop("texture")
-        px = np.asarray(Image.open(os.path.join(base, f"{pid}_{name}")).convert("RGBA"))
-        if kind == "spots":
+        out = conf.pop("out", name)
+        px = None if kind == "eye_disc" else done[out] if out in done else np.asarray(Image.open(os.path.join(base, f"{pid}_{name}" if out == name else f"textures/{name}")).convert("RGBA"))
+        if kind == "eye_disc":
+            px = eye_disc(**conf)
+        elif kind == "spots":
             tones = json.load(open(os.path.join(ROOT, "Resources/Pokemon/3D/color_fit.json"), encoding="utf-8")).get(pid, [])
             px = spots(px, tones, **conf)
+        elif kind == "repaint":
+            tones = json.load(open(os.path.join(ROOT, "Resources/Pokemon/3D/color_fit.json"), encoding="utf-8"))[conf.pop("tones")]
+            px = repaint(px, tones, **conf)
+        elif kind == "ring":
+            px = ring(px, **conf)
         elif kind == "whiten":
             px = whiten(px, **conf)
         else:
             px = eye_mask(px, **conf)
-        Image.fromarray(px, "RGBA").save(os.path.join(base, "textures", name))
-        print(" ", kind, "→", name)
+        done[out] = px
+        Image.fromarray(px, "RGBA").save(os.path.join(base, "textures", out))
+        print(" ", kind, "→", out)
 
 
 if __name__ == "__main__":

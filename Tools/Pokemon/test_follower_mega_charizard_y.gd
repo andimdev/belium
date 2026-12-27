@@ -229,7 +229,7 @@ func _run() -> void:
 	_check(cry != null and cry.resource_path.ends_with("/pm0006_52.ogg"), "usa su propio grito (%s)" % (cry.resource_path if cry else "ninguno"))
 	var walk_speed := float(follower.get(&"WalkClipSpeed"))
 	var run_speed := float(follower.get(&"RunClipSpeed"))
-	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %d" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), int(follower.get(&"WalkCellsBehind"))])
+	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %.1f" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), float(follower.get(&"WalkCellsBehind"))])
 	_check(walk_speed > 0.1 and run_speed > walk_speed, "velocidades de caminar y correr (root motion)")
 	_check(int(follower.get(&"RestCellsBehind")) >= 1, "distancia de reposo")
 

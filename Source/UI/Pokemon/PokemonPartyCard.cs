@@ -29,7 +29,7 @@ public partial class PokemonPartyCard : Control
 	private const float GenderLevelGap = 7f;
 	private const float LevelLeftNoGender = 161f;
 	private const float LevelRight = 250f;	// deja sitio al icono shiny
-	private const float BallRadius = 17f;	// Poké Ball de la esquina izquierda (PartyTheme.DrawPokeBall)
+	private const float BallRadius = 17f;	// Poké Ball en la que fue capturado, en la esquina izquierda (PartyTheme.DrawPokeBall)
 	// Icono shiny sin fondo donde iba antes el sexo (esquina derecha de la franja). Pedido de Andi: 4 px más grande
 	// que la versión con círculo (16 px de estrellas → 20 px).
 	private const float ShinyIconX = 263f;	// CardSize.X − 22, donde iba el sexo
@@ -437,7 +437,7 @@ public partial class PokemonPartyCard : Control
 			_overlay.DrawLine(fill.Position + new Vector2(4, 2), fill.Position + new Vector2(fill.Size.X - 4, 2), new Color(1, 1, 1, 0.35f), 2, true);
 		}
 
-		PartyTheme.DrawPokeBall(_overlay, new Vector2(12, 12), BallRadius, Data.IsFainted);
+		PartyTheme.DrawPokeBall(_overlay, new Vector2(12, 12), BallRadius, Data.IsFainted, ballId: Data.Instance.Ball);
 		// Shiny: icono sin fondo a la derecha de la franja del nivel.
 		if (Data.Instance.Shiny)
 			PartyTheme.DrawShinyIcon(_overlay, new Vector2(ShinyIconX, StripCenterY), ShinyIconSize, Data.IsFainted);

@@ -26,9 +26,10 @@ POÉKDEX NACIONAL
 - 0443 Gible
 - 0444 Gabite
 - 0445 Garchomp
-- 0445_51 Mega-Garchomp ------ In Progress
-- 0445_52 Mega-Garchomp Z ---- In Progress
+- 0445_51 Mega-Garchomp
+- 0445_52 Mega-Garchomp Z
 - 0448 Lucario
 - 0468 Togekiss
 - 0487 Giratina
-- 
+- 0491 Darkrai
+- 0491_51 Mega-Darkrai

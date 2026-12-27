@@ -6,6 +6,8 @@ Icons
 - Img Bin | imgbin.com
 - FlatIcon | flaticon.es
 - PNGWING | pngwing.com
+- smithytomy | Magnific.com
+- Magnific | Magnific.com
 
 Data
 
@@ -18,6 +20,10 @@ Art and Design
 Backgrounds
 
 - PhoenixOfLight92
+
+Fonts
+
+- Lilita One by Juan Montoreano (Google Fonts, https://fonts.google.com/specimen/Lilita+One), licensed SIL Open Font License 1.1 (https://openfontlicense.org).
 
 Music
 

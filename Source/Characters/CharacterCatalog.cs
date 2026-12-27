@@ -139,6 +139,8 @@ public sealed class CharacterCatalog
 				errors.Add($"{id}: entrada vacía.");
 				continue;
 			}
+			if (string.IsNullOrWhiteSpace(def.DisplayName))
+				errors.Add($"{id}: falta display_name.");
 			if (def.FrameSize == null || def.FrameSize.Length != 2 || def.FrameSize[0] <= 0 || def.FrameSize[1] <= 0)
 				errors.Add($"{id}: frame_size debe ser [ancho, alto] en píxeles, mayores que 0.");
 			else if (def.FeetPixel <= 0 || def.FeetPixel > def.FrameSize[1])
@@ -215,6 +217,8 @@ public sealed class CharacterDefinition
 {
 	/// <summary>Clave del catálogo (se rellena al leer).</summary>
 	[JsonIgnore] public string Id { get; set; } = "";
+	/// <summary>Nombre que ve el jugador.</summary>
+	public string DisplayName { get; set; } = "";
 	/// <summary>Texto libre para quien edita el JSON; el juego no lo usa.</summary>
 	public string Note { get; set; } = "";
 	/// <summary>Ruta relativa a <c>res://Resources/Character/</c>. Vacía = aún sin sprites (usa el respaldo).</summary>

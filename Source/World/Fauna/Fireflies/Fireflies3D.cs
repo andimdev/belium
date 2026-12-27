@@ -12,7 +12,7 @@ namespace Belium.World.Fauna.Fireflies;
 /// <summary>
 /// Luciérnagas nocturnas que siguen la hora de Sky3D.
 /// <list type="bullet">
-/// <item>Aparecen poco a poco desde StartHour (19:00) y se van hacia EndHour (06:00).</item>
+/// <item>Aparecen poco a poco desde StartHour y se van hacia EndHour. Con el autoload Clima, el horario es el de la estación (NightHours).</item>
 /// <item>Son más abundantes sin luna (se lee la energía real de MoonLight de Sky3D).</item>
 /// <item>Un MultiMesh para todas, un decal emisivo en el suelo por luciérnaga (capas 19 y 20) y
 /// OmniLight3D sin sombra solo para las RealLightCount más cercanas al jugador.</item>
@@ -30,6 +30,8 @@ public partial class Fireflies3D : Node3D
 	private const string ShaderPath = "res://Shaders/fireflies.gdshader";
 
 	private bool _enabled = true;
+	private const float NoonHour = 12f;
+
 	[Export] public bool Enabled { get => _enabled; set { _enabled = value; if (IsInsideTree()) ApplyVisibility(); } }
 
 	/// <summary>WorldEnvironment con el script Sky3D (hora, sol y luna).</summary>
@@ -134,6 +136,8 @@ public partial class Fireflies3D : Node3D
 	[Export] public bool PreviewInEditor { get => _previewInEditor; set { _previewInEditor = value; if (IsInsideTree()) ApplyVisibility(); } }
 
 	// Estado leído de Sky3D (solo lectura, útil para depurar).
+	/// <summary>Las aleja como si fuera de día. Lo pone el clima con lluvia, nieve, granizo o arena.</summary>
+	public bool Sheltered { get; set; }
 	public float NightFactor { get; private set; }
 	public float MoonlessFactor { get; private set; }
 	public int ActiveCount { get; private set; }
@@ -410,7 +414,7 @@ public partial class Fireflies3D : Node3D
 		var center = Center();
 		var wind = _wind.GetWindVector() * WindInfluence;
 		_actors.Update(dt);
-		NightFactor = _swarm.Update(dt, _hour, MoonlessFactor, center, wind, _actors.Samples);
+		NightFactor = _swarm.Update(dt, Sheltered ? NoonHour : _hour, MoonlessFactor, center, wind, _actors.Samples);
 
 		var flies = _swarm.Flies;
 		int active = 0;

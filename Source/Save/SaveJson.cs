@@ -9,7 +9,7 @@ namespace Belium.Save;
 
 /// <summary>
 /// JSON de la partida: snake_case, indentado, nulos incluidos (una plaza de caja vacía es <c>null</c>).
-/// <see cref="Normalize"/> completa lo que falte (36 cajas × 30 plazas, listas vacías) y <see cref="Validate"/>
+/// <see cref="Normalize"/> completa lo que falte (32 cajas × 36 plazas, listas vacías) y <see cref="Validate"/>
 /// rechaza lo que no puede ser; un error de validación se trata igual que un archivo corrupto.
 /// </summary>
 public static class SaveJson
@@ -61,7 +61,10 @@ public static class SaveJson
 	{
 		s.World ??= new WorldState();
 		s.World.Calendar ??= new CalendarState();
-		s.World.WeatherByZone ??= new();
+		s.World.Weather ??= new WeatherState();
+		s.World.Weather.Fronts ??= new();
+		s.World.Weather.Fronts.RemoveAll(f => f == null || string.IsNullOrEmpty(f.Weather) || f.Zones == null
+			|| f.Epicenter is not { Length: 2 });
 		s.Character ??= new CharacterState();
 		var c = s.Character;
 		c.Location ??= new Location();
@@ -78,10 +81,12 @@ public static class SaveJson
 			while (box.Slots.Count < SaveFile.BoxSlots)
 				box.Slots.Add(null);
 		}
+		RemoveExtraBoxes(c);
 		c.Daycare ??= new DaycareState();
 		c.Daycare.Slots ??= new();
 		c.Bag ??= new BagState();
 		c.Bag.Medicine ??= new();
+		c.Bag.Balls ??= new();
 		c.Bag.KeyItems ??= new();
 		c.Bag.Consumables ??= new();
 		c.Pokedex ??= new PokedexState();
@@ -96,6 +101,29 @@ public static class SaveJson
 		foreach (var p in c.Party.Concat(c.Daycare.Slots).Concat(c.Boxes.SelectMany(b => b.Slots)))
 			if (p != null)
 				NormalizePokemon(p);
+	}
+
+	/// <summary>
+	/// Las partidas anteriores al 27-12-2026 tenían 36 cajas de 30 plazas. Las que sobran se quitan y sus Pokémon pasan a
+	/// los primeros huecos libres. Si no caben, la caja se queda y <see cref="Validate"/> rechaza la partida: nunca se pierden.
+	/// </summary>
+	private static void RemoveExtraBoxes(CharacterState c)
+	{
+		while (c.Boxes.Count > SaveFile.BoxCount)
+		{
+			var extra = c.Boxes[^1];
+			for (int i = 0; i < extra.Slots.Count; i++)
+			{
+				if (extra.Slots[i] == null)
+					continue;
+				var target = c.Boxes.Take(SaveFile.BoxCount).FirstOrDefault(b => b.Slots.Contains(null));
+				if (target == null)
+					return;
+				target.Slots[target.Slots.IndexOf(null)] = extra.Slots[i];
+				extra.Slots[i] = null;
+			}
+			c.Boxes.RemoveAt(c.Boxes.Count - 1);
+		}
 	}
 
 	/// <summary>
@@ -133,11 +161,13 @@ public static class SaveJson
 		Require(TrainerIds.IsValidTrainerId(c.TrainerId), $"character.trainer_id {c.TrainerId} no tiene 8 dígitos.");
 		Require(TrainerIds.IsValidSecret(c.SecretTrainerId), "character.secret_trainer_id no son 64 caracteres hex en minúscula.");
 		Require(c.Money is >= 0 and <= SaveFile.MaxMoney, $"money fuera de rango: {c.Money}.");
+		Require(c.Hp is >= 0 and <= CharacterState.MaxHp, $"character.hp fuera de 0-{CharacterState.MaxHp}: {c.Hp}.");
 		Require(!string.IsNullOrEmpty(c.Location.MapId), "character.location.map_id vacío.");
 		Require(c.Location.Position.All(double.IsFinite), "character.location.position no es finita.");
 		Require(c.Party.Count <= 6, $"party tiene {c.Party.Count} Pokémon (máx. 6).");
 		Require(c.Party.All(p => p != null), "party contiene una plaza vacía.");
 		Require(c.Boxes.Count == SaveFile.BoxCount, $"Hay {c.Boxes.Count} cajas (deben ser {SaveFile.BoxCount}).");
+		Require(c.UnlockedBoxes is >= 1 and <= SaveFile.BoxCount, $"unlocked_boxes fuera de 1-{SaveFile.BoxCount}: {c.UnlockedBoxes}.");
 		Require(c.Boxes.All(b => b.Slots.Count == SaveFile.BoxSlots), $"Una caja no tiene {SaveFile.BoxSlots} plazas.");
 		foreach (var p in c.Party.Concat(c.Daycare.Slots).Concat(c.Boxes.SelectMany(b => b.Slots)))
 			if (p != null)

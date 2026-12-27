@@ -56,6 +56,16 @@ func _try_walk(player: Node) -> float:
 	return 0.0
 
 
+func _press_key(code: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await _frames(3)
+
+
 func _run() -> void:
 	var control := root.get_node_or_null("ControlJugador")
 	_check(control != null, "autoload ControlJugador cargado")
@@ -136,6 +146,24 @@ func _run() -> void:
 	_check(bool(control.call(&"IsLockedBy", &"dialogue")), "cerrar el menú no suelta otros motivos")
 	control.call(&"SetLocked", &"dialogue", false)
 	_check(bool(player.get(&"CanReadInput")), "sin motivos, Cynthia vuelve a controlarse")
+
+	# Q (Mapa) aún no hace nada. E (Cajas) solo funciona con el menú abierto: abre el submenú y Cynthia no se mueve.
+	for open: bool in [false, true]:
+		if open:
+			ui.call(&"_open_menu")
+			await _frames(2)
+		var mode := int(ui.call(&"get_interface_mode"))
+		var at: Vector3 = player.global_position
+		var steps := _started
+		var focus := root.gui_get_focus_owner()
+		for code: Key in [KEY_Q, KEY_E]:
+			await _press_key(code)
+		_check(int(ui.call(&"get_interface_mode")) == mode and mode == int(open) and _started == steps
+			and player.global_position == at and (open or root.gui_get_focus_owner() == focus),
+			"Q y E no mueven a nadie ni cambian de modo con el menú %s" % ("abierto" if open else "cerrado"))
+		_check((ui.get_node_or_null(^"Interface/SubMenuBoxes") != null) == open,
+			"E %s las cajas con el menú %s" % (["no abre", "cerrado"] if not open else ["abre", "abierto"]))
+	ui.call(&"_close_menu")
 
 	# 5) Al salir el UIRoot con el menú abierto no deja el bloqueo puesto.
 	ui.call(&"_open_menu")

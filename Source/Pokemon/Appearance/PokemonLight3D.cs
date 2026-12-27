@@ -1,22 +1,22 @@
 using System.Collections.Generic;
 using Belium.Pokemon.Species;
-using Belium.World.Environment;
 using Belium.World.Movement;
 using Godot;
 
 namespace Belium.Pokemon.Appearance;
 
 /// <summary>
-/// Luz que da un Pokémon a su alrededor (<c>visual.light</c> de su json), de cualquier tipo. Se enciende y se apaga a la
-/// vez que las luces del mapa (<see cref="MapNightLights"/>).
+/// Luz que da un Pokémon a su alrededor (<c>visual.light</c> de su json), de cualquier tipo. Está siempre
+/// encendida, a cualquier hora (Andi, 2026-12-26); solo se apaga dentro de la Poké Ball. No depende de las luces del mapa.
 /// <para>
 /// Es una sola luz y sale del Pokémon: lo más claro es él y se apaga poco a poco al alejarse. Si sigue a alguien
 /// (<see cref="Focus"/>), alcanza más para alumbrar también por delante: los metros de <c>area_m</c> se cuentan desde un punto
 /// cercano al jugador, no desde el Pokémon. No poner otra luz junto al jugador: parecería que la da él (Andi, 2026-12-26).
 /// </para>
 /// <para>
-/// Con <c>is_uniform: false</c> parpadea: la intensidad y el área tiemblan y dan un salto con cada chasquido, los mismos de
-/// su llama si la tiene. Con <c>true</c> queda fija.
+/// Con <c>is_uniform: false</c> respira: la intensidad sube y baja despacio, un 4 % como mucho, y se aviva un poco con los
+/// chasquidos, los mismos de su llama si la tiene. Nunca cambia de golpe (Andi, 2026-12-26: «muchísimo más leve y sutil»).
+/// Con <c>true</c> queda fija.
 /// </para>
 /// La crea <see cref="PokemonView3D"/>. Es hermana del modelo, como <see cref="PokemonFlame3D"/>.
 /// </summary>
@@ -42,6 +42,9 @@ public partial class PokemonLight3D : Node3D
 	/// </summary>
 	private const float SpriteMark = 0.23f;
 
+	/// <summary>Lo que tarda la luz en seguir a un chasquido: los convierte en un vaivén.</summary>
+	private const float CrackleSmoothSeconds = 0.45f;
+
 	/// <summary>Energía de cada <c>strength</c> (calibrada con <c>Tools/Pokemon/test_light_area.gd</c>).</summary>
 	private static readonly Dictionary<string, float> Strengths = new()
 	{
@@ -66,7 +69,6 @@ public partial class PokemonLight3D : Node3D
 		["green"] = new Color(0.45f, 1f, 0.5f),
 	};
 
-	private readonly MapNightLights _mapLights = new();
 	private readonly List<MeshInstance3D> _meshes = new();
 	private IReadOnlyList<PokemonFlame3D> _fires;
 	private Node3D _model;
@@ -76,11 +78,11 @@ public partial class PokemonLight3D : Node3D
 	private Color _mainColor;
 	private Color _secondColor;
 	private bool _uniform;
-	private float _night;	// 0 apagada, 1 encendida (fundido de las luces del mapa)
 	private float _shown;	// 0 en la Poké Ball, 1 fuera
 	private bool _started;
 	private float _time;
 	private float _crackle;
+	private float _glow;	// _crackle suavizado
 	private float _untilPop;
 
 	/// <summary>A quien sigue el Pokémon (el jugador): la luz alcanza también por delante de él. Null = solo alrededor del Pokémon.</summary>
@@ -158,7 +160,7 @@ public partial class PokemonLight3D : Node3D
 	public override void _Ready()
 	{
 		ProcessPriority = 106;	// después de PokemonFlame3D
-		ProcessMode = ProcessModeEnum.Always;	// las luces del mapa también se funden con el juego en pausa
+		ProcessMode = ProcessModeEnum.Always;	// la llama no se queda congelada detrás de un menú que pausa el juego
 	}
 
 	public override void _ExitTree()
@@ -170,22 +172,13 @@ public partial class PokemonLight3D : Node3D
 
 	public override void _Process(double delta)
 	{
-		bool known = _mapLights.Known;
-		_mapLights.Update(GetTree(), delta);
-		float target = _mapLights.On ? 1f : 0f;
-		if (!known || _mapLights.FadeSeconds <= 0f)
-			_night = target;	// al cargar el mapa, sus luces tampoco se funden
-		else
-			_night = Mathf.MoveToward(_night, target, (float)delta / _mapLights.FadeSeconds);
-
 		bool outside = IsOutside();
 		_shown = !outside ? 0f : _started ? Mathf.MoveToward(_shown, 1f, (float)delta / ShowSeconds) : 1f;
 		_started = true;
-		float blend = (0.5f - 0.5f * Mathf.Cos(Mathf.Pi * _night)) * _shown;	// misma curva que el mapa
 		foreach (PokemonFlame3D fire in _fires)
 			if (IsInstanceValid(fire))
-				fire.GlowWeight = 1f - blend;	// de noche la sustituye esta luz
-		_light.Visible = blend > 0f;
+				fire.GlowWeight = 1f - _shown;	// la sustituye esta luz
+		_light.Visible = _shown > 0f;
 		if (!_light.Visible)
 			return;
 
@@ -195,11 +188,10 @@ public partial class PokemonLight3D : Node3D
 		if (!_uniform)
 		{
 			UpdateFlicker((float)delta);
-			flicker = 0.88f + 0.09f * Mathf.Sin(_time * 3.1f) + 0.09f * Mathf.Sin(_time * 11f + 0.7f)
-				+ 0.06f * Mathf.Sin(_time * 23.7f + 1.3f) + 0.45f * _crackle;
-			mix = Mathf.Clamp(0.25f + 0.1f * Mathf.Sin(_time * 1.7f) + 0.4f * _crackle, 0f, 0.75f);
+			flicker = 0.95f + 0.012f * Mathf.Sin(_time * 1.3f) + 0.008f * Mathf.Sin(_time * 2.9f + 0.7f) + 0.06f * _glow;
+			mix = 0.3f + 0.04f * Mathf.Sin(_time * 0.9f) + 0.08f * _glow;
 		}
-		float energy = _energy * flicker * blend;
+		float energy = _energy * flicker * _shown;
 		// Más alta alumbra menos el suelo que tiene debajo: con esto, el mismo strength brilla igual con 2 m que con 12 m.
 		_light.LightEnergy = energy * Mathf.Sqrt(AreaHeight);
 		// El radio se mide en el suelo: la luz está en alto y su esfera tiene que ser algo mayor.
@@ -236,10 +228,16 @@ public partial class PokemonLight3D : Node3D
 		return reach;
 	}
 
-	/// <summary>Chasquidos de la llama o, sin ella, propios a intervalos irregulares.</summary>
 	private void UpdateFlicker(float delta)
 	{
 		_time += delta;
+		UpdateCrackle(delta);
+		_glow = Mathf.Lerp(_glow, _crackle, 1f - Mathf.Exp(-delta / CrackleSmoothSeconds));
+	}
+
+	/// <summary>Chasquidos de la llama o, sin ella, propios a intervalos irregulares.</summary>
+	private void UpdateCrackle(float delta)
+	{
 		if (_fires.Count > 0 && IsInstanceValid(_fires[0]))
 		{
 			_crackle = _fires[0].Crackle;

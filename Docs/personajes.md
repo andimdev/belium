@@ -31,6 +31,7 @@
   },
   "characters": {
     "cyrus": {
+      "display_name": "Cyrus",
       "spritesheet": "cyrus/Cyrus.png",
       "frame_size": [48, 64],
       "feet_pixel": 62,
@@ -47,6 +48,7 @@
   columnas. Es la misma disposición que tenía `cynthia_grown_frames.tres`: hoja de 4×4 cuadros, fila = dirección,
   `walk` y `run` usan los mismos 4 cuadros (a 5 y 8 fps), `idle` el primero.
 - **Por personaje**:
+  - `display_name`: nombre que ve el jugador (tarjeta del personaje). Obligatorio.
   - `spritesheet`: ruta relativa a `Resources/Character/`. Vacía = aún sin sprites: se usa la hoja de
     `fallback_character` (con su tamaño, pies y colisión) y sale un aviso en el log.
   - `frame_size`: [ancho, alto] de un cuadro en píxeles. Cada uno puede tener el suyo (Belium y Cynthia joven

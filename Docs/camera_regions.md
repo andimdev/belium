@@ -28,6 +28,7 @@ directamente. No copies escalas de modelos o del terreno a las cajas de zona.
 | SandGem Town / `camera_offset` | `(-12, 12, 0)` | Posición local de `Camera3D` respecto al rig. Mantiene el mismo eje horizontal; X/Z controlan la distancia y Y la altura. |
 | SandGem Town / `camera_fov` | `42` | Campo de visión del perfil. |
 | SandGem Town / `camera_transition_seconds` | `1.35` | Duración del cambio suave al entrar a la zona. |
+| SandGem Town / `snow_level` | `frost` | Cuánta nieve recibe: `frost`, `light`, `moderate` o `heavy`. |
 | `RegionShape` / tipo | `BoxShape3D` | Volumen de detección de la zona. |
 | SandGem Town / colisiones | capa y máscara `0` | La zona no bloquea ni detecta cuerpos físicos. |
 
@@ -38,6 +39,15 @@ acercamiento global configurado en el rig.
 El perfil se aplica únicamente cuando cambia la `camera_region` principal. Una
 `camera_subregion` (por ejemplo `Verity Lakefront` dentro de `Route 201`) puede
 cambiar el nombre del lugar, pero conserva la misma perspectiva de la ruta.
+
+Metadatos de clima opcionales, también en la zona principal (`clima_estaciones.md`):
+
+| Metadato | Valor |
+| --- | --- |
+| `snow_level` | `frost`, `light`, `moderate` o `heavy`. Sin él, la zona usa `light`. |
+| `temperature_offset` | Grados que se suman a la temperatura, por ejemplo `-6`. |
+| `resident_weather` | Clima casi fijo de la zona, por ejemplo `sandstorm`. |
+| `weather_neighbors` | `zone_id` de zonas vecinas que no se tocan, separados por comas. |
 
 Perfiles actuales:
 
@@ -74,35 +84,3 @@ independiente y estable frente a distintas tasas de fotogramas.
 La parte que queda fuera de la caja de `RegionShape` sigue fuera de esta región.
 Cuando diseñes la siguiente ruta, agrega su propia zona o ajusta la actual según
 dónde quieras que cambie el nombre y el encuadre.
-
-## Aviso de escena grande al guardar
-
-Era una advertencia de tamaño, no un fallo del guardado. Se extrajeron ocho
-TileSets a recursos binarios comprimidos en `Resources/Tileset/Map001/`.
-La escena conserva su nombre, su UID y el formato `.tscn`; sigue siendo editable
-normalmente. Las celdas pintadas, colisiones, fuentes y datos `is_tall_grass` de
-los recursos convertidos se conservaron y se verificaron tras volver a cargarlos.
-
-El TileSet de `Mapa/Arbol_fondo/arbol_2` sigue incrustado. Su fuente 1 apunta a
-`utils_2_.png` (192×112). Tras confirmar que la imagen fue recortada en Aseprite,
-se eliminaron únicamente sus 1631 definiciones fuera del tamaño actual. Se
-conservaron las 73 definiciones válidas de esa fuente y todas las celdas pintadas
-del mapa: ninguna dependía de los tiles eliminados. Las otras dos fuentes que
-utilizan esa misma imagen también se verificaron, sin requerir cambios.
-
-La copia previa a esta limpieza está en
-`.godot/map_before_utils2_cleanup_20261009.tscn.backup`; es un respaldo local
-temporal que se perderá si se borra la carpeta `.godot`.
-
-Editar el dibujo en Aseprite no invalida por sí solo un TileSet. Reducir el lienzo
-puede dejar coordenadas fuera de la imagen; mover los dibujos dentro del lienzo
-puede cambiar lo que representa cada tile, aunque sus coordenadas sigan siendo
-válidas. Para conservar un mapa existente, mantén el tamaño y la posición de los
-tiles cuando sea posible. Después de recortar, revisa las fuentes afectadas y
-las celdas que las utilizan. Las validaciones antiguas de TileMap y de la escena
-2D se retiraron al migrar el overworld a 3D; las comprobaciones actuales se
-realizan sobre Terrain3D, las zonas y los sistemas del mapa vigente.
-
-Al seguir ampliando el mapa, los datos de celdas también crecerán y el aviso puede
-volver. En ese momento se puede separar el mapa en escenas de sectores, o evaluar
-`.scn` para escenas particularmente grandes. No se desactivó la advertencia.

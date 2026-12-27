@@ -11,8 +11,10 @@ namespace Belium.Save.Model;
 public sealed class SaveFile
 {
 	public const int CurrentFormatVersion = 1;
-	public const int BoxCount = 36;
-	public const int BoxSlots = 30;
+	/// <summary>Cajas que caben en la partida. Se empieza con <see cref="InitialBoxes"/> abiertas.</summary>
+	public const int BoxCount = 32;
+	public const int InitialBoxes = 16;
+	public const int BoxSlots = 36;
 	public const int MaxMoney = 999_999_999;
 
 	public int FormatVersion { get; set; } = CurrentFormatVersion;
@@ -32,7 +34,8 @@ public sealed class SaveFile
 public sealed class WorldState
 {
 	public CalendarState Calendar { get; set; } = new();
-	public Dictionary<string, ZoneWeather> WeatherByZone { get; set; } = new();
+	/// <summary>Pronóstico de 7 días y frentes de todas las zonas (WeatherState.cs).</summary>
+	public WeatherState Weather { get; set; } = new();
 }
 
 /// <summary>Semanas de 7 días sin meses; estaciones de 28 días (§6). El día de la semana se calcula, no se guarda.</summary>
@@ -42,16 +45,16 @@ public sealed class CalendarState
 	public string Season { get; set; } = "spring";
 	public int Day { get; set; } = 1;
 	public int Minute { get; set; } = 480;
-}
-
-public sealed class ZoneWeather
-{
-	public string Weather { get; set; } = "";
-	public int MinutesLeft { get; set; }
+	/// <summary>
+	/// Día absoluto en que empezó la historia (la nieve ya está puesta si empieza en invierno). null = aún sin fijar.
+	/// </summary>
+	public int? StartDay { get; set; }
 }
 
 public sealed class CharacterState
 {
+	public const int MaxHp = 100;
+
 	/// <summary>8 dígitos (<see cref="TrainerIds"/>), generado al crear la partida.</summary>
 	public int TrainerId { get; set; }
 	/// <summary>256 bits en hex (64 caracteres en minúscula), generado al crear la partida.</summary>
@@ -59,13 +62,17 @@ public sealed class CharacterState
 	public Location Location { get; set; } = new();
 	public string HealPoint { get; set; } = "";
 	public int Money { get; set; }
+	/// <summary>Vida del personaje, de 0 a <see cref="MaxHp"/>.</summary>
+	public int Hp { get; set; } = MaxHp;
 	public List<PokemonInstance> Party { get; set; } = new();
 	/// <summary>
 	/// <c>uid</c> del Pokémon del equipo que sigue al jugador (Docs/integración_pokemon.md §6.1), o "" para ninguno.
 	/// Si está debilitado deja de seguir, pero el uid se conserva y vuelve a seguir al curarse.
 	/// </summary>
 	public string Follower { get; set; } = "";
+	/// <summary>Siempre <see cref="SaveFile.BoxCount"/>; las que pasan de <see cref="UnlockedBoxes"/> aún no se pueden usar.</summary>
 	public List<PcBox> Boxes { get; set; } = new();
+	public int UnlockedBoxes { get; set; } = SaveFile.InitialBoxes;
 	public DaycareState Daycare { get; set; } = new();
 	public BagState Bag { get; set; } = new();
 	public PokedexState Pokedex { get; set; } = new();
@@ -88,7 +95,7 @@ public sealed class Location
 public sealed class PcBox
 {
 	public string Name { get; set; } = "";
-	/// <summary>30 plazas; una vacía es <c>null</c> para que cada Pokémon conserve su sitio.</summary>
+	/// <summary><see cref="SaveFile.BoxSlots"/> plazas; una vacía es <c>null</c> para que cada Pokémon conserve su sitio.</summary>
 	public List<PokemonInstance> Slots { get; set; } = new();
 }
 
@@ -102,6 +109,7 @@ public sealed class DaycareState
 public sealed class BagState
 {
 	public List<ItemStack> Medicine { get; set; } = new();
+	public List<ItemStack> Balls { get; set; } = new();
 	public List<ItemStack> KeyItems { get; set; } = new();
 	public List<ItemStack> Consumables { get; set; } = new();
 }

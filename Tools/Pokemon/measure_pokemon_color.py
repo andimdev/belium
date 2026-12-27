@@ -51,7 +51,7 @@ def look(rgb, lab):
 
 def home_path(name):
     pid = name.replace("_shiny", ""); num = int(pid[2:6])
-    n = {"pm0003_51": 10033, "pm0006_51": 10034, "pm0006_52": 10035, "pm0009_51": 10036, "pm0487_1": 10007}.get(pid, num)
+    n = {"pm0003_51": 10033, "pm0445_51": 10058, "pm0445_52": 10309, "pm0491_51": 10312, "pm0006_51": 10034, "pm0006_52": 10035, "pm0009_51": 10036, "pm0487_1": 10007}.get(pid, num)
     return os.path.join(HOME, ("shiny_" if "_shiny" in name else "") + f"{n}.png")
 
 def main():

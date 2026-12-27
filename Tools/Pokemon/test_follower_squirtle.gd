@@ -54,20 +54,21 @@ func _ensure_in_party(partida: Node) -> void:
 	_check(error.is_empty(), "copia de la partida (%s)" % error)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(json_path))
 	var party: Array = data["character"]["party"]
+	var slot := 0 if str(party[-1].get("uid", "")) == str(partida.call(&"GetFollower")) else party.size() - 1	# no quitar al seguidor
 	var found := false
 	for box in data["character"]["boxes"]:
 		var slots: Array = box["slots"]
 		for i in slots.size():
 			if slots[i] is Dictionary and str(slots[i].get("uid", "")) == SQUIRTLE:
-				var last: Variant = party[-1]
-				party[-1] = slots[i]
+				var last: Variant = party[slot]
+				party[slot] = slots[i]
 				slots[i] = last
 				found = true
 	if not found:
-		var squirtle: Dictionary = (party[-1] as Dictionary).duplicate(true)
+		var squirtle: Dictionary = (party[slot] as Dictionary).duplicate(true)
 		squirtle.merge({"uid": SQUIRTLE, "species": "pm0007", "form": 0, "gender": "m", "shiny": false, "level": 35, "exp": 36435, "hp": MAX_HP, "ability": "torrent", "held_item": "", "nature": "bold", "nickname": "", "status": "",
 			"moves": [{"id": "water_pulse", "pp": 20, "pp_ups": 0}, {"id": "bite", "pp": 25, "pp_ups": 0}, {"id": "rapid_spin", "pp": 40, "pp_ups": 0}, {"id": "protect", "pp": 10, "pp_ups": 0}]}, true)
-		party[-1] = squirtle
+		party[slot] = squirtle
 	# JSON.parse_string da decimales a los enteros (35.0) y la partida los exige enteros.
 	var integers := RegEx.create_from_string("(-?\\d+)\\.0(?=[,\\s}\\]])")
 	var file := FileAccess.open(json_path, FileAccess.WRITE)
@@ -202,7 +203,7 @@ func _run() -> void:
 	_check(anims.get_animation(walk_clip).loop_mode != Animation.LOOP_NONE, "walk en bucle")
 	var walk_speed := float(follower.get(&"WalkClipSpeed"))
 	var run_speed := float(follower.get(&"RunClipSpeed"))
-	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %d" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), int(follower.get(&"WalkCellsBehind"))])
+	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %.1f" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), float(follower.get(&"WalkCellsBehind"))])
 	print("  caja ", follower.get(&"BodyBoxSize"))
 	_check(absf(walk_speed - 0.49) < 0.03 and absf(run_speed - 2.90) < 0.1, "0,49 y 2,90 m/s, como en la ficha")
 	_check(absf(anims.get_animation(str(view.call(&"FindClip", "turn_l090"))).length - 1.0) < 0.05, "turn_l090 dura 1 s (60 fps)")

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Belium.Pokemon;
 using Godot;
 
@@ -21,6 +23,11 @@ public partial class PokemonPartyStage : SubViewportContainer
 	/// <summary>Parte del ancho del escenario que puede ocupar como máximo.</summary>
 	private const float WidthFill = 0.98f;
 
+	/// <summary>Con alto fijo, ancho máximo del modelo respecto al escenario (lo que sobra se recorta).</summary>
+	private const float MaxOverflowWidth = 1.5f;
+	/// <summary>Con alto fijo, inclinación de la cámara hacia abajo, en grados.</summary>
+	private const float FixedPitch = 3f;
+
 	private SubViewport _viewport;
 	private Node3D _turntable;
 	private PokemonView3D _view;
@@ -35,6 +42,15 @@ public partial class PokemonPartyStage : SubViewportContainer
 	private Tween _fade;
 
 	public PokemonView3D View => _view;
+
+	/// <summary>
+	/// Alto en píxeles con el que se ven todos los modelos, centrados en el escenario; las alas y colas que no quepan a lo
+	/// ancho se recortan. 0 (submenú Pokémon): cada modelo se encuadra entero.
+	/// </summary>
+	public float FixedHeight { get; set; }
+
+	/// <summary>Con alto fijo, rectángulo que ocupa el modelo en el escenario al encuadrarlo.</summary>
+	public Rect2 ModelRect { get; private set; }
 
 	public override void _Ready()
 	{
@@ -221,6 +237,9 @@ public partial class PokemonPartyStage : SubViewportContainer
 		Vector3 center = b.GetCenter();
 		_view.Position = new Vector3(-center.X, 0, -center.Z);
 
+		if (FixedHeight > 0f && FrameFixedHeight())
+			return;
+
 		float height = Mathf.Max(PosedMeshTop() ?? b.End.Y, 0.01f);
 		float width = Mathf.Max(b.Size.X, b.Size.Z);	// gira: vale el lado mayor
 		Vector2 vp = _viewport.Size;
@@ -236,6 +255,90 @@ public partial class PokemonPartyStage : SubViewportContainer
 		_camera.LookAt(new Vector3(0, height * 0.5f, 0), Vector3.Up);
 		_camera.Near = Mathf.Max(0.01f, distance * 0.02f);
 		_camera.Far = distance * 6f + 10f;
+	}
+
+	/// <summary>
+	/// Encuadre con <see cref="FixedHeight"/>: proyecta los vértices posados y busca la distancia con la que el modelo mide
+	/// ese alto en pantalla. En vertical centra la silueta; en horizontal, el cuerpo (la mediana de los vértices: unas alas
+	/// o una cola a un lado no lo desplazan). False si no hay mallas posadas que medir (headless).
+	/// </summary>
+	private bool FrameFixedHeight()
+	{
+		var basis = new Basis(Vector3.Right, Mathf.DegToRad(-FixedPitch));
+		List<Vector3> points = PosedVertices(basis.Inverse());
+		if (points.Count == 0 || _viewport.Size.Y <= 0)
+			return false;
+
+		Vector2 screen = _viewport.Size;
+		float focal = screen.Y * 0.5f / Mathf.Tan(Mathf.DegToRad(Fov * 0.5f));	// píxeles por unidad a distancia 1
+		float front = float.MinValue, back = float.MaxValue, low = float.MaxValue, high = float.MinValue;
+		foreach (Vector3 p in points)
+		{
+			front = Mathf.Max(front, p.Z);
+			back = Mathf.Min(back, p.Z);
+			low = Mathf.Min(low, p.Y);
+			high = Mathf.Max(high, p.Y);
+		}
+		float nearest = front + (high - low) * 0.25f;
+		var camera = new Vector3(0, (low + high) * 0.5f, front + (high - low) * focal / FixedHeight);
+		// Para la mediana basta una muestra; ordenar todos los vértices en cada vuelta se nota.
+		const int sampling = 16;
+		var xs = new float[(points.Count + sampling - 1) / sampling];
+		Rect2 rect = default;
+		// La perspectiva agranda lo que está más cerca: unas pocas vueltas bastan para converger.
+		for (int step = 0; step < 8; step++)
+		{
+			Vector2 min = Vector2.Inf, max = -Vector2.Inf;
+			for (int i = 0; i < points.Count; i++)
+			{
+				float k = focal / (camera.Z - points[i].Z);
+				var p = new Vector2((points[i].X - camera.X) * k, (camera.Y - points[i].Y) * k);
+				if (i % sampling == 0)
+					xs[i / sampling] = p.X;
+				min = min.Min(p);
+				max = max.Max(p);
+			}
+			rect = new Rect2(min + screen * 0.5f, max - min);
+			if (step == 7)
+				break;
+			Array.Sort(xs);
+			float middle = (front + back) * 0.5f;
+			float unit = (camera.Z - middle) / focal;
+			camera.X += xs[xs.Length / 2] * unit;
+			camera.Y -= (min.Y + max.Y) * 0.5f * unit;
+			float scale = Mathf.Max(rect.Size.Y / FixedHeight, rect.Size.X / (screen.X * MaxOverflowWidth));
+			camera.Z = Mathf.Max(nearest, middle + (camera.Z - middle) * scale);
+		}
+		ModelRect = rect;
+		_camera.Transform = new Transform3D(basis, basis * camera);
+		_camera.Near = Mathf.Max(0.01f, (camera.Z - front) * 0.1f);
+		_camera.Far = (camera.Z - back) * 4f + 10f;
+		return true;
+	}
+
+	/// <summary>Vértices de las mallas visibles en la pose actual, en el mundo del escenario y pasados por <paramref name="view"/>.</summary>
+	private List<Vector3> PosedVertices(Basis view)
+	{
+		var points = new List<Vector3>();
+		foreach (Node n in _view.Model.FindChildren("*", "MeshInstance3D", true, false))
+		{
+			if (n is not MeshInstance3D mesh || !mesh.IsVisibleInTree() || mesh.Mesh == null)
+				continue;
+			using SkinReference skin = mesh.GetSkinReference();
+			if (skin == null || !skin.GetSkeleton().IsValid)
+				continue;
+			using ArrayMesh posed = mesh.BakeMeshFromCurrentSkeletonPose();
+			if (posed == null)
+				continue;
+			Transform3D toView = new Transform3D(view, Vector3.Zero) * mesh.GlobalTransform;
+			for (int s = 0; s < posed.GetSurfaceCount(); s++)
+			{
+				using Godot.Collections.Array arrays = posed.SurfaceGetArrays(s);
+				foreach (Vector3 v in arrays[(int)Mesh.ArrayType.Vertex].AsVector3Array())
+					points.Add(toView * v);
+			}
+		}
+		return points;
 	}
 
 	/// <summary>Caja de los huesos de los esqueletos visibles, en el espacio del plato giratorio, con margen.</summary>

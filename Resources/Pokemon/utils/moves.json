@@ -1,5 +1,30 @@
 {
   "crunch": {
     
+  },
+  "water_sport": {
+    "name": "Hidrochorro",
+    "description": "El usuario empapa el terreno con agua, lo que debilita los movimientos de tipo Fuego durante 5 turnos. Si la temperatura es de 40 °C o más, también la baja 5 °C. Después de usarlo hay que esperar 3 turnos para repetirlo.",
+    "type": "water",
+    "category": "status",
+    "power": null,
+    "accuracy": null,
+    "pp": 15,
+    "priority": 0,
+    "target": "field",
+    "flags": [],
+    "cooldown_turns": 3,
+    "effects": [
+      {
+        "kind": "field_effect", "method": "on_use", "id": "water_sport", "turns": 5, "if_active": "restart",
+        "effects": [
+          { "kind": "damage_dealt", "multiplier": 0.33, "types": ["fire"] }
+        ]
+      },
+      {
+        "kind": "temperature_change", "method": "on_use", "when": { "temperature_at_least": 40 }, "amount": -5,
+        "harsh_sun_ends_at": 38, "recovery_per_turn": 1, "recovers_to": 40
+      }
+    ]
   }
 }

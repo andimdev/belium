@@ -1,7 +1,8 @@
 # Integración de Pokémon (equipo, menús, overworld y combate)
 
-> Estado actualizado: la base de Pokémon 3D ya está implementada paso a paso; este documento conserva el plan
-> para los menús, seguidores y combate que todavía faltan.
+> Estado (26-12-2026): ya funcionan el nodo `PokemonView3D`, el submenú del equipo y el seguidor del jugador.
+> Faltan la Pokédex, los entrenadores NPC con seguidor y el combate con el nodo nuevo. Las secciones de lo que falta son plan;
+> el formato vigente de los datos está en §10.
 > Relacionado: `Docs/pokemon_3d.md` (modelos y shader), `Docs/sistema_guardado.md` §4 (datos de cada Pokémon),
 > `Docs/personajes.md` (el nodo genérico de personaje, que es el modelo a seguir).
 
@@ -13,10 +14,9 @@
 | Seguidor | Por defecto el primero del equipo, pero debe poder cambiarse: el guardado tendrá un campo `follower` con el Pokémon que sigue (ver 6.1). |
 | Pokémon que no siguen | Depende del tamaño. Por ahora solo se excluyen Wailmer (pm0320) y Wailord (pm0321). |
 | Pokédex | Lista con PNG; al entrar en el detalle de un Pokémon se muestra su modelo 3D. |
-| Animaciones | Andi las define en el `data.json` de cada especie. |
+| Animaciones | Andi las define en `species/pmXXXX.json`, en `visual.animations` (§10). |
 | Seguidor debilitado | Deja de seguirte y nadie lo sustituye. |
 | Nombres de imágenes | `pmXXXX[_formN|_id][_f|_m][_shiny].png` (`id` = `forms.list[].id`, p. ej. `pm0487_origin.png`), sufijos siempre en ese orden (p. ej. `pm0350_f_shiny.png`, `pm0445_form1.png`). Si falta una variante se usa la más cercana (sin shiny, sin género, forma 0). Andi renombra los archivos. |
-| `data.json` | La estructura de 3.2 le sirve de referencia, pero la arma él. Empieza por Milotic (pm0350) y avisa cuando esté. **La implementación espera a ese `data.json`.** |
 
 ## 1. Respuesta corta
 
@@ -37,102 +37,45 @@ Lo que lo hace rápido y apto para cientos de copias:
 
 ## 2. Qué hay hoy
 
-| Pieza | Estado | Qué aprovechar |
+| Pieza | Estado | Dónde |
 |---|---|---|
-| `Resources/Pokemon/3D/pmXXXX/pmXXXX.tscn` + `Source/Pokemon/Pokemon3D.cs` | 6 especies (pm0321, pm0350, pm0376, pm0407, pm0445, pm0448). Forma visible, shiny por paleta, lee `data.json` | Es la base del modelo; el nodo nuevo lo instancia |
-| `data.json` | Vacío (`{}`) en las 6 | Andi lo llenará con la info de la especie |
-| Animaciones en el `.glb` | pm0350: 2 formas × 1 animación (`…defaultwait01_loop`, reposo). Sin caminar | El seguidor necesita al menos caminar; el combate, más |
-| Tamaño de pm0350 | ~12.000 triángulos, 2 esqueletos, texturas de hasta 1 MB (normal) | Bien para combate y menú; para cientos en el mundo hace falta LOD y distancia |
-| `Resources/Pokemon/Img/pm0350/pm0350.png` | Arte de 895×826 | Sirve para fichas; para listas hace falta una versión pequeña |
-| Combate: `Scripts/Battle/pokemon_battler_3d.gd` + `pokemon_battle_visual_data.gd` + `Scripts/GUI/battle_screen.gd` | GDScript, de la etapa anterior; instancia un `battler_scene` por `.tres` | La lógica de encuadre (altura en px, posición) pasa a `data.json` |
-| `Scripts/NPC/pokemon_walking_npc.gd` | Pokémon NPC del mapa 2D (sprites) | Ideas de paseo y grito; no se reutiliza tal cual |
-| `PokemonInstance` (guardado) | species, form, shiny, gender, nickname, level… | Es la entrada del nodo cuando el Pokémon es del jugador |
+| Datos de especie | Funciona | `Resources/Pokemon/species/pmXXXX.json`, leídos por `PokemonSpeciesCatalog` |
+| Nodo genérico | Funciona | `Source/Pokemon/PokemonView3D.cs`, con `PokemonModelCache` |
+| Imágenes | Funciona | `Source/Pokemon/PokemonImageLibrary.cs` |
+| Submenú del equipo | Funciona. «Datos» y «Objeto» aún no hacen nada | `Scenes/GUI/sub_menu_pokemon.tscn`, `Source/UI/Pokemon/` |
+| Seguidor del jugador | Funciona | `Source/Pokemon/Overworld/PokemonFollower3D.cs` |
+| Pokédex | Sin empezar | §5 |
+| NPC con seguidor | Sin empezar | §6 |
+| Combate con `PokemonView3D` | Sin empezar. Sigue el código anterior en GDScript | `Scripts/Battle/`, `Scripts/GUI/battle_screen.gd`, §7 |
 
-## 3. Arquitectura propuesta
+Los `data.json` de `3D/pmXXXX/` están vacíos y no se usan para esto: los datos van en `species/`.
+
+## 3. Arquitectura
 
 ```
-PokemonSpeciesCatalog   (C#, estático)   lee y cachea data.json por especie
-PokemonModelCache       (C#, autoload)   carga en segundo plano y cachea pmXXXX.tscn por especie
-PokemonImageCache       (C#, estático)   PNG de Img/pmXXXX (icono, arte) con caché
-PokemonView3D           (C#, Node3D)     EL nodo genérico: especie/forma/shiny/género → modelo + animación lógica
-  ├─ usado por PokemonPreview (UI)       SubViewport con su propio mundo, cámara y luz para menús
-  ├─ usado por PokemonFollower3D         sigue al dueño por la cuadrícula del overworld
-  └─ usado por PokemonBattler            posición, encuadre y animaciones de combate
+PokemonSpeciesCatalog   (C#, estático)   lee y cachea species/pmXXXX.json
+PokemonModelCache       (C#, estático)   carga en segundo plano y cachea el glb por ruta
+PokemonImageLibrary     (C#)             PNG de Img/pmXXXX con caché
+PokemonView3D           (C#, Node3D)     EL nodo genérico: especie/forma/shiny/sexo → modelo + roles de animación
+  ├─ usado por PokemonPartyStage         SubViewport con su propio mundo, cámara y luz (submenú del equipo)
+  ├─ usado por PokemonFollower3D         sigue al jugador por el overworld
+  └─ lo usará PokemonBattler             combate (§7, sin hacer)
 ```
 
-Carpetas: `Source/Pokemon/` (catálogo, cachés, `PokemonView3D`), `Source/Pokemon/Overworld/` (seguidor),
-`Source/Pokemon/Battle/` (combatiente), `Source/UI/Pokemon/` (vista previa y menús), siguiendo
-`Source/README.md`.
+`PokemonView3D` no sabe nada de menús, combate ni seguimiento: eso lo hacen los nodos que lo usan. Su API y el formato de los
+datos están en §10.
 
-### 3.1 `PokemonView3D` (el nodo genérico)
+## 4. Submenú Pokémon (equipo de 6): hecho
 
-Entradas (exportadas, se pueden cambiar en ejecución):
+`Source/UI/Pokemon/PokemonPartyScreen.cs`. Seis tarjetas con PNG y un solo modelo 3D en el centro, el del Pokémon elegido. Permite mover
+puestos y elegir seguidor. Los controles y el uso de memoria están en la cabecera del archivo.
 
-- `SpeciesId` (`pm0350`), `FormIndex`, `Shiny`, `Gender`.
-- O bien `SetPokemon(PokemonInstance)`: toma esos cuatro datos de un Pokémon del guardado.
-- `Mode`: `Menu`, `Overworld` o `Battle`. Ajusta escala, sombras, distancia de visibilidad y qué animaciones se
-  piden por defecto.
+La Poké Ball de cada tarjeta es la del campo `ball` del Pokémon en la partida; nombre e imagen salen de
+`Resources/Pokemon/utils/items.json` (`Source/Inventory/ItemCatalog.cs`).
 
-Qué hace:
+Falta: las opciones «Datos» y «Objeto» del menú de cada tarjeta.
 
-1. Pide el modelo a `PokemonModelCache` (asíncrono). Mientras carga, no muestra nada (o una silueta, a decidir).
-2. Instancia `pmXXXX.tscn` como hijo (reutiliza `Pokemon3D`: forma y shiny ya funcionan ahí).
-3. Expone **animaciones lógicas**: `Play("idle" | "walk" | "run" | "attack" | "hit" | "faint" | "cry" …)`. El
-   mapa de nombre lógico → clip real del `.glb` viene de `data.json` (los clips de origen tienen nombres como
-   `pm0350_00_00_00000_defaultwait01_loop.gfbanm`). Si falta un clip, usa `idle` y avisa una vez en el log.
-4. Señales: `ModelReady`, `AnimationFinished(logicalName)`.
-5. Expone medidas útiles leídas del modelo (altura y caja) para encuadrar en menú y combate.
-
-No sabe nada de menús, combate ni seguimiento: eso lo hacen los nodos que lo usan.
-
-### 3.2 `data.json` (propuesta de las partes que usa la integración)
-
-Andi rellena el resto (tipos, estadísticas, Pokédex…). Para mostrar el Pokémon harían falta estas claves:
-
-```json
-{
-  "species_id": "pm0350",
-  "national_dex": 350,
-  "forms": [ { "index": 0, "name": "default" }, { "index": 1, "name": "female" } ],
-  "animations": {
-    "idle": "pm0350_00_00_00000_defaultwait01_loop",
-    "walk": "",
-    "run": "",
-    "attack": "",
-    "hit": "",
-    "faint": ""
-  },
-  "overworld": { "scale": 0.5, "follow": true, "movement": "ground", "ground_offset": 0.0 },
-  "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
-  "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 },
-  "images":    { "art": "pm0350.png", "icon": "pm0350_icon.png" }
-}
-```
-
-- `overworld.movement`: `ground`, `float` (levita) o `water` (solo en agua).
-- `overworld.follow: false` marca las especies que no pueden seguir (por ahora Wailmer y Wailord). Así la regla
-  vive en los datos y no en el código.
-- Las claves vacías usan valores por defecto. El catálogo valida el JSON al leerlo y avisa de lo que falte.
-
-## 4. Escenario 1: Submenú Pokémon (equipo de 6)
-
-Objetivo: lista con los 6 Pokémon de `character.party` y, al seleccionar uno, su modelo 3D girando.
-
-Pasos:
-
-1. `SaveService` expone el equipo (`GetParty()`) y una señal `PartyChanged`.
-2. Escena `Scenes/GUI/pokemon_party_menu.tscn` con 6 filas. Cada fila: imagen de `Img/pmXXXX` (vía
-   `PokemonImageCache`), apodo o nombre, nivel, barra de PS, estado, objeto. Sin 3D en las filas.
-3. Panel de detalle con `PokemonPreview`: un `SubViewportContainer` → `SubViewport` con
-   `own_world_3d = true`, cámara, luz y un `PokemonView3D` en modo `Menu`. Encuadra con `data.json.menu` o con la
-   caja del modelo.
-4. Al cambiar de fila solo se cambia el Pokémon del mismo `PokemonView3D` (no se crea otro nodo).
-5. Huevos: imagen de huevo y sin modelo 3D.
-6. Conectar la entrada del menú de pausa (`ui_root.gd` / `menu.tscn`) a la escena nueva.
-7. Prueba headless: con la partida de Andi aparece Milotic con nivel 35 y 122/122 PS; con 6 Pokémon de prueba
-   aparecen 6 filas; cambiar de fila no crea nodos nuevos.
-
-## 5. Escenario 2: Submenú Pokédex (Pokédex Nacional)
+## 5. Submenú Pokédex (Pokédex Nacional): sin hacer
 
 Objetivo: lista de toda la Pokédex Nacional con su estado (no visto / visto / capturado) y ficha de cada especie.
 
@@ -147,16 +90,16 @@ Pasos:
 4. Cada fila: número, icono (`Img/pmXXXX`), nombre si fue visto, «???» si no. Las imágenes se cargan al
    aparecer la fila y se descargan las que salen de la caché.
 5. Ficha de la especie (decisión de Andi: la lista solo PNG; el 3D aparece al entrar en el detalle): arte
-   grande (`Img`) y, si hay modelo 3D y la especie fue vista, el mismo `PokemonPreview` del escenario 1. Formas y shiny se cambian en el mismo `PokemonView3D`.
-6. Datos de la ficha (tipo, altura, peso, descripción, áreas) desde `data.json` vía `PokemonSpeciesCatalog`.
+   grande (`Img`) y, si hay modelo 3D y la especie fue vista, la misma vista 3D del submenú del equipo (`PokemonPartyStage`). Formas y shiny se cambian en el mismo `PokemonView3D`.
+6. Datos de la ficha (tipo, altura, peso, descripción, áreas) desde `species/pmXXXX.json` (`pokedex`) vía `PokemonSpeciesCatalog`.
 7. Prueba: lista completa sin tirones; especie sin carpeta 3D muestra solo el arte o un hueco, sin errores.
 
-## 6. Escenario 3: Pokémon que te sigue en el overworld
+## 6. Pokémon que te sigue en el overworld: hecho para el jugador
 
 Objetivo: el Pokémon elegido como seguidor (por defecto el primero del equipo) camina detrás del jugador por la
 cuadrícula.
 
-### 6.1 Campo `follower` en el guardado (propuesta, a confirmar)
+### 6.1 Campo `follower` en el guardado
 
 `character.follower`: el `uid` del Pokémon que sigue, o `""` para ninguno.
 
@@ -167,52 +110,42 @@ cuadrícula.
 - Se guarda el `uid` (no la posición en el equipo): si se reordena el equipo, sigue el mismo Pokémon.
 - Partida nueva o campo vacío al cargar: se elige el primero del equipo que pueda seguir.
 - Si el `uid` ya no está en el equipo (se dejó en una caja, se intercambió), pasa al primero que pueda seguir.
-- No puede seguir: un huevo o una especie con `overworld.follow: false` (Wailmer, Wailord). En esos casos se salta
+- No puede seguir: un huevo o una especie con `visual.overworld.follow: false` (Wailmer, Wailord). En esos casos se salta
   al siguiente del equipo; si no hay ninguno, no sigue nadie.
 - **Debilitado (decisión de Andi):** si el seguidor llega a 0 PS, deja de seguirte y **nadie** ocupa su lugar
   (no se pasa al primero). `follower` conserva su `uid`, así que vuelve a seguirte cuando se cure.
-- Cambiarlo: desde el submenú Pokémon («Que te siga») y, en el futuro, desde la historia.
+- Cambiarlo: desde el submenú Pokémon («Seguir») y, en el futuro, desde la historia.
 - Posición del seguidor: no se guarda; al cargar aparece detrás del jugador.
 
-Pasos:
+### 6.2 Cómo funciona
 
-1. `PokemonFollower3D` (C#, `CharacterBody3D` o `Node3D`) con un `PokemonView3D` en modo `Overworld`.
-2. Movimiento: el jugador (`OverworldPlayer3D`) publica cada casilla que deja; el seguidor guarda esa cola y
-   avanza a la casilla anterior del dueño, con la misma velocidad (caminar/correr) y la interpolación visual que ya
-   usa el jugador. Así nunca atraviesa paredes ni se queda atrás.
-3. Orientación hacia la dirección del paso; animación `walk`/`run`/`idle` según el dueño.
-4. Puertas y cambios de mapa: al entrar en una puerta el seguidor desaparece con el jugador y reaparece detrás de
-   él al salir (o en la casilla libre más cercana).
-5. Interacción: mirar al seguidor y pulsar el botón reproduce el grito y una animación (como Starly en 2D).
-   Pulsar otra vez no repite el grito hasta que termina la animación `roar` y pasa un descanso de 0,3 s (`CryCooldownSeconds` en
-   `PokemonFollower3D`; `IsCryBlocked` dice si está bloqueado). Mientras tanto la pulsación se consume: no abre el menú. El bloqueo se
-   borra al cambiar de seguidor o al volver a la Poké Ball. Prueba: `Tools/Overworld/test_tap_turn.gd`.
-6. Agua y levitación según `data.json.overworld.movement`; escala de mundo según `overworld.scale`.
-7. El seguidor se crea al cargar el mapa a partir de `character.follower` (6.1) y se actualiza con `PartyChanged` / `FollowerChanged`.
-8. Rendimiento por copia: sombra activada solo cerca, `visibility_range_end` (~40 m), animación en pausa
-   cuando no está en pantalla (`VisibleOnScreenNotifier3D`), LOD automático del importador (ya activado:
-   `meshes/generate_lods=true`).
-9. Prueba: guardar con el seguidor al lado, cargar → aparece detrás del jugador; cruzar una puerta; recorrer
-   el mapa sin que choque ni se separe.
+`Source/Pokemon/Overworld/PokemonFollower3D.cs`, nodo `PokemonFollower` de `Scenes/Character/player_3d.tscn`. Recorre el mismo camino que el
+jugador, con la distancia que dan `follower_reach.json` y `PokemonFollowerReach`. Sale de su Poké Ball y vuelve a ella si no cabe
+(`PokemonFollower3D.Placement.cs`). El detalle está en la cabecera del archivo.
 
-### Entrenadores NPC con seguidor
+- **Grito:** mirar al seguidor y pulsar el botón reproduce el grito y la animación `roar`. Pulsar otra vez no repite el grito hasta que
+  termina la animación y pasa un descanso de 0,3 s (`CryCooldownSeconds`; `IsCryBlocked` dice si está bloqueado). Mientras tanto la
+  pulsación se consume: no abre el menú. El bloqueo se borra al cambiar de seguidor o al volver a la Poké Ball.
+  Prueba: `Tools/Overworld/test_tap_turn.gd`.
 
-10. El mismo `PokemonFollower3D`, con dueño = un NPC (`CharacterVisual3D`) y especie fijada en el NPC
+### 6.3 Entrenadores NPC con seguidor (sin hacer)
+
+1. El mismo `PokemonFollower3D`, con dueño = un NPC (`CharacterVisual3D`) y especie fijada en el NPC
     (no sale del guardado).
-11. Los NPC y sus seguidores viven dentro de la zona de ZoneStreamer3D: se crean y destruyen con ella.
-12. Para cientos: además del punto 8, un límite de seguidores animados a la vez (por ejemplo, los 20 más
+2. Los NPC y sus seguidores viven dentro de la zona de ZoneStreamer3D: se crean y destruyen con ella.
+3. Para cientos: distancia de visibilidad (~40 m), animación en pausa fuera de pantalla y un límite de seguidores animados a la vez (por ejemplo, los 20 más
     cercanos) y, más lejos, solo la pose de reposo sin actualizar el esqueleto.
 
-## 7. Escenario 4: Combate (salvajes, NPC, entrenadores, líderes)
+## 7. Combate (salvajes, NPC, entrenadores, líderes): sin hacer
 
 Objetivo: el mismo nodo para los dos lados del combate, sea cual sea el rival.
 
 Pasos:
 
-1. `PokemonBattler` (C#) sustituye a `pokemon_battler_3d.gd`: contiene un `PokemonView3D` en modo `Battle`
+1. `PokemonBattler` (C#) sustituye a `pokemon_battler_3d.gd`: contiene un `PokemonView3D`
    y expone `PlayAction("battle_enter" | "attack" | "hit" | "faint")` con la señal de fin.
 2. El encuadre que hoy está en `PokemonBattleVisualData` (`enemy_max_height_px`, posición, escala) pasa a
-   `data.json.battle`. Se elimina el `.tres` por especie.
+   `visual.battle` de `species/pmXXXX.json`. Se elimina el `.tres` por especie.
 3. `battle_screen.gd` recibe datos, no escenas: para el jugador, el `PokemonInstance` activo del equipo; para el
    rival, un `PokemonInstance` generado (salvaje) o definido en el equipo del entrenador.
 4. Definición de equipos de NPC/entrenadores/líderes: `Resources/Trainers/<id>.json` con el mismo formato de
@@ -221,20 +154,11 @@ Pasos:
    cuando termina el fundido.
 6. Prueba: combate de prueba Milotic contra un salvaje pm0407; los dos aparecen encuadrados y en reposo.
 
-## 8. Orden de implementación recomendado
+## 8. Qué falta, en orden recomendado
 
-1. `PokemonSpeciesCatalog` + `PokemonModelCache` + `PokemonView3D` y una escena de prueba con varias especies.
-2. Seguidor del jugador (el más visible y el que más prueba el nodo).
-3. Submenú Pokémon con vista previa.
-4. Submenú Pokédex.
-5. Combate con el nodo nuevo.
-6. NPC entrenadores con seguidor y límites de rendimiento.
-
-## 9. Preguntas abiertas para Andi
-
-Todas respondidas (sección 0).
-
-Ninguna. Se espera el `data.json` de Milotic para empezar por el paso 1 del orden de implementación.
+1. Submenú Pokédex (§5).
+2. Combate con `PokemonView3D` (§7).
+3. Entrenadores NPC con seguidor y sus límites de rendimiento (§6.3).
 
 ## 10. Estado de implementación
 
@@ -260,9 +184,7 @@ Pedido por Andi: «solo crea el nodo y que pueda cargar cualquier glb que se le 
 - Prueba: `Tools/Pokemon/test_pokemon_view.gd` (headless, 33 comprobaciones, tope de 300 s). Carga los 6 glb en
   segundo plano (Milotic 22 MB con 150 clips: ~350 ms la primera vez, al momento desde la caché) y prueba variantes,
   clips, bucles, `ClipFinished`, el cambio de modelo en caliente, una ruta inválida y un `.tscn`.
-- Aún no usa `species/pmXXXX.json` (animaciones lógicas, escala), ni shiny, ni sexo. `Pokemon3D` y las escenas
-  `pmXXXX.tscn` siguen como estaban.
-- Siguiente: submenú Pokémon y Milotic en el overworld.
+- En esta primera versión no usaba `species/pmXXXX.json`, shiny ni sexo; se añadió después (entradas siguientes).
 
 ### 11-12-2026: datos de especie y roles de animación (start / loop / end)
 
@@ -435,6 +357,7 @@ bien. Código en `Source/Pokemon/Overworld/PokemonFollower3D.Placement.cs`.
   o más atrás. Ya no se aparta de lado al pararse: nunca llega a meterse donde no cabe.
 - **Primeros pasos.** El tramo entre donde sale el Pokémon y Cynthia va siempre por la cuadrícula (con una esquina si está
   en diagonal), y el Pokémon mira siempre hacia donde camina. Antes miraba ya hacia donde iba Cynthia y se deslizaba de lado.
+- **Distancia a Cynthia** (26-12-2026): el mismo hueco visible para todos, medido en la malla. `pokemon_3d.md`, «Distancia del seguidor».
 - **Ajuste.** `BodyBoxScale` (nodo `PokemonFollower`): 1 = tamaño visible; más bajo, pasa rozando.
 - La caja solo ve las colisiones del mapa: un árbol o un edificio sin colisión no cuenta.
 - Pruebas: `Tools/Pokemon/test_follower_narrow.gd` (primeros pasos y pasillo de 1,3 m con todo el equipo),

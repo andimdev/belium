@@ -25,6 +25,7 @@ Viento="*res://Scripts/World/wind_manager.gd"
 Rendimiento="*res://Scripts/Debug/performance_overlay.gd"
 Partida="*res://Source/Save/SaveService.cs"
 ControlJugador="*res://Source/World/Movement/PlayerControlService.cs"
+Clima="*res://Source/Weather/WeatherService.cs"
 
 [display]
 

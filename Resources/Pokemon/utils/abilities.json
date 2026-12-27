@@ -71,5 +71,16 @@
     "effects": [
       { "kind": "damage_dealt", "multiplier": 1.3, "move_flags": ["contact"] }
     ]
+  },
+  "dreamland": {
+    "name": "Tierra de los sueños",
+    "description": "Al entrar al campo de batalla, duerme tanto a los Pokémon aliados como a los enemigos."
+  },
+  "dark_energy": {
+    "name": "Energía Maligna",
+    "description": "Aumenta la potencia de los ataques de tipo Siniestro si el rival está dormido.",
+    "effects": [
+      { "kind": "damage_dealt", "multiplier": 1.5, "types": ["dark"], "when": { "target_status": "sleep" } }
+    ]
   }
 }

@@ -39,8 +39,6 @@ extends Resource
 @export_range(0.3, 10.0, 0.05) var line_lifetime := 3.4
 ## Cuánto se ondula la línea hacia los lados, en metros.
 @export_range(0.0, 2.0, 0.01) var line_wave_amplitude := 0.32
-## Distancia entre dos crestas de la onda, en metros.
-@export_range(0.5, 20.0, 0.1) var line_wave_length := 4.5
 ## Velocidad con la que la onda recorre la línea.
 @export_range(0.0, 10.0, 0.1) var line_wave_speed := 1.4
 ## Quiebres rápidos y bruscos de la línea (tormenta).
@@ -50,7 +48,7 @@ extends Resource
 const BLEND_PROPERTIES: Array[StringName] = [
 	&"strength", &"speed", &"gust_strength", &"gust_frequency", &"turbulence",
 	&"line_count", &"line_speed", &"line_length", &"line_width", &"line_opacity",
-	&"line_lifetime", &"line_wave_amplitude", &"line_wave_length",
+	&"line_lifetime", &"line_wave_amplitude",
 	&"line_wave_speed", &"line_jitter",
 ]
 

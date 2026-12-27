@@ -7,8 +7,7 @@
   "player_character": "cynthia_grown",
   "story_id": "cynthia",
   "world": {
-	"calendar": { "year": 1, "season": "spring", "day": 1, "minute": 480 },
-	"weather_by_zone": {}
+	"calendar": { "year": 1, "season": "spring", "day": 1, "minute": 480 }
   },
   "character": {
 	"location": {
@@ -58,7 +57,7 @@
 	"follower": "c0350001",
 	"boxes": [],
 	"daycare": { "slots": [], "egg_ready": false, "steps": 0 },
-	"bag": { "medicine": [], "key_items": [], "consumables": [] },
+	"bag": { "medicine": [], "balls": [], "key_items": [], "consumables": [] },
 	"pokedex": { "seen": [], "caught": [] },
 	"badges": []
   },

@@ -2,10 +2,10 @@ extends SceneTree
 ## Prueba: al elegir otro seguidor, el que está fuera vuelve a su Poké Ball (rayo rojo, luz blanca, se encoge y
 ## desaparece en un destello) y después sale el nuevo con su aparición (PokemonSummonEffect3D.PlayRecall).
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_recall.gd
-## Usa la partida real solo en memoria (SetFollower, sin guardar): Metagross (c0376001) → el quinto del equipo.
+## Usa la partida real solo en memoria (SetFollower, sin guardar): el segundo del equipo → el quinto.
 
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
-const FIRST := "c0376001"
+var _first := {}	# resumen del segundo del equipo
 var _second := {}	# resumen del quinto del equipo
 var _ok := 0
 var _fail := 0
@@ -42,7 +42,8 @@ func _run() -> void:
 		_finish()
 		return
 	var original := str(partida.call(&"GetFollower"))
-	_check(bool(partida.call(&"SetFollower", FIRST)), "Metagross puede ser seguidor")
+	_first = (partida.call(&"GetPartySummary") as Array)[1]
+	_check(bool(partida.call(&"SetFollower", _first["uid"])), "el primero puede ser seguidor")
 	_second = (partida.call(&"GetPartySummary") as Array)[4]
 
 	var world := Node3D.new()
@@ -59,11 +60,11 @@ func _run() -> void:
 	if follower == null:
 		_finish()
 		return
-	_check(await _wait_out(follower), "Metagross sale y se ve")
+	_check(await _wait_out(follower), "el primero sale y se ve")
 	var view := follower.get(&"View") as Node3D
 	var summon := follower.get_node(^"Summon")
 	var base_scale := view.scale.x
-	_check(str(view.get(&"SpeciesId")) == "pm0376", "primero está Metagross (%s)" % view.get(&"SpeciesId"))
+	_check(str(view.get(&"SpeciesId")) == str(_first["species"]), "primero está el primero (%s)" % view.get(&"SpeciesId"))
 
 	# Cambio de seguidor: primero vuelve el que está fuera.
 	partida.call(&"SetFollower", _second["uid"])
@@ -78,7 +79,7 @@ func _run() -> void:
 		await process_frame
 		if bool(follower.get(&"IsRecalling")):
 			recalling_seen = true
-			if str(view.get(&"SpeciesId")) != "pm0376":
+			if str(view.get(&"SpeciesId")) != str(_first["species"]):
 				old_species_during = false
 			if view.visible:
 				min_scale = minf(min_scale, view.scale.x)

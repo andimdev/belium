@@ -221,7 +221,7 @@ public partial class PokemonView3D : Node3D
 	public int BlinkCount { get; private set; }
 
 	/// <summary>
-	/// Da luz de noche, a la vez que las luces del mapa, si su especie la tiene (<c>visual.light</c>). En los menús, false.
+	/// Da luz a su alrededor, a cualquier hora, si su especie la tiene (<c>visual.light</c>). En los menús, false.
 	/// </summary>
 	[Export] public bool EmitsMapLight { get; set; } = true;
 

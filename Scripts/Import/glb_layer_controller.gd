@@ -62,8 +62,9 @@ const LOOP_SUFFIXES := ["-loop", "_loop"]
 ## Asigna el nodo Sky/TimeOfDay del mapa; no modifica su velocidad ni System Sync.
 @export_node_path("TimeOfDay") var time_of_day_path: NodePath
 ## Franja [encendido, apagado). Puede atravesar medianoche; horas iguales = apagado.
-@export_range(0, 23, 1) var window_lights_on_hour: int = 18
-@export_range(0, 23, 1) var window_lights_off_hour: int = 7
+## Con el autoload Clima manda la estación (set_window_lights_hours); esto queda para mapas sin él.
+@export_range(0.0, 23.99, 0.01) var window_lights_on_hour := 18.0
+@export_range(0.0, 23.99, 0.01) var window_lights_off_hour := 7.0
 ## Duración del fundido al cambiar de franja. La carga inicial sigue siendo inmediata.
 @export_range(0.0, 5.0, 0.1) var window_lights_fade_seconds := 1.0
 ## Luces o grupos Node3D externos al GLB que comparten el horario de las ventanas.
@@ -184,6 +185,15 @@ func refresh_window_lighting() -> void:
 	_apply_window_lighting(hour, true)
 
 
+## Cambia la franja [encendido, apagado) y aplica enseguida la que toca a esta hora.
+func set_window_lights_hours(on_hour: float, off_hour: float) -> void:
+	if is_equal_approx(on_hour, window_lights_on_hour) and is_equal_approx(off_hour, window_lights_off_hour):
+		return
+	window_lights_on_hour = on_hour
+	window_lights_off_hour = off_hour
+	refresh_window_lighting()
+
+
 func _get_system_hour() -> float:
 	var system_time := Time.get_time_dict_from_system()
 	return (
@@ -196,7 +206,7 @@ func _get_system_hour() -> float:
 func _on_window_clock_changed(hour: float) -> void:
 	if automatic_window_lights:
 		# Una señal atrasada de Sky3D nunca debe volver a encender los focos
-		# después de que el reloj real ya haya cruzado las 07:00.
+		# después de que el reloj real ya haya cruzado la hora de apagado.
 		_apply_window_lighting(_get_system_hour() if _time_of_day.system_sync else hour)
 
 
@@ -347,6 +357,11 @@ func has_layer(layer: String) -> bool:
 		return false
 	var patterns: Array = layers[layer]
 	return not _get_nodes("layer:" + layer, patterns, null).is_empty()
+
+
+## Nodos de una capa (por ejemplo "snow"), para cambiarles el material sin conocer el GLB.
+func get_layer_nodes(layer: String) -> Array:
+	return _get_nodes("layer:" + layer, layers[layer], null) if layers.has(layer) else []
 
 
 ## Deja visible solo `variant` dentro de `group` (por ejemplo "season" -> "autumn").

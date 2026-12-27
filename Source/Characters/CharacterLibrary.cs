@@ -27,6 +27,10 @@ public static class CharacterLibrary
 		return CharacterCatalog.Parse(file.GetAsText());
 	}
 
+	/// <summary>Nombre visible de un personaje, o "" si no está en el catálogo.</summary>
+	public static string DisplayName(string characterId) =>
+		characterId != null && Catalog.Characters.TryGetValue(characterId, out CharacterDefinition def) ? def.DisplayName : "";
+
 	/// <summary>Olvida lo cargado (pruebas, o tras editar el JSON con el juego abierto).</summary>
 	public static void ClearCache()
 	{

@@ -15,12 +15,12 @@ namespace Belium.Pokemon.Overworld;
 /// Quién sigue: <c>character.follower</c> de la partida (autoload Partida). No sigue si está debilitado (y nadie lo
 /// sustituye), si es un huevo o si su especie tiene <c>visual.overworld.follow: false</c> (Wailmer, Wailord).
 ///
-/// Cómo sigue: recorre el mismo camino que el jugador (medido en metros sobre ese camino), con dos distancias pedidas
-/// por Andi (11-12-2026): en reposo queda a <see cref="RestCellsBehind"/> casillas (las que pide su tamaño para no
-/// tocar al jugador; Milotic 2) y caminando a <see cref="WalkCellsBehind"/> (reposo × <see cref="DistanceFactor"/>;
-/// Milotic 3). Cuando el jugador echa a andar, el Pokémon espera quieto hasta que la distancia llega a la de caminar y
+/// Cómo sigue: recorre el mismo camino que el jugador (medido en metros sobre ese camino), con dos distancias:
+/// en reposo queda a <see cref="RestCellsBehind"/> casillas y caminando a <see cref="WalkCellsBehind"/>. Salen de cuánto
+/// sobresale su cuerpo hacia el jugador, no de su tamaño total (<see cref="PokemonFollowerReach"/>): todos van tan cerca
+/// como la línea de Squirtle sin tocarlo (Andi, 26-12-2026). Cuando el jugador echa a andar, el Pokémon espera quieto hasta que la distancia llega a la de caminar y
 /// desde ahí va a su ritmo (posición visual del jugador), sin alcanzarlo ni quedarse atrás. Cuando el jugador se
-/// detiene, el Pokémon avanza la casilla de más y vuelve a la de reposo. Escala real del modelo
+/// detiene, el Pokémon avanza lo que va de más y vuelve a la de reposo. Escala real del modelo
 /// (<c>visual.overworld.scale</c>, 1 por defecto), sin tamaño máximo.
 ///
 /// Animaciones (roles de <c>visual.animations</c>): <c>wait</c> en reposo; <c>walk</c> o <c>run</c> según el paso del
@@ -58,15 +58,10 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 
 	/// <summary>Jugador al que sigue. Vacío: el padre, o el primer <see cref="OverworldPlayer3D"/> del árbol.</summary>
 	[Export(PropertyHint.NodePathValidTypes, "OverworldPlayer3D")] public NodePath PlayerPath { get; set; } = new();
-	/// <summary>Casillas de separación mínimas en reposo (el tamaño del Pokémon puede pedir más).</summary>
+	/// <summary>Casillas de separación mínimas en reposo (el cuerpo del Pokémon puede pedir más).</summary>
 	[Export(PropertyHint.Range, "1,6,1")] public int MinimumCellsBehind { get; set; } = 1;
 	/// <summary>Casillas de separación máximas, también para Pokémon enormes.</summary>
 	[Export(PropertyHint.Range, "1,10,1")] public int MaximumCellsBehind { get; set; } = 6;
-	/// <summary>
-	/// Separación al caminar = separación en reposo × este factor (redondeado hacia arriba en .5). Andi (11-12-2026):
-	/// en reposo a 2 casillas y caminando a 3 (factor 1,5).
-	/// </summary>
-	[Export(PropertyHint.Range, "1,3,0.05")] public float DistanceFactor { get; set; } = 1.5f;
 	/// <summary>Segundos que tarda un giro de 90° (el clip turn_* se acelera para durar esto).</summary>
 	[Export(PropertyHint.Range, "0.15,2,0.05")] public float TurnDuration { get; set; } = 0.45f;
 	/// <summary>Peso máximo del clip turn_* sobre walk/run (0 = solo walk/run, 1 = solo el giro en torso y cabeza).</summary>
@@ -81,8 +76,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	public bool IsActive => _active && _view.Visible;
 	/// <summary>Casillas por detrás del jugador en reposo.</summary>
 	public int RestCellsBehind => _restCells;
-	/// <summary>Casillas por detrás del jugador mientras camina o corre.</summary>
-	public int WalkCellsBehind => _walkCells;
+	/// <summary>Casillas por detrás del jugador mientras camina o corre (de media en media).</summary>
+	public float WalkCellsBehind => _walkCells;
 	/// <summary>Distancia actual sobre el camino del jugador, en casillas (entre la de reposo y la de caminar).</summary>
 	public float CurrentCellsBehind => _player == null ? _restCells : (float)((PlayerPathDistance() - _followDistance) / _player.CellSize);
 	/// <summary>Esperando sitio libre (y al jugador quieto) para salir de la Poké Ball.</summary>
@@ -139,7 +134,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private bool _lastStepRunning;
 	private bool _running;
 	private int _restCells = 1;
-	private int _walkCells = 1;
+	private float _walkCells = 2;
+	private PokemonFollowerReach _reach;
+	private bool _settlesEarly;	// con la postura de andar o correr tocaría al jugador en reposo
 	private float _radius = 0.5f;
 
 	private float _yaw;
@@ -279,7 +276,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		}
 		if (_player == null)
 			return;
-		_view.LightFocus = _player;	// su luz de noche alumbra también por delante del jugador
+		_view.LightFocus = _player;	// su luz alumbra también por delante del jugador
 		_player.GridStepStarted += OnStepStarted;
 		_player.GridStepCompleted += OnStepCompleted;
 		if (_active && _view.Model != null)
@@ -396,6 +393,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		float stepSpeed = (walking ? _player.ActiveRunning : _lastStepRunning) ? _player.RunSpeed : _player.WalkSpeed;
 		double lag = walking ? _walkCells * (double)cell : System.Math.Max(_restCells * (double)cell, _restLagOverride);
 		double target = System.Math.Min(playerDistance - lag, playerDistance);
+		if (!walking)
+			target = ClearOfPlayer(target);
 		double limit = target;
 		if (!IsRidingHidden)
 		{
@@ -429,6 +428,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		}
 
 		bool moving = segment.Length() > 0.0005f;
+		// Estirado al correr no cabe a su distancia de reposo (Milotic, Mega-Venusaur…): se recoge justo antes de llegar.
+		bool settling = moving && !walking && _settlesEarly && limit - _followDistance <= stepSpeed * MoveBlend;
 		bool running = walking ? _player.ActiveRunning : _lastStepRunning;
 		_running = running;
 		if (moving)
@@ -466,7 +467,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 
 		string current = _view.CurrentAction;
 		bool oneShot = current is "roar" or "idle_1";
-		if (moving)
+		if (moving && !settling)
 		{
 			string role = running && _view.HasAction("run") ? "run" : "walk";
 			if (role != _appliedRole || oneShot)
@@ -855,7 +856,10 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		return Flat(last - first).Length() * scale / (float)animation.Length;
 	}
 
-	/// <summary>Radio horizontal del Pokémon en reposo (con sus huesos) y casillas de separación que necesita.</summary>
+	/// <summary>
+	/// Radio horizontal del Pokémon en reposo (con sus huesos; hierba, efectos e interacción) y casillas de separación, que
+	/// solo dependen de lo que sobresale hacia el jugador.
+	/// </summary>
 	private void MeasureSize()
 	{
 		Skeleton3D skeleton = VisibleSkeleton();
@@ -863,8 +867,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		if (skeleton == null)
 		{
 			_radius = 0.5f;
-			_restCells = MinimumCellsBehind;
-			_walkCells = WalkCellsFor(_restCells);
+			SetCells(FindReach(_radius, _radius), cell);
 			return;
 		}
 		Aabb? box = null;
@@ -884,17 +887,44 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		foreach (Vector3 corner in new[] { b.Position, b.End, new Vector3(b.Position.X, 0, b.End.Z), new Vector3(b.End.X, 0, b.Position.Z) })
 			reach = Mathf.Max(reach, Flat(corner).Length());
 		_radius = reach * 1.1f;
-		// El jugador ocupa ~0,35 m alrededor de su casilla; el Pokémon debe quedar detrás sin tocarlo.
-		int cells = Mathf.CeilToInt((_radius + 0.35f) / cell - 0.05f);
-		_restCells = Mathf.Clamp(cells, MinimumCellsBehind, Mathf.Max(MinimumCellsBehind, MaximumCellsBehind));
-		_walkCells = WalkCellsFor(_restCells);
+		SetCells(FindReach(b.End.Z, Mathf.Max(b.End.X, -b.Position.X)), cell);
 	}
 
-	/// <summary>Casillas al caminar: reposo × DistanceFactor (.5 hacia arriba), nunca menos que en reposo.</summary>
-	private int WalkCellsFor(int restCells)
+	/// <summary>Lo que sobresale por delante: medido (follower_reach.json) o, si falta, según sus huesos.</summary>
+	private PokemonFollowerReach FindReach(float bonesFront, float bonesSide)
 	{
-		int cells = Mathf.FloorToInt(restCells * DistanceFactor + 0.5f);
-		return Mathf.Clamp(cells, restCells, Mathf.Max(restCells, MaximumCellsBehind));
+		string id = _species?.ResourceId ?? "";
+		return PokemonFollowerReach.TryGet(id, _view.Form, _view.Gender, _viewScale.X, out PokemonFollowerReach reach)
+			? reach : PokemonFollowerReach.FromBones(id, bonesFront, bonesSide);
+	}
+
+	/// <summary>
+	/// Con el jugador parado justo después de una esquina, las casillas del camino están más cerca en línea recta y un cuerpo ancho lo
+	/// tocaría de lado: se queda un poco más atrás, lo justo. En línea recta no cambia nada.
+	/// </summary>
+	private double ClearOfPlayer(double distance)
+	{
+		const double Step = 0.05;
+		double farthest = distance - _player.CellSize * 2;
+		double clear = distance;
+		while (clear > _followDistance && clear > farthest)
+		{
+			Vector3 point = PathPoint(clear, out Vector3 direction);
+			float yaw = direction.LengthSquared() > 1e-6f ? YawOf(GridDirection(direction)) : _yaw;
+			// Ya girado y a medio girar: al doblar la esquina las alas barren hacia el jugador.
+			if (!TouchesPlayer(point, yaw, _player.GlobalPosition) && !TouchesPlayer(point, PathYaw(clear), _player.GlobalPosition))
+				break;
+			clear -= Step;
+		}
+		return clear;
+	}
+
+	private void SetCells(PokemonFollowerReach reach, float cell)
+	{
+		_reach = reach;
+		_restCells = Mathf.Clamp(reach.RestCells(cell), MinimumCellsBehind, Mathf.Max(MinimumCellsBehind, MaximumCellsBehind));
+		_walkCells = Mathf.Clamp(reach.WalkCells(cell, _restCells), _restCells, Mathf.Max(_restCells, MaximumCellsBehind));
+		_settlesEarly = reach.TouchesWhenArriving(cell, _restCells);
 	}
 
 	private Skeleton3D VisibleSkeleton()

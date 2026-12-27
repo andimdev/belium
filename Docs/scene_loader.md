@@ -6,21 +6,22 @@ el valor `INITIAL_SCENE_ID` decide qué interfaz se abre primero.
 ## Registrar escenas
 
 Las escenas habituales pueden añadirse a `INITIAL_SCENES` en
-`Scripts/SceneLoader/scene_loader.gd`:
+`Scripts/SceneLoader/scene_loader.gd`. Los nombres de los ejemplos son inventados; las
+carpetas son las del proyecto (`Scenes/Interface`, `Scenes/GUI` y `Maps`):
 
 ```gdscript
 &"main_menu": {
-	"path": "res://Scenes/UI/main_menu.tscn",
+	"path": "res://Scenes/Interface/main_menu.tscn",
 	"category": SceneCategory.INTERFACE,
 	"transition": &"fade",
 },
 &"route_01": {
-	"path": "res://Scenes/Maps/route_01.tscn",
+	"path": "res://Maps/route_01.tscn",
 	"category": SceneCategory.MAP,
 	"transition": &"fade",
 },
 &"pause_menu": {
-	"path": "res://Scenes/UI/pause_menu.tscn",
+	"path": "res://Scenes/GUI/pause_menu.tscn",
 	"category": SceneCategory.OVERLAY,
 	"transition": &"fade",
 },
@@ -31,7 +32,7 @@ También es posible registrarlas dinámicamente:
 ```gdscript
 SceneLoader.register_scene(
 	&"laboratory",
-	"res://Scenes/Maps/laboratory.tscn",
+	"res://Maps/laboratory.tscn",
 	SceneLoader.SceneCategory.MAP
 )
 ```

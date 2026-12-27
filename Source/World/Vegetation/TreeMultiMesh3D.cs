@@ -50,7 +50,7 @@ public partial class TreeMultiMesh3D : Node3D
 	private float _edgeGapDegrees = 100f;
 	private int _edgeRows = 1;
 	private bool _useWind = true;
-	private float _windStrength = 0.03f;
+	private float _windStrength = 0.042f;
 	private float _windSpeed = 1.2f;
 	private float _windMinHeight = 0.6f;
 	private Vector2 _windDirection = new(0.7071f, 0.7071f);

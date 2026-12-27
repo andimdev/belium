@@ -1,0 +1,107 @@
+{
+  "master_ball": {
+    "name": "Master Ball",
+    "source": "item_0001",
+    "category": "item",
+    "sub_category": "standard_balls",
+    "pocket": "balls",
+    "description": "La Poké Ball definitiva. Captura cualquier Pokémon salvaje y no falla nunca.",
+    "props": {
+      "is_countable": true,
+      "is_consumable": true,
+      "is_holdable": true,
+      "is_evolutive_item": false,
+      "price": null,
+      "can_be_bought": false,
+      "can_be_traded": true,
+      "when_usable": "combat"
+    },
+    "effects": [
+      { "kind": "catch_rate", "guaranteed": true }
+    ]
+  },
+  "ultra_ball": {
+    "name": "Ultra Ball",
+    "source": "item_0002",
+    "category": "item",
+    "sub_category": "standard_balls",
+    "pocket": "balls",
+    "description": "Poké Ball de rendimiento superior. Tiene índice de captura mayor al de la Super Ball.",
+    "props": {
+      "is_countable": true,
+      "is_consumable": true,
+      "is_holdable": true,
+      "is_evolutive_item": false,
+      "price": 80,
+      "can_be_bought": true,
+      "can_be_traded": true,
+      "when_usable": "combat"
+    },
+    "effects": [
+      { "kind": "catch_rate", "multiplier": 2.0 }
+    ]
+  },
+  "great_ball": {
+    "name": "Super Ball",
+    "source": "item_0003",
+    "category": "item",
+    "sub_category": "standard_balls",
+    "pocket": "balls",
+    "description": "Poké Ball de alto rendimiento. Tiene índice de captura mayor al de la Poké Ball.",
+    "props": {
+      "is_countable": true,
+      "is_consumable": true,
+      "is_holdable": true,
+      "is_evolutive_item": false,
+      "price": 60,
+      "can_be_bought": true,
+      "can_be_traded": true,
+      "when_usable": "combat"
+    },
+    "effects": [
+      { "kind": "catch_rate", "multiplier": 1.5 }
+    ]
+  },
+  "poke_ball": {
+    "name": "Poké Ball",
+    "source": "item_0004",
+    "category": "item",
+    "sub_category": "standard_balls",
+    "pocket": "balls",
+    "description": "Dispositivo con diseño capsular que captura Pokémon salvajes. Se lanza como una bola contra el blanco.",
+    "props": {
+      "is_countable": true,
+      "is_consumable": true,
+      "is_holdable": true,
+      "is_evolutive_item": false,
+      "price": 20,
+      "can_be_bought": true,
+      "can_be_traded": true,
+      "when_usable": "combat"
+    },
+    "effects": [
+      { "kind": "catch_rate", "multiplier": 1.0 }
+    ]
+  },
+  "premier_ball": {
+    "name": "Honor Ball",
+    "source": "item_0005",
+    "category": "item",
+    "sub_category": "standard_balls",
+    "pocket": "balls",
+    "description": "Poké Ball algo singular que se creó para conmemorar algún acontecimiento.",
+    "props": {
+      "is_countable": true,
+      "is_consumable": true,
+      "is_holdable": true,
+      "is_evolutive_item": false,
+      "price": null,
+      "can_be_bought": false,
+      "can_be_traded": true,
+      "when_usable": "combat"
+    },
+    "effects": [
+      { "kind": "catch_rate", "multiplier": 1.0 }
+    ]
+  }
+}

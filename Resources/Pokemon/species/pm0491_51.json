@@ -1,0 +1,102 @@
+{
+  "format_version": 1,
+  "species_id": "pm0491",
+  "national_dex": 491,
+  "regional_dex": null,
+  "display_name": "Mega-Darkrai",
+
+  "species": {
+    "types": ["dark"],
+    "base_stats": { "hp": 78, "attack": 130, "defense": 111, "special_attack": 130, "special_defense": 90, "speed": 100 },
+    "abilities": { "normal": ["dreamland"], "hidden": "dark_energy" },
+    "growth_rate": "slow",
+    "base_exp_yield": 295,
+    "ev_yield": { "special_attack": 2, "speed": 1 },
+    "catch_rate": null,
+    "base_friendship": null,
+    "gender_ratio_female": null,
+    "egg_groups": ["undiscovered"],
+    "egg_cycles": null,
+    "wild_held_items": [],
+    "evolves_from": "pm0491",
+    "evolutions": []
+  },
+
+  "learnset": {
+    "evolution": null,
+    "level_up": [],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "pokedex": {
+    "category": "Pokémon Oscuridad",
+    "description": "Su poder oscuro cubre el sol y sume en tinieblas todo a su alrededor. Nada ni nadie puede escapar de su ojo maligno.",
+    "height_m": 3,
+    "weight_kg": 240,
+    "habitat": null
+  },
+
+  "forms": {
+    "default": "mega",
+    "list": []
+  },
+
+  "visual": {
+    "gender_differences": false,
+    "model_variants": null,
+    "animations": {
+      "wait":             "battlewait01_loop",
+      "wait_battle":      "battlewait01_loop",
+      "idle_1":           null,
+      "idle_2":           null,
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           null,
+      "step_out":         { "start": "stepout01_start", "main": "stepout01", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            null,
+      "eat":              null,
+      "eat_2":            null,
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          null,
+      "attack_1":         "attack01",
+      "attack_2":         { "start": "attack03_start", "loop": "attack03_loop", "end": "attack03_end" },
+      "range_attack":     "rangeattack01",
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      null,
+      "rush":             null,
+      "rush_land":        null,
+      "damage":           "damage01",
+      "damage_effective": "damage02",
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             null,
+      "notice":           null,
+      "hate":             null,
+      "eye":              "eye01",
+      "iris":             null,
+      "mouth":            null,
+      "addition_base":    null,
+      "turn_0":           "turn_r000",
+      "turn_move_left":   "turnmove01_l090",
+      "turn_move_right":  "turnmove01_r090",
+      "step_in":          { "start": "stepin01_start", "main": "stepin01", "end": "stepin01_end" },
+      "step_in_2":        null,
+      "step_out_2":       null,
+      "step_left":        null,
+      "step_right":       null,
+      "charge":           "charge01_loop",
+      "mega_appeal":      "megaappeal01"
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.1, "walk_speed": 1.0, "run_speed": 4.0 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

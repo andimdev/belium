@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" uid="uid://d0v4eoglrorwr" path="res://Scenes/GUI/menu.tscn" id="3_menu"]
 [ext_resource type="PackedScene" uid="uid://c2iuxyxklkjmg" path="res://Scenes/GUI/dialogue_panel.tscn" id="4_dialogue_panel"]
 [ext_resource type="Script" uid="uid://cuj25uy2ksn2i" path="res://Scripts/Dialogue/dialogue_runner.gd" id="5_dialogue_runner"]
+[ext_resource type="PackedScene" path="res://Scenes/GUI/time_card.tscn" id="6_time_card"]
+[ext_resource type="PackedScene" path="res://Scenes/GUI/character_card.tscn" id="7_character_card"]
 
 [node name="UIRoot" type="CanvasLayer" unique_id=1595116367]
 layer = 100
@@ -19,16 +21,22 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
+[node name="Menu" parent="Interface" unique_id=62728553 instance=ExtResource("3_menu")]
+visible = false
+layout_mode = 1
+
+[node name="TimeCard" parent="Interface" instance=ExtResource("6_time_card")]
+layout_mode = 0
+
+[node name="CharacterCard" parent="Interface" instance=ExtResource("7_character_card")]
+layout_mode = 1
+
 [node name="TooltipPlace" parent="Interface" unique_id=890572983 instance=ExtResource("2_tooltip")]
 layout_mode = 0
 offset_left = 25.0
 offset_top = -112.0
 offset_right = 401.0
 offset_bottom = -12.0
-
-[node name="Menu" parent="Interface" unique_id=62728553 instance=ExtResource("3_menu")]
-visible = false
-layout_mode = 1
 
 [node name="DialoguePanel" parent="Interface" unique_id=1122173239 instance=ExtResource("4_dialogue_panel")]
 visible = false

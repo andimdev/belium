@@ -16,6 +16,7 @@ public partial class PartyNameHeader : Control
 
 	private Label _name;
 	private string _gender = "";
+	private string _ball = PartyTheme.DefaultBall;
 
 	public override void _Ready()
 	{
@@ -35,7 +36,7 @@ public partial class PartyNameHeader : Control
 		AddChild(_name);
 	}
 
-	public void SetPokemon(string name, string genderKey)
+	public void SetPokemon(string name, string genderKey, string ballId = PartyTheme.DefaultBall)
 	{
 		_name.Text = name.ToUpperInvariant();
 		// Un nombre largo («Mega-Charizard X») baja de tamaño hasta caber entero.
@@ -45,6 +46,7 @@ public partial class PartyNameHeader : Control
 			size--;
 		_name.LabelSettings.FontSize = size;
 		_gender = genderKey;
+		_ball = ballId;
 		QueueRedraw();
 	}
 
@@ -62,7 +64,7 @@ public partial class PartyNameHeader : Control
 		{
 			new Vector2(AccentWidth - 2, 0), new Vector2(AccentWidth + 22, 0), new Vector2(AccentWidth, HeaderSize.Y),
 		}, PartyTheme.PanelDark);
-		PartyTheme.DrawPokeBall(this, new Vector2(AccentWidth * 0.5f + 3, HeaderSize.Y * 0.5f), 15);
+		PartyTheme.DrawPokeBall(this, new Vector2(AccentWidth * 0.5f + 3, HeaderSize.Y * 0.5f), 15, ballId: _ball);
 		PartyTheme.DrawGender(this, new Vector2(HeaderSize.X - 24, HeaderSize.Y * 0.5f), 12, _gender);
 	}
 }

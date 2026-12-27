@@ -1,7 +1,8 @@
 class_name WorldEnvironmentManager
 extends Node
 
-## Ambiente global de mapas basado en la hora local del dispositivo.
+## Ambiente global de los mapas 2D según la hora del juego (autoload «Clima»); sin un
+## mapa 3D activo usa la hora local del dispositivo. El clima de los mapas 3D es de Clima.
 ## Las anulaciones regionales permiten sumar lluvia, nieve, arena u otros
 ## estados sin acoplarlos a una escena concreta.
 
@@ -67,13 +68,7 @@ func refresh_from_system_time(
 	force: bool = false,
 	apply_immediately: bool = false
 ) -> void:
-	var time := Time.get_time_dict_from_system()
-	var seconds_of_day := (
-		int(time.get("hour", 0)) * 3600
-		+ int(time.get("minute", 0)) * 60
-		+ int(time.get("second", 0))
-	)
-	var period := _get_period_for_second_of_day(seconds_of_day)
+	var period := _get_period_for_second_of_day(_get_second_of_day())
 	if not force and period == _current_period:
 		return
 	var previous_period := _current_period
@@ -81,6 +76,19 @@ func refresh_from_system_time(
 	_apply_active_profile(
 		previous_period != period,
 		0.0 if apply_immediately else FILTER_TRANSITION_DURATION
+	)
+
+
+func _get_second_of_day() -> int:
+	var clima := get_node_or_null(^"/root/Clima")
+	var game_hour: float = clima.call(&"GetHour") if clima != null else -1.0
+	if game_hour >= 0.0:
+		return int(game_hour * 3600.0)
+	var time := Time.get_time_dict_from_system()
+	return (
+		int(time.get("hour", 0)) * 3600
+		+ int(time.get("minute", 0)) * 60
+		+ int(time.get("second", 0))
 	)
 
 

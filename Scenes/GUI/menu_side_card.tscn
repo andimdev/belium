@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Scripts/menu_side_card.gd" id="1_card"]
+[ext_resource type="FontFile" uid="uid://bfrm17shhfj72" path="res://Resources/Font/SmoochSans-Regular.ttf" id="2_font"]
+[ext_resource type="Shader" uid="uid://dpqlolwbuwhk" path="res://Shaders/menu_icon_silhouette.gdshader" id="3_icon_shader"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_card"]
+bg_color = Color(0.96, 0.97, 0.98, 1)
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_detail = 10
+shadow_color = Color(0.02, 0.02, 0.04, 0.48)
+shadow_size = 7
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_card_icon"]
+shader = ExtResource("3_icon_shader")
+shader_parameter/icon_color = Color(1, 1, 1, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_card_title"]
+font = ExtResource("2_font")
+font_size = 28
+font_color = Color(1, 1, 1, 1)
+outline_size = 2
+outline_color = Color(0.12, 0.07, 0.14, 0.58)
+shadow_color = Color(0, 0, 0, 0.34)
+shadow_offset = Vector2(1, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_card_key"]
+bg_color = Color(0.949, 0.145, 0.243, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="LabelSettings" id="LabelSettings_card_key"]
+font = ExtResource("2_font")
+font_size = 26
+font_color = Color(1, 1, 1, 1)
+outline_size = 2
+outline_color = Color(1, 1, 1, 0.6)
+
+[node name="MenuSideCard" type="Control"]
+custom_minimum_size = Vector2(184, 58)
+layout_mode = 3
+anchors_preset = 0
+offset_right = 184.0
+offset_bottom = 58.0
+mouse_filter = 2
+script = ExtResource("1_card")
+
+[node name="Card" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_card")
+
+[node name="Accent" type="Polygon2D" parent="."]
+color = Color(0.949, 0.145, 0.243, 1)
+antialiased = true
+polygon = PackedVector2Array(0, 5, 136, 5, 114, 53, 0, 53)
+
+[node name="Icon" type="TextureRect" parent="."]
+material = SubResource("ShaderMaterial_card_icon")
+layout_mode = 0
+offset_left = 14.0
+offset_top = 13.0
+offset_right = 46.0
+offset_bottom = 45.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 0
+offset_left = 55.0
+offset_top = 5.0
+offset_right = 121.0
+offset_bottom = 53.0
+mouse_filter = 2
+text = "Opción"
+label_settings = SubResource("LabelSettings_card_title")
+vertical_alignment = 1
+
+[node name="Key" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 138.0
+offset_top = 12.0
+offset_right = 172.0
+offset_bottom = 46.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_card_key")
+
+[node name="Label" type="Label" parent="Key"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = "Q"
+label_settings = SubResource("LabelSettings_card_key")
+horizontal_alignment = 1
+vertical_alignment = 1

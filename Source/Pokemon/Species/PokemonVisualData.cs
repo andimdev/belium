@@ -42,7 +42,7 @@ public sealed class PokemonVisualData
 	/// <summary>Igual que <see cref="OverworldWalkSpeed"/> para el clip de correr (<c>visual.overworld.run_speed</c>).</summary>
 	public float OverworldRunSpeed { get; init; }
 
-	/// <summary>Luz que da de noche (<c>visual.light</c>), o null si el json no la trae.</summary>
+	/// <summary>Luz que da, siempre encendida (<c>visual.light</c>), o null si el json no la trae.</summary>
 	public PokemonLightData Light { get; init; }
 
 	/// <summary>Roles de animación por nombre (<c>wait</c>, <c>walk</c>, <c>sleep</c>…).</summary>

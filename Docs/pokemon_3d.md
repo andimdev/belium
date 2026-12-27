@@ -14,13 +14,14 @@ no está integrado hasta tener todos los puntos hechos o marcados como «no apli
 3. **Materiales:** `.glb` → importar → extractor → generador → importar (§Herramientas), con `animation/fps=60`. Todos los materiales del cuerpo
    y los ojos deben salir como `ShaderMaterial`; ojos y iris como en HOME.
 4. **Fuego visible:** shader de fuego que crepita, con humo ligero, pegado a su sitio en todas las animaciones (§Fuego).
-5. **Luz de noche:** `visual.light`, si Andi se la puso (§Luz de noche). Una sola luz, desde el Pokémon.
+5. **Luz propia:** `visual.light`, si Andi se la puso (§Luz de los Pokémon). Una sola luz, desde el Pokémon, siempre encendida.
 6. **Shiny:** `make_shiny_textures.py` y, si una zona no coincide con HOME, `retouch_shiny.py` (§Shiny). En las megas de Z-A, los
    materiales `_rare` del `.blend`. Comparar **cada zona** con HOME, no solo el color principal.
 7. **Color fiel al PNG:** ajuste propio en `color_fit.json`, normal y shiny (§Color fiel al PNG). Va después del shiny: si se cambia
    una textura shiny, hay que repetir el ajuste de ese shiny. **Mirar cada zona junto a HOME:** el medidor solo ve las zonas grandes y da por
    buenas otras que no lo están (en pm0006_51, una barriga cian).
-8. **Seguidor:** distancia en reposo y caminando, caja de colisión, patas sin patinar, mira hacia donde va el jugador, vuelve a la Poké Ball
+8. **Seguidor:** distancia igual que la línea de Squirtle, sin tocar a Cynthia (§Distancia del seguidor): ejecutar
+   `measure_follower_reach.gd` y `test_follower_contact.gd -- --only pmXXXX`. Caja de colisión, patas sin patinar, mira hacia donde va el jugador, vuelve a la Poké Ball
    si no cabe.
 9. **Pruebas:** la suya (`test_follower_<nombre>.gd`) y las de shiny, fuego, luz, parpadeo, menú, color y seguidor.
 10. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú, y mapa a las 12, a las 18:30 y a las 22.
@@ -238,18 +239,19 @@ vuelta a la Poké Ball no lo dispara. Capturas y comprobación (estrellas con sh
 - **Llama roja de Z-A (pm0006_52, 2026-12-26):** se detecta igual (un canal puede llegar a 1,00002: el umbral es 1,01), pero se satura menos
   (`WARM_SDR_DEPTH` 1,3): con el valor de la azul salía roja plana, sin la base amarilla de HOME.
 - **Llama junto a la cara:** `smoke_amount` en su material (0,4 en `fire_a` de pm0006_51) aclara solo su humo. Se conserva al regenerar.
-- **Varias llamas:** un `PokemonFlame3D` por malla. pm0006_51 tiene dos: `fire_a` (las dos de la boca) y `fire_b` (cola). De noche
-  alumbra una sola luz, la de `PokemonLight3D`.
+- **Varias llamas:** un `PokemonFlame3D` por malla. pm0006_51 tiene dos: `fire_a` (las dos de la boca) y `fire_b` (cola). Fuera
+  de la Poké Ball alumbra una sola luz, la de `PokemonLight3D`.
 - **Humo más o menos denso:** `opacity` en `pokemon_fire_smoke.gdshader`. **Luz:** `LightEnergy` en `PokemonFlame3D`.
 - **Pokémon nuevo:** `build_pokemon_assets.py` lo pone en los materiales `fire` (comprobado en los `.blend` de pm0004, pm0005,
   pm0006 y pm0390). Pendiente: Ponyta (pm0077) usa `FireCore*` y `FireMask*` en varias mallas; hay que añadir ese caso al integrarlo.
 - **Pruebas:** `test_pokemon_fire.gd` (headless) y `test_fire_shots.gd` (con ventana, de día y de noche). Mirarlo también en
   el mapa: a esa distancia la llama ocupa unos pocos píxeles.
 
-## Luz de noche (`visual.light`, 2026-12-25)
+## Luz de los Pokémon (`visual.light`, 2026-12-25)
 
-**Regla de Andi:** un Pokémon con esta propiedad da luz, sea del tipo que sea, y se enciende y se apaga a la vez que las
-luces del mapa.
+**Regla de Andi (2026-12-26, sustituye a la de seguir el horario del mapa):** «Quita la limitación de las luces de los Pokémon que se apagan
+con las luces del mundo. Haz que los Pokémon que iluminen su luz esté siempre encendida.» Vale para cualquier Pokémon con esta propiedad, sea
+del tipo que sea.
 
 ```json
 "light": { "emits_light": true, "area_m": 3.5, "strength": "mid-low", "colors": ["yellow", "white"], "is_uniform": false }
@@ -267,18 +269,41 @@ luces del mapa.
 - `strength`: `low`, `mid-low`, `medium`, `mid-high` o `high`. La energía de cada una está en `Strengths` (`PokemonLight3D.cs`).
 - `colors`: el primero es el principal; los demás se mezclan con él. `white`, `yellow`, `orange`, `red`, `pink`, `purple`, `blue`,
   `cyan`, `green` o `"#rrggbb"`. Un nombre desconocido avisa en la consola.
-- `is_uniform`: `false` = parpadea y crepita, con intensidad y área variables (al compás de su llama si tiene). `true` = luz
-  fija. Si falta, fija.
+- `is_uniform`: `false` = la luz respira: sube y baja despacio, un 4 % como mucho, y se aviva un poco con los chasquidos (los de su llama
+  si tiene). Regla de Andi (2026-12-26): el parpadeo, «muchísimo más leve y sutil», nunca de golpe. La llama sí crepita. `true` = luz fija. Si falta, fija.
 - **Código:** `Source/Pokemon/Appearance/PokemonLight3D.cs`, que crea `PokemonView3D`. El foco va encima del
-  Pokémon. De noche sustituye a la luz tenue de `PokemonFlame3D`. No da sombras.
-- **Horario:** no tiene uno propio. `Source/World/Environment/MapNightLights.cs` pregunta al `GlbLayerController` de la zona (18:00 a
-  7:00 ahora), con el mismo fundido. Sin mapa no alumbra; en los menús, `EmitsMapLight = false`.
+  Pokémon. Sustituye a la luz tenue de `PokemonFlame3D`. No da sombras.
+- **Horario:** ninguno. Está encendida siempre que el Pokémon esté fuera de su Poké Ball, también de día y sin luces de mapa; las del
+  mapa siguen con su horario. En los menús, `EmitsMapLight = false`. De día, sobre un camino claro, el suelo de debajo se ve más claro (con
+  Mega-Charizard Y, de 235, 210, 189 a 255, 232, 207), sin llegar a blanco, y las sombras cercanas se suavizan.
 - **Formas y megas:** cada json lleva la suya; una forma con `overrides.visual.light` cambia la de la especie.
-- **Calibrar:** `test_light_map.gd` (con ventana) compara las 5 fuerzas en el mapa a las 22, fotografía el parpadeo y comprueba los
-  cruces de las 18:00 y las 07:00. Energías actuales: 1,7 / 2,6 / 3,6 / 4,8 / 6,2, con el
+- **Calibrar:** `test_light_map.gd` (con ventana) compara las 5 fuerzas en el mapa a las 22, fotografía el parpadeo y las 12:00, 18:30 y 22:00, y
+  comprueba que no cambia en los cruces de las 18:00 y las 07:00. Energías actuales: 1,7 / 2,6 / 3,6 / 4,8 / 6,2, con el
   foco a una altura de 0,35 × área (1,5 a 3,2 m) y atenuación 0,8. `test_light_area.gd` (con ventana) compara antes y ahora por metros y con 2, 3,5, 7 y 12 m,
   y mide el pelo del jugador (`--face up` es el peor caso).
 - **Pruebas:** `test_pokemon_light.gd` (headless) y `test_follower_map.gd -- --hour 22` (con ventana).
+
+## Distancia del seguidor (2026-12-26)
+
+**Regla de Andi:** «Estoy notando que hay algunos Pokémon que caminan muy por detrás de Cynthia, demasiado alejados. La proporción correcta debería
+ser como la línea evolutiva de Squirtle, que está a la distancia correcta y perfecta. ¿Podrías por favor corregir que absolutamente todos los
+Pokémon tengan esta proporción sin chocar con Cynthia?»
+
+- **Qué se iguala:** el hueco visible entre el Pokémon y Cynthia, no las casillas. Antes contaba el tamaño entero (alas y cola), y los de cola
+  larga iban demasiado lejos. Ahora cuenta solo lo que sobresale por delante, medido en la malla con sus animaciones.
+- **Datos:** `Resources/Pokemon/3D/follower_reach.json`, en metros desde el centro: `rest` (en `wait`), `still` (lo más que se estira parado: idle,
+  rugido), `move` (caminando o corriendo) y `side` (medio ancho). Lo escribe `measure_follower_reach.gd`. Con clave `_female` si ella es distinta.
+- **Cuenta** (`PokemonFollowerReach.cs`): hueco = casillas − medida − 0,35 (Cynthia). En reposo, las menos casillas enteras con hueco ≥ 0,15 y, al
+  estirarse, ≥ −0,13. Al andar, las menos medias casillas, una más que en reposo como mínimo, con hueco ≥ 0,85.
+- **`walk_min`:** mínimo al andar puesto a mano, para quien tocaría a Cynthia en una esquina. Solo Metagross (3,5: con 3, sus patas la rozaban).
+- **Al pararse tras una esquina** un Pokémon ancho la tocaba de lado: se queda lo justo más atrás (`ClearOfPlayer`). Y el que llega estirado de
+  correr se recoge un poco antes de pararse (`_settlesEarly`).
+- **Pokémon nuevo:** `GODOT --headless --path . -s res://Tools/Pokemon/measure_follower_reach.gd` (unos 10 s; `-- --check` solo compara) y
+  después `test_follower_contact.gd`. Sin su entrada, se mide por los huesos y avisa en la consola.
+- **Casillas (reposo/andar):** línea de Squirtle 1/2, 1/2, 2/3 y 2/3 (sin cambios); Mega-Charizard X y Y, Mega-Garchomp y Mega-Garchomp Z 2/3; Mega-Venusaur y
+  Milotic 2/3,5; Metagross 2/3,5; Giratina 4/5.
+- **Lo que queda:** al pararse justo en una esquina, Metagross y Spiritomb la rozan 12 y 5 fotogramas. Si Cynthia da la vuelta con la tecla
+  mantenida, pasa a través del Pokémon, como siempre; con Mega-Charizard Y dura algo más que antes (47 fotogramas en vez de 30).
 
 ## Color fiel al PNG (2026-12-26)
 
@@ -306,19 +331,26 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 - **Retocar una especie a mano:** cambiar su entrada y añadir `"manual": true`; el script ya no la toca. También se puede poner un parámetro
   de `color_fidelity` en un `.tres`: `build_pokemon_assets.py` lo conserva.
 - **En el mapa:** `--mode map [--lights mediodia,sombra,tarde,farol,noche]`. **Coste:** `--mode cost` (unos 0,05 ms con el modelo llenando la pantalla).
-- **Megas:** su PNG de HOME tiene id propio (pm0003_51 = 10033, pm0006_51 = 10034, pm0006_52 = 10035, pm0009_51 = 10036; shiny en `shiny_<id>.png`). Una mega nueva se añade a
+- **Megas:** su PNG de HOME tiene id propio (pm0003_51 = 10033, pm0006_51 = 10034, pm0006_52 = 10035, pm0009_51 = 10036, pm0445_51 = 10058, pm0445_52 = 10309; shiny en `shiny_<id>.png`). Una mega nueva se añade a
   `home_path` de `measure_pokemon_color.py`; sin eso se compara con el PNG de la forma normal.
 - **Cuando el ajuste no basta:** los tonos actúan en un margen de unos 20° y no tocan los grises. Si dos zonas tienen el mismo tono, o si un
   negro sale lavado, se corrige el color de la capa en `import_hints.json` (sRGB 0-1; el generador lo aplica y lo conserva):
   `"layer_colors": {"body_a": {"1": [0.235, 0.25, 0.27]}}`. Solo cambia el normal; el shiny va en su paleta. En las megas, cuya paleta se escribe desde
   los `_rare`, el shiny se corrige con `"layer_colors_shiny"`, mismo formato (pm0009_51, iris).
   Usado en pm0006_51 (cuerpo negro) y pm0003_51 (hojas de abajo).
-- **Manchas pequeñas o máscara del ojo distintas de HOME:** `retouch_normal.py` (`spots` y `eye_mask`; se añade la especie a `SPECIES`). Usado en pm0008 y pm0009.
+- **Manchas pequeñas o máscara del ojo distintas de HOME:** `retouch_normal.py` (`spots` y `eye_mask`; se añade la especie a `SPECIES`). Usado en pm0008 y pm0009. El cerco del ojo, con `ring` (pm0491).
+- **Ojo con otro diseño que el de HOME** (modelos de Z-A): `eye_disc` de la misma herramienta dibuja la máscara de cero. Usado en pm0445_51 y pm0445_52.
 - **Blancos teñidos:** la misma herramienta, con `whiten` (los tonos no sirven: no tocan los grises). Usado en pm0009.
 - **Pupila gris por el reflejo:** `"roughness": {"l_eye": 1.0, "r_eye": 1.0}` en `import_hints.json` (ojo mate). Usado en pm0009.
+- **Cuerpo pálido de tarde y de noche:** los modelos de Z-A con la máscara de brillo casi blanca (`*_spe_msk.png`) reflejan 4 veces lo normal.
+  `"specular": {"<material>": 0.5}` en `import_hints.json` lo baja, y `"roughness"` lo abre. Usado en pm0445_52 (alas).
+- **Una zona del shiny que sale de la textura y no de una capa:** `"albedo_shiny": {"<material>": "<png>"}` en `import_hints.json` pone otra textura solo
+  en la paleta shiny. El PNG lo crea `repaint` de `retouch_normal.py`. Usado en pm0445_51 (encías y lengua).
+- **Bordes de color borrosos o con flecos:** importar la máscara `*_lym.png` con `compress/high_quality=true` (BPTC). Usado en pm0445_52.
+- **Línea de otro color en el centro del lomo visto de lejos:** era el pliegue de la UV reflejada; el shader deja un píxel de margen (2026-12-26, para todos).
 - **Ajustados a mano:** los que llevan `"manual": true` en `color_fit.json`: pm0001, pm0006 (alas), pm0006_51 (alas y barriga), pm0006_52 (barriga; su
   shiny, piel), pm0003_51_shiny
-  (cuerpo y hojas), pm0350_shiny, pm0376_shiny y pm0407_shiny.
+  (cuerpo y hojas), pm0445_51 y su shiny (los tres tonos), pm0445_52 y su shiny (rojo o rosa, y amarillo), pm0350_shiny, pm0376_shiny y pm0407_shiny.
 - **Diferencias que quedan:** la cruz de pm0376_shiny es algo más amarilla que en HOME, y las hojas de abajo de pm0003_51_shiny, más claras.
 
 ## Herramientas
@@ -344,7 +376,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 
 - Forma 51 de `pm0006.json`; carpeta `3D/pm0006/pm0006_51/`. Mallas: cuerpo, ojos, lengua, `fire_a` y `fire_b`. Shiny de los materiales `_rare`.
 - 78 clips: 40 en tierra (`00xxx`, los que usan los roles) y 38 volando (`20xxx`, sin usar). Sin clips de dormir, comer ni reposo largo.
-- Caminar 0,81 m/s y correr 5,0 m/s. A 3 casillas en reposo y 5 caminando; caja 2,20 × 1,32 × 2,59 m. No cabe entre el laboratorio y el Centro
+- Caminar 0,81 m/s y correr 5,0 m/s. A 2 casillas en reposo y 3 caminando; caja 2,20 × 1,32 × 2,59 m. No cabe entre el laboratorio y el Centro
   Pokémon: vuelve a su Poké Ball.
 - Pruebas: `test_follower_mega_charizard_x.gd`. Capturas: `Tools/Pokemon/_shots/megax/`.
 - `charizardite_x` está en la ficha y en la partida, pero `utils/items.json` está vacío: el objeto aún no existe como tal.
@@ -352,7 +384,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 ## Mega-Charizard Y (pm0006_52, 2026-12-26)
 
 - Forma 52 de `pm0006.json`; carpeta `3D/pm0006/pm0006_52/`. Tres mallas; una sola llama, en la cola. Shiny de los materiales `_rare`.
-- 78 clips. Caminar 1,20 m/s y correr 7,20 m/s. A 4 casillas en reposo y 6 caminando; caja 2,73 × 1,50 × 3,8 m. Cabe en el 77 % de los pasos
+- 78 clips. Caminar 1,20 m/s y correr 7,20 m/s. A 2 casillas en reposo y 3 caminando; caja 2,73 × 1,50 × 3,8 m. Cabe en el 77 % de los pasos
   del pueblo (Mega-Charizard X, 85 %). No cabe entre el laboratorio y el Centro Pokémon: vuelve a su Poké Ball.
 - Color: la barriga comparte tono con la piel y salía beige; lleva un tercer tono a mano, igual que la piel del shiny. Diferencias que quedan:
   barriga algo menos saturada que en HOME; en el shiny, piel algo más clara e iris algo más rosado.
@@ -361,7 +393,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 
 ## Squirtle (pm0007, 2026-12-26)
 
-- Nodos sueltos con `*_ao.png`, como pm0001. Mallas: cuerpo, ojos y caparazón. Sin fuego ni luz de noche.
+- Nodos sueltos con `*_ao.png`, como pm0001. Mallas: cuerpo, ojos y caparazón. Sin fuego ni luz propia.
 - 86 clips: 52 en tierra (`00xxx`, los que usan los roles) y 34 nadando (`10xxx`, sin usar: caminar 0,89 m/s y correr 2,96 m/s).
 - **No usar `wildbool02_start` ni `wildbool02_loop`:** estiran las piernas. Viene así en el `.blend` (huesos `*_foot_index` desplazados), no es de la exportación.
 - Ojos: el `.blend` trae el iris rosa y la pupila gris. Iris rojo y pupila negra de HOME en `layer_colors` de `import_hints.json`.
@@ -374,7 +406,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 
 ## Wartortle (pm0008, 2026-12-26)
 
-- Mismos nodos y materiales que Squirtle (`*_ao.png`; los ojos no traen `*_msk.png`). Mallas: cuerpo, ojos y caparazón. Sin fuego ni luz de noche.
+- Mismos nodos y materiales que Squirtle (`*_ao.png`; los ojos no traen `*_msk.png`). Mallas: cuerpo, ojos y caparazón. Sin fuego ni luz propia.
 - 83 clips: 49 en tierra (`00xxx`, los que usan los roles) y 34 nadando (`10xxx`, sin usar). Ninguno deforma el modelo.
 - Ojos: iris castaño y pupila negra de HOME en `layer_colors` de `import_hints.json`. El iris está puesto más apagado que en HOME porque el tono del
   caparazón de `color_fit.json` también lo mueve: si se cambia ese tono, hay que recalcular el iris (y `P8_IRIS` en `retouch_shiny.py`).
@@ -393,7 +425,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 ## Blastoise (pm0009, 2026-12-26)
 
 - Mallas: cuerpo, ojos, caparazón con cañones y `jet`. **`jet` es el chorro de agua de los cañones:** es la única que usa el material `body_c` y está
-  oculta en `import_hints.json`. Ningún clip la enseña; servirá para los ataques de agua. Sin fuego ni luz de noche.
+  oculta en `import_hints.json`. Ningún clip la enseña; servirá para los ataques de agua. Sin fuego ni luz propia.
 - 80 clips: 52 en tierra (`00xxx`) y 28 nadando (`10xxx`, sin usar). `10030_walk01_loop` y `10100_run01_loop` estiran las patas (×2,1) ya en el
   `.blend`: mirarlos antes de usarlos en el agua.
 - Ojos como en HOME (casi negros, iris castaño abajo; verde en el shiny): `eye_mask` de `retouch_normal.py`. En su máscara el iris es el canal 2 y lo
@@ -409,7 +441,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 
 ## Mega-Blastoise (pm0009_51, 2026-12-26)
 
-- 87 clips: 44 en tierra (`00xxx`) y 43 nadando (`10xxx`, sin usar). Sin fuego ni luz de noche. Los cañones no se meten en el caparazón en ningún clip.
+- 87 clips: 44 en tierra (`00xxx`) y 43 nadando (`10xxx`, sin usar). Sin fuego ni luz propia. Los cañones no se meten en el caparazón en ningún clip.
 - **Mallas ocultas:** `closed`, `left_armclosed` y `right_armclosed`, las tapas del caparazón y los brazos sin cañón. En el `.blend` están visibles a la vez
   que los cañones y tapan la abertura negra que se ve en HOME. `build_pokemon_assets.py` deja `hidden_meshes` vacío en esta mega: si se vuelve a
   ejecutar, hay que ponerlas otra vez en `import_hints.json`.
@@ -423,6 +455,74 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 - Caminar 0,75 m/s y correr 3,13 m/s. A 2 casillas en reposo y 3 caminando; caja 2,01 × 1,50 × 1,82 m; cabe en el 87 % de los pasos del pueblo. No cabe en el
   paso junto al Centro Pokémon: vuelve a la Poké Ball y sale después.
 - Pruebas: `test_follower_mega_blastoise.gd`. Capturas: `Tools/Pokemon/_shots/megablastoise/`.
+
+## Mega-Garchomp (pm0445_51, 2026-12-26)
+
+- Forma 51 de `pm0445.json`; carpeta `3D/pm0445/pm0445_51/`. Mallas: cuerpo y ojos, sin ninguna oculta. Shiny de los materiales `_rare`. Sin fuego
+  ni luz propia.
+- 77 clips: 39 en tierra (`00xxx`, los que usan los roles) y 38 en el aire (`20xxx`, sin usar). Ninguno de los de tierra deforma ni hunde el modelo.
+- **Ojos:** el modelo de Z-A los trae amarillos enteros, con la pupila inclinada. En HOME el iris es un disco junto al hocico, sobre fondo oscuro:
+  `eye_disc` de `retouch_normal.py` más `layer_colors` y `layer_colors_shiny`. `build_pokemon_assets.py` lo repite al regenerar.
+- Color: los tres tonos a mano, normal y shiny (cuerpo, rojo o rosa, y amarillo). Quedan el amarillo del shiny algo más pálido que en HOME y el del
+  normal algo más claro. No se recrean la sombra teñida ni la luz de borde.
+- Caminar 1,60 m/s y correr 7,00 m/s. A 2 casillas en reposo y 3 caminando; caja 1,59 × 1,50 × 2,09 m; cabe en el 91 % de los pasos del pueblo. No
+  cabe en el paso junto al Centro Pokémon: vuelve a la Poké Ball y sale después.
+- Encías y lengua del shiny: salían naranjas entre los dientes; ahora son rosas como el resto (`albedo_shiny`, 2026-12-26).
+- Pruebas: `test_follower_mega_garchomp.gd`. Capturas: `Tools/Pokemon/_shots/megagarchomp/`.
+- `garchompite` está en la ficha y en la partida, pero `utils/items.json` está vacío: el objeto aún no existe como tal.
+
+## Mega-Garchomp Z (pm0445_52, 2026-12-26)
+
+- Forma 52 de `pm0445.json`; carpeta `3D/pm0445/pm0445_52/`. 4 mallas y 5 materiales. Shiny de los materiales `_rare`. Sin fuego ni luz propia.
+- 39 clips, solo los que flota (`20xxx`): no pisa el suelo nunca. Ninguno deforma el modelo.
+- **Altura:** `ground_offset` 0,42 en `species/pm0445_52.json`. Con 0, la punta de la cola se hundía 0,42 m al rugir y el pie 4 cm en reposo.
+- Caminar 4,0 m/s y correr 12,15 m/s. Con Cynthia corriendo, el clip de correr va a 0,5× (el mínimo): es un planeo casi quieto y no parece cámara
+  lenta.
+- **Ojos:** `eye_disc` de `retouch_normal.py` (disco amarillo con la pupila centrada sobre fondo negro), como en HOME.
+- **Color:** cuerpo y blancos en `layer_colors`; rojo o rosa y amarillo a mano en `color_fit.json`; brillo a la mitad y cuerpo más mate para que las
+  alas no salgan pálidas de tarde y de noche.
+- **Diferencias que quedan:** los blancos, algo más oscuros que en HOME; el rojo y el rosa, más vivos a la luz; de lejos se ve una línea rojiza muy
+  fina en la unión de la cadera con la cola. No se recrean el contorno ni la luz de borde.
+- A 2 casillas en reposo y 3 andando; caja 3,75 × 1,50 × 2,42 m; cabe en el 78 % de los pasos del pueblo. En el paso entre el laboratorio y el
+  Centro Pokémon vuelve a la Poké Ball y sale después.
+- Pruebas: `test_follower_mega_garchomp_z.gd`. Capturas: `Tools/Pokemon/_shots/megagarchompz/`.
+
+## Darkrai (pm0491, 2026-12-27)
+
+- 3 mallas y 3 materiales (`body_a`, `body_b`, `l_eye`), sin ninguna oculta. Sin fuego ni luz propia. 42 clips.
+- **Huesos con «Inherit Scale: None»:** el `.glb` exportado deformaba el modelo hasta 1,44 m (`attack02`). `fix_scaled_chain.py` se pasa 4 veces, cada una
+  sobre el resultado de la anterior: `hair_ head`, `left_feeler left_shoulder`, `right_feeler right_shoulder` y `tail_ hips`. Después, 39 clips salen
+  exactos frente a Blender; quedan `refresh01` (4,7 cm), `defaultidle02` (4,2 cm) y `attack01` (3,1 cm), en unos pocos fotogramas.
+- **Altura:** `ground_offset` 0,28 en `species/pm0491.json`: flota y no se hunde en reposo, al andar, al correr ni al rugir. Siguen metiéndose en el suelo
+  `sleep` (unos 9 cm) y `damage02` (unos 26 cm).
+- **Ojo:** iris azul (verde en el shiny) y pupila blanca con `layer_colors` de `import_hints.json`; el cerco negro lo pinta `ring` de
+  `retouch_normal.py` sobre `body_b`. `build_pokemon_assets.py` lo repite al regenerar.
+- **Shiny:** `retouch_shiny.py --species pm0491` siempre después de `make_shiny_textures.py`, y luego importar. Pinta por zonas: cuerpo morado, collar rosa y pelo
+  blanco cálido, como en HOME. Texturas en BPTC.
+- **Color:** un tono a mano en el normal (collar) y dos en el shiny (cuerpo y collar). Las puntas del humo, la falda y la cola venían malvas en la textura;
+  `whiten` de `retouch_normal.py` las deja del gris del cuerpo, como en HOME (solo el normal).
+- **Diferencias que quedan:** el cuerpo normal, algo más cálido que en HOME; el pelo, algo más blanco; el
+  cerco del ojo, menos negro. De noche, bajo una farola, el morado y el rosa del shiny se van hacia el rojo.
+- A 1 casilla en reposo y 2 andando; caja 1,99 × 1,42 × 1,27 m; cabe en el 91 % de los pasos del pueblo. En el paso entre el laboratorio y el Centro
+  Pokémon vuelve a la Poké Ball y sale después.
+- Pruebas: `test_follower_darkrai.gd`. Capturas: `Tools/Pokemon/_shots/darkrai/`.
+
+## Mega-Darkrai (pm0491_51, 2026-12-27)
+
+- Forma 51 de `pm0491`, archivos en `pm0491/pm0491_51/`. 44 clips a 60 fps. Sin fuego ni luz propia. No trae reposo tranquilo, dormir ni comer: en reposo
+  usa `battlewait01_loop`.
+- **Mallas:** se ven 6 de 9. `foot_b` (cola cerrada), `neck_b` y `neck_c` (interior rojo) están ocultas en `import_hints.json`, porque HOME no las enseña: el rojo
+  solo tiene sentido con el cuello cerrado de `rangeattack02_*` y `megaappeal01`. Esos dos ataques salen sin rojo; para verlo habría que cambiar de malla
+  por animación, que aún no existe.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` se pasa 5 veces, cada una sobre el resultado de la anterior: `hair head`, `arm_0 spine`,
+  `horn spine`, `leg_0 tail_02` y `skirt_ root_skirt`. Después, 40 clips salen como en Blender (menos de 2 mm); `rangeattack02_start/loop/end` y `megaappeal01`
+  difieren hasta 7,5 cm en un hueso de la falda.
+- **Ficha:** `ground_offset` 0,1 y velocidades medidas de los clips, 1,0 m/s andando y 4,0 corriendo. Siguen metiéndose en el suelo `attack01` (unos 43 cm),
+  `down01_loop` (unos 6 cm) y `land02` (unos 5 cm).
+- **Color:** `layer_colors` y `layer_colors_shiny` de `import_hints.json`, medidos zona a zona con HOME (cuerpo, collar, marcas y melena). Los colores del shiny
+  parten de los materiales `_rare`; no lleva texturas shiny. En `color_fit.json` solo está el shiny: el normal es gris y no tiene tono que ajustar.
+- A 2 casillas en reposo y 3 andando; caja 3,21 × 1,50 × 3,11 m. En el paso entre el laboratorio y el Centro Pokémon vuelve a la Poké Ball y sale después.
+- Pruebas: `test_follower_mega_darkrai.gd`. Capturas: `Tools/Pokemon/_shots/megadarkrai/`.
 
 ## Reglas para todo Pokémon nuevo (Andi, 15-12-2026)
 

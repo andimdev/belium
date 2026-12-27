@@ -13,11 +13,12 @@ extends Node
 ##     global uniform float global_wind_gust;      // ráfaga actual (0 = calma)
 ##     global uniform float global_wind_turbulence;
 ##
-## Uso desde el futuro sistema de clima:
-##     Viento.set_state(Viento.State.STORM)
+## El autoload «Clima» (Source/Weather) lo lleva según la estación, el tramo del
+## día y el clima, con un nivel continuo: 0 brisa nocturna, 1 moderada, 2 tormenta:
+##     Viento.set_level(1.6)
 ##     Viento.set_direction_degrees(135.0)
 ##
-## Las líneas de viento (WindLines3D) leen `get_value()` y `line_distance`.
+## Las líneas de viento (WindLines3D) leen `get_value()`, `line_offset`, `line_cycles` y `line_wave_phase`.
 ## Los valores de cada estado se editan en Resources/Wind/*.tres.
 
 signal state_changed(new_state: State, old_state: State)
@@ -39,18 +40,21 @@ const GLOBAL_TURBULENCE := &"global_wind_turbulence"
 
 ## Estado inicial al arrancar el juego.
 var initial_state: State = State.MODERATE_BREEZE
-## Segundos que tarda en pasar de un estado a otro.
+## Segundos que tarda en pasar de un estado a otro. Regla de Andi: entre 2,5 y 5.
 var transition_time := 4.0
 ## Segundos que tarda en girar la dirección del viento.
-var direction_transition_time := 6.0
-## Teclas de prueba (solo en builds de depuración): F2 brisa nocturna,
-## F3 brisa moderada, F4 tormenta.
-var debug_hotkeys := true
+var direction_transition_time := 4.5
 
-## Distancia acumulada que han recorrido las líneas de viento (m).
-var line_distance := 0.0
+## Camino acumulado de las líneas de viento en el plano XZ (m).
+var line_offset := Vector2.ZERO
+## Vidas de línea transcurridas: cada unidad renueva todas las líneas una vez.
+var line_cycles := 0.0
+## Avance acumulado de la onda que recorre cada línea (radianes).
+var line_wave_phase := 0.0
 ## Tiempo real acumulado para las líneas (s).
 var line_time := 0.0
+## Cuánto se ven las líneas de viento, por encima del estado (0-1). La arena las oculta.
+var line_visibility := 1.0
 ## Tiempo del viento: avanza más rápido cuanto más fuerte es el viento.
 var wind_time := 0.0
 ## Ráfaga actual (ya multiplicada por gust_strength).
@@ -59,7 +63,11 @@ var gust := 0.0
 var _state: State = State.MODERATE_BREEZE
 var _presets: Dictionary = {}
 var _current: Dictionary = {}
-var _target: Dictionary = {}
+var _preset_cache: Dictionary = {}
+var _level := 1.0
+var _level_speed := 0.0
+var _target_level := 1.0
+var _gust_phase := 0.0
 var _direction_angle := deg_to_rad(45.0)
 var _target_direction_angle := deg_to_rad(45.0)
 
@@ -69,15 +77,14 @@ func _ready() -> void:
 	_load_presets()
 	_ensure_global_parameters()
 	_state = initial_state
-	_target = _preset_values(_state)
-	_current = _target.duplicate()
+	_target_level = float(_state)
+	_level = _target_level
+	_blend_presets()
 	_publish()
 
 
 func _process(delta: float) -> void:
-	var blend := 1.0 - exp(-delta * 3.0 / maxf(transition_time, 0.01))
-	for key: StringName in _target:
-		_current[key] = lerpf(_current[key], _target[key], blend)
+	_approach_level(delta)
 
 	var turn := 1.0 - exp(-delta * 3.0 / maxf(direction_transition_time, 0.01))
 	var previous_angle := _direction_angle
@@ -85,41 +92,62 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(previous_angle, _direction_angle):
 		direction_changed.emit(get_direction())
 
+	# Todo lo que avanza se acumula aquí. Multiplicar un tiempo ya largo por un valor que está cambiando
+	# (tiempo × ritmo, tiempo ÷ duración) daría un acelerón enorme durante la transición.
+	line_offset += get_direction() * get_value(&"line_speed") * delta
+	line_cycles += delta / maxf(get_value(&"line_lifetime"), 0.1)
+	line_wave_phase = fposmod(line_wave_phase + delta * get_value(&"line_wave_speed"), TAU * 100.0)
 	line_time += delta
-	line_distance += delta * get_value(&"line_speed")
 	wind_time += delta * get_value(&"speed")
-	gust = _compute_gust(line_time)
+	_gust_phase += delta * get_value(&"gust_frequency") * TAU
+	gust = _compute_gust(_gust_phase)
 	_publish()
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not debug_hotkeys or not OS.is_debug_build():
-		return
-	var key := event as InputEventKey
-	if key == null or not key.pressed or key.echo:
-		return
-	match key.keycode:
-		KEY_F2:
-			set_state(State.NIGHT_BREEZE)
-		KEY_F3:
-			set_state(State.MODERATE_BREEZE)
-		KEY_F4:
-			set_state(State.STORM)
-		_:
-			return
-	print("Viento: ", get_state_name())
 
 
 ## Cambia el estado del viento. Con `instant` salta sin transición.
 func set_state(new_state: State, instant := false) -> void:
-	var old_state := _state
-	_state = new_state
-	_target = _preset_values(new_state)
+	set_level(float(new_state), instant)
+
+
+## Mezcla los tres estados: 0 = brisa nocturna, 1 = moderada, 2 = tormenta.
+## Los valores intermedios quedan entre dos estados (1.6 = ventoso). Se puede llamar en cada fotograma.
+func set_level(level: float, instant := false) -> void:
+	_target_level = clampf(level, 0.0, 2.0)
 	if instant:
-		_current = _target.duplicate()
+		_level = _target_level
+		_level_speed = 0.0
+		_blend_presets()
 		_publish()
-	if old_state != new_state:
-		state_changed.emit(new_state, old_state)
+	var old_state := _state
+	_state = roundi(_target_level) as State
+	if old_state != _state:
+		state_changed.emit(_state, old_state)
+
+
+## Nivel actual, a mitad de camino durante una transición.
+func get_level() -> float:
+	return _level
+
+
+## Muelle amortiguado: arranca y llega despacio, sin pasarse, y completa el 98 % del cambio en `transition_time`.
+func _approach_level(delta: float) -> void:
+	if is_equal_approx(_level, _target_level) and absf(_level_speed) < 0.0001:
+		return
+	var rate := 5.83 / maxf(transition_time, 0.01)
+	var gap := _level - _target_level
+	var push := (_level_speed + rate * gap) * delta
+	var decay := exp(-rate * delta)
+	_level_speed = (_level_speed - rate * push) * decay
+	_level = _target_level + (gap + push) * decay
+	_blend_presets()
+
+
+func _blend_presets() -> void:
+	var lower := mini(floori(_level), 1)
+	var from := _preset_values(lower as State)
+	var to := _preset_values((lower + 1) as State)
+	for key: StringName in from:
+		_current[key] = lerpf(from[key], to[key], _level - lower)
 
 
 func get_state() -> State:
@@ -187,19 +215,18 @@ func _load_presets() -> void:
 
 
 func _preset_values(state: State) -> Dictionary:
-	var preset := _presets.get(state) as WindPreset
-	if preset == null:
-		preset = WindPreset.new()
-	return preset.to_dictionary()
+	if not _preset_cache.has(state):
+		var preset := _presets.get(state) as WindPreset
+		_preset_cache[state] = (preset if preset != null else WindPreset.new()).to_dictionary()
+	return _preset_cache[state]
 
 
 ## Dos o tres ondas lentas superpuestas: ráfagas que suben y bajan sin saltos.
-func _compute_gust(time: float) -> float:
-	var frequency := get_value(&"gust_frequency") * TAU
+func _compute_gust(phase: float) -> float:
 	var wave := (
-		sin(time * frequency) * 0.55
-		+ sin(time * frequency * 2.37 + 1.3) * 0.3
-		+ sin(time * frequency * 5.1 + 4.2) * 0.15
+		sin(phase) * 0.55
+		+ sin(phase * 2.37 + 1.3) * 0.3
+		+ sin(phase * 5.1 + 4.2) * 0.15
 	)
 	return get_value(&"gust_strength") * clampf(0.5 + 0.5 * wave, 0.0, 1.0)
 

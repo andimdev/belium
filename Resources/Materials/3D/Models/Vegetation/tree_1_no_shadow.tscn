@@ -1,21 +1,61 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="1_tree"]
+[ext_resource type="Shader" uid="uid://bd4vaxwy6gn38" path="res://Shaders/tree_wind.gdshader" id="2_wind"]
+[ext_resource type="Texture2D" uid="uid://bk2nj5be2tu81" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_Tree Top Texture.png" id="tex_top"]
+[ext_resource type="Texture2D" uid="uid://dnaecx1meqkgx" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_Tree Top Texture Autumn.png" id="tex_autumn"]
+[ext_resource type="Texture2D" uid="uid://80bcpwyjrvyf" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_Tree Top Texture Spring.png" id="tex_spring"]
+[ext_resource type="Texture2D" uid="uid://c3n05ldg7q4mr" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_Tree Trunk Texture.png" id="tex_trunk"]
+
+[sub_resource type="ShaderMaterial" id="wind_top"]
+shader = ExtResource("2_wind")
+shader_parameter/albedo_tex = ExtResource("tex_top")
+shader_parameter/use_albedo_tex = true
+shader_parameter/roughness = 0.781818
+
+[sub_resource type="ShaderMaterial" id="wind_autumn"]
+shader = ExtResource("2_wind")
+shader_parameter/albedo_tex = ExtResource("tex_autumn")
+shader_parameter/use_albedo_tex = true
+shader_parameter/roughness = 0.781818
+
+[sub_resource type="ShaderMaterial" id="wind_spring"]
+shader = ExtResource("2_wind")
+shader_parameter/albedo_tex = ExtResource("tex_spring")
+shader_parameter/use_albedo_tex = true
+shader_parameter/roughness = 0.781818
+
+[sub_resource type="ShaderMaterial" id="wind_trunk"]
+shader = ExtResource("2_wind")
+shader_parameter/albedo_tex = ExtResource("tex_trunk")
+shader_parameter/use_albedo_tex = true
+shader_parameter/roughness = 1.0
+
+[sub_resource type="ShaderMaterial" id="wind_snow"]
+shader = ExtResource("2_wind")
+shader_parameter/use_albedo_tex = false
+shader_parameter/albedo_color = Color(0.9333, 0.9569, 0.9882, 1)
+shader_parameter/roughness = 0.9
 
 [node name="tree_1" instance=ExtResource("1_tree")]
-editor_description = "tree_1.glb sin proyectar sombra, para los árboles sueltos (10-12-2026, menos draw calls en los pases de sombra). Los árboles del TreeMultiMesh siguen usando tree_1.glb y hacen sombra con tree_1_shadow_proxy.glb."
+editor_description = "tree_1.glb sin proyectar sombra, para los árboles sueltos (10-12-2026, menos draw calls en los pases de sombra). Sus materiales son los del GLB con el balanceo del viento (tree_wind.gdshader, 27-12-2026). Los árboles del TreeMultiMesh siguen usando tree_1.glb y hacen sombra con tree_1_shadow_proxy.glb."
 
 [node name="Branches" parent="TreeRig/Skeleton3D" index="0"]
+material_override = SubResource("wind_top")
 cast_shadow = 0
 
 [node name="Branches Autumn" parent="TreeRig/Skeleton3D" index="1"]
+material_override = SubResource("wind_autumn")
 cast_shadow = 0
 
 [node name="Branches Spring" parent="TreeRig/Skeleton3D" index="2"]
+material_override = SubResource("wind_spring")
 cast_shadow = 0
 
 [node name="Snow" parent="TreeRig/Skeleton3D" index="3"]
+material_override = SubResource("wind_snow")
 cast_shadow = 0
 
 [node name="Trunk" parent="." index="1"]
+material_override = SubResource("wind_trunk")
 cast_shadow = 0

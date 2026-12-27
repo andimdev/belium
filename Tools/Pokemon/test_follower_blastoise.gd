@@ -229,7 +229,7 @@ func _run() -> void:
 	_check(anims.get_animation(walk_clip).loop_mode != Animation.LOOP_NONE, "walk en bucle")
 	var walk_speed := float(follower.get(&"WalkClipSpeed"))
 	var run_speed := float(follower.get(&"RunClipSpeed"))
-	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %d" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), int(follower.get(&"WalkCellsBehind"))])
+	print("  velocidad de clip: caminar %.2f m/s, correr %.2f m/s; reposo %d casillas, caminando %.1f" % [walk_speed, run_speed, int(follower.get(&"RestCellsBehind")), float(follower.get(&"WalkCellsBehind"))])
 	print("  caja ", follower.get(&"BodyBoxSize"))
 	_check(absf(walk_speed - 0.82) < 0.03 and absf(run_speed - 2.26) < 0.1, "0,82 y 2,26 m/s, como en la ficha")
 	_check(absf(anims.get_animation(str(view.call(&"FindClip", "turn_l090"))).length - 1.0) < 0.05, "turn_l090 dura 1 s (60 fps)")

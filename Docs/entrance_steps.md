@@ -3,7 +3,7 @@
 Hace que cualquier personaje que pise los escalones o el zócalo de la entrada de un edificio suba con suavidad y quede a la altura del suelo interior del modelo.
 
 - Código: `Source/World/Ground/EntranceSteps3D.cs` (`[Tool]`, `[GlobalClass]`). No usa física: solo responde alturas.
-- Nodos en el mapa: `World/Leaftown/EntranceSteps/SandGem Town/{StepsProfRowanLab, StepsPokeMart, StepsBlueRoofHouse}`. En el editor se ven como una rampa naranja translúcida (`ShowInEditor`).
+- Nodos: `EntranceSteps/{StepsProfRowanLab, StepsPokeMart, StepsBlueRoofHouse}` en la escena de la zona, `Maps/WorldMaps/sandgem_town.tscn`. En el editor se ven como una rampa naranja translúcida (`ShowInEditor`).
 - Cabañas de Hojaverde y Centro Pokémon: su puerta y su suelo interior están a ras del suelo, así que no llevan zona.
 
 ## Forma

@@ -31,6 +31,9 @@ const SEGMENTS := 32
 @export_range(0.0, 3.0, 0.01) var amount_multiplier := 1.0
 @export_range(0.0, 3.0, 0.01) var opacity_multiplier := 1.0
 @export_range(0.0, 3.0, 0.01) var width_multiplier := 1.0
+## Distancia entre dos crestas de la onda, en metros. Es la misma con cualquier viento: si cambiara con él, las líneas
+## se retorcerían durante la transición.
+@export_range(0.5, 20.0, 0.1) var wave_length := 8.0
 ## Las líneas se desvanecen al acercarse a menos de esta distancia de la cámara.
 @export_range(0.0, 20.0, 0.1) var near_fade := 4.0
 
@@ -72,18 +75,20 @@ func _process(_delta: float) -> void:
 	if wind == null:
 		_instance.visible = false
 		return
-	_instance.visible = true
+	_instance.visible = wind.line_visibility > 0.01
+	if not _instance.visible:
+		return
 	var amount := minf(wind.get_value(&"line_count") * amount_multiplier, float(max_lines))
 	_material.set_shader_parameter(&"line_amount", amount)
 	_material.set_shader_parameter(&"line_length", wind.get_value(&"line_length"))
 	_material.set_shader_parameter(&"line_width", wind.get_value(&"line_width") * width_multiplier)
-	_material.set_shader_parameter(&"line_opacity", wind.get_value(&"line_opacity") * opacity_multiplier)
-	_material.set_shader_parameter(&"line_lifetime", wind.get_value(&"line_lifetime"))
+	_material.set_shader_parameter(&"line_opacity", wind.get_value(&"line_opacity") * opacity_multiplier * wind.line_visibility)
+	_material.set_shader_parameter(&"line_cycles", wind.line_cycles)
 	_material.set_shader_parameter(&"wave_amplitude", wind.get_value(&"line_wave_amplitude"))
-	_material.set_shader_parameter(&"wave_length", wind.get_value(&"line_wave_length"))
-	_material.set_shader_parameter(&"wave_speed", wind.get_value(&"line_wave_speed"))
+	_material.set_shader_parameter(&"wave_length", wave_length)
+	_material.set_shader_parameter(&"wave_phase", wind.line_wave_phase)
 	_material.set_shader_parameter(&"jitter", wind.get_value(&"line_jitter"))
-	_material.set_shader_parameter(&"line_distance", wind.line_distance)
+	_material.set_shader_parameter(&"line_offset", wind.line_offset)
 	_material.set_shader_parameter(&"line_time", wind.line_time)
 	_material.set_shader_parameter(&"area_center", center)
 	_material.set_shader_parameter(&"area_size", area_size)

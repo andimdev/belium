@@ -168,7 +168,7 @@ Maps/WorldMaps/route_201.tscn
   suma no da 100 (no es obligatorio: se normaliza).
 - Campos opcionales por slot: `weight`, `form`, `gender` (forzar), `shiny_rolls`, `hidden_ability_chance`,
   `moves` (lista fija), `held_item`, `when` (el slot solo existe bajo una condición).
-- `overrides`: sustituciones por **hora** (`morning`/`day`/`night`, de Sky3D), **clima** (de la CameraZone),
+- `overrides`: sustituciones por **hora** (`morning`/`day`/`dusk`/`night`, `Docs/clima_estaciones.md` §3), **clima** (de la CameraZone),
   **estación**, **flag de historia** (`story.flags`) o **línea de historia** (Belium / Cynthia / Lucas-Dawn).
   `replace` cambia slots concretos sin rehacer la tabla, como en Diamante/Perla (mañana/día/noche y enjambres
   cambiaban slots fijos).
@@ -185,7 +185,7 @@ Maps/WorldMaps/route_201.tscn
   "hidden_ability_chance_default": 0.0,
   "held_item_chances": [0.50, 0.05],
   "synchronize_chance": 0.5,
-  "time_ranges": { "morning": [4, 10], "day": [10, 20], "night": [20, 4] }
+  "time_ranges": { "morning": [4.5, 10.5], "day": [10.5, 17], "dusk": [17, 20], "night": [20, 4.5] }
 }
 ```
 
@@ -337,8 +337,8 @@ Un solo `EncounterRandom` (envoltorio de `RandomNumberGenerator`) por servicio, 
    baje) o se queda igual?
 8. **Recargar partida**: ¿te importa que guardar justo antes de la hierba permita «reintentar» un shiny? Con la
    semilla al azar no se repite, que es lo normal.
-9. **Hora y clima**: ¿qué franjas horarias usarás (mañana/día/noche como Sinnoh)? ¿Qué climas existirán
-   (lluvia, nieve, niebla, tormenta de arena) para las tablas?
+9. **Hora y clima**: las franjas ya están definidas (mañana, día, atardecer y noche, 26-12-2026). Falta la lista final de
+   climas. Todo en `Docs/clima_estaciones.md`.
 10. **Varias historias**: ¿las tablas cambian según el personaje (Belium / Cynthia / Lucas-Dawn) o la época?
     Lo dejo previsto con `when.story_line`, pero si no lo vas a usar se quita.
 11. **Primera prueba**: ¿cuántas regiones y qué especies quieres para la primera versión en Ruta 201?

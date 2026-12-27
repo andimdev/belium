@@ -111,7 +111,7 @@ def write_material(pid, mat_name, group, path, mirrored=False):
     rough = read_hints(pid).get("roughness", {}).get(mat_name, ins.get("Roughness")); metal = ins.get("Metallic")
     params.append(f"shader_parameter/roughness = {1.0 if isinstance(rough, dict) else float(rough):.4f}")
     params.append(f"shader_parameter/metallic = {1.0 if isinstance(metal, dict) else float(metal):.4f}")
-    if "specular_texture" in tex: params.append("shader_parameter/specular = 1.0")  # la máscara es el valor entero
+    if "specular_texture" in tex: params.append(f"shader_parameter/specular = {float(read_hints(pid).get('specular', {}).get(mat_name, 1.0))}")  # la máscara es el valor entero; "specular" de import_hints.json lo baja
     params += kept_params(path)
     body = (f'[gd_resource type="ShaderMaterial" load_steps={len(ext) + 1} format=3]\n\n' + "\n".join(ext) +
             f'\n\n[resource]\nresource_name = "{mat_name}"\nrender_priority = 0\nshader = ExtResource("1_shader")\n' +
@@ -193,11 +193,14 @@ def write_palette_template(pid, entries, path):
     # Plantilla shiny: arranca con los colores normales; se editan en el inspector.
     ext = ['[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]',
            '[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]']
+    albedo = read_hints(pid).get("albedo_shiny", {})  # textura propia del shiny por material (retouch_normal.py, "repaint")
+    ext += [f'[ext_resource type="Texture2D" path="res://{ROOT}/{folder(pid)}/textures/{png}" id="albedo_{safe(mat)}"]' for mat, png in albedo.items()]
     subs = []; ids = []
     for i, (mat, ins) in enumerate(entries):
         sid = f"colors_{i}"; ids.append(f'SubResource("{sid}")')
         subs.append(f'[sub_resource type="Resource" id="{sid}"]\nscript = ExtResource("2_colors")\nMaterialName = "{mat}"\n' +
-                    "\n".join(f"Layer{n} = {fixed_color(pid, mat, n, 'layer_colors_shiny') or color(ins['BaseColorLayer%d' % n])}" for n in range(1, 5)) + "\n")
+                    "\n".join(f"Layer{n} = {fixed_color(pid, mat, n, 'layer_colors_shiny') or color(ins['BaseColorLayer%d' % n])}" for n in range(1, 5)) + "\n" +
+                    (f'AlbedoOverride = ExtResource("albedo_{safe(mat)}")\n' if mat in albedo else ""))
     body = (f'[gd_resource type="Resource" script_class="PokemonPalette" load_steps={len(ext) + len(subs) + 1} format=3]\n\n' +
             "\n".join(ext) + "\n\n" + "\n".join(subs) +
             f'\n[resource]\nscript = ExtResource("1_palette")\nPaletteName = "shiny"\n'

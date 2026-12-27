@@ -188,8 +188,8 @@ vec2 remap_uv(vec2 uv) {
 	if (uv_pingpong_u) {
 		b.x = abs(fract((b.x - 1.0) * 0.5) * 2.0 - 1.0);
 		// A medio texel del borde: el filtrado repite la textura y en el pliegue mezclaba el borde opuesto (una línea clara
-		// en medio de la boca de pm0009_51).
-		float edge = clamp(max(0.5 / float(textureSize(albedo_texture, 0).x), 0.5 * fwidth(uv.x * uv_scale.x)), 0.0, 0.05);
+		// en medio de la boca de pm0009_51). De lejos, un píxel entero: el mipmap mezcla hasta ahí (lomo de pm0445_52).
+		float edge = clamp(max(0.5 / float(textureSize(albedo_texture, 0).x), fwidth(uv.x * uv_scale.x)), 0.0, 0.05);
 		b.x = clamp(b.x, edge, 1.0 - edge);
 	}
 	b += uv_offset;
