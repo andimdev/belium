@@ -34,7 +34,7 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 group_uniforms textures;
 uniform sampler2D albedo_texture : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 /// Máscara de capas *_lym.png (R, G, B, A = capas 1 a 4). Datos, no color.
-uniform sampler2D layer_mask : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform sampler2D layer_mask : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 /// *_rgn.png (canal R). Se multiplica por `roughness`.
 uniform sampler2D roughness_texture : hint_default_white, filter_linear_mipmap, repeat_enable;
@@ -199,11 +199,36 @@ vec2 remap_uv(vec2 uv) {
 	return vec2(b.x, 1.0 - b.y);
 }
 
+/// Derivadas de la UV sin estirarlas más del doble a lo largo que a lo ancho. En una
+/// cara casi de canto, el mipmap mezclaba media textura y salían píxeles rosas o amarillos (cadera y cola de pm0445_52).
+void limit_stretch(vec2 size, inout vec2 dx, inout vec2 dy) {
+	vec2 a = dx * size;
+	vec2 b = dy * size;
+	float xx = a.x * a.x + b.x * b.x;
+	float yy = a.y * a.y + b.y * b.y;
+	float xy = a.x * a.y + b.x * b.y;
+	float spread = sqrt((xx - yy) * (xx - yy) + 4.0 * xy * xy);
+	float major = sqrt(0.5 * (xx + yy + spread));
+	float minor = abs(a.x * b.y - a.y * b.x) / max(major, 1e-6);
+	float reach = max(2.0 * minor, 1.0);
+	if (major <= reach) {
+		return;
+	}
+	float angle = 0.5 * atan(2.0 * xy, xx - yy);
+	vec2 axis = vec2(cos(angle), sin(angle));
+	float cut = 1.0 - reach / major;
+	dx = (a - axis * dot(a, axis) * cut) / size;
+	dy = (b - axis * dot(b, axis) * cut) / size;
+}
+
 void fragment() {
 	vec2 uv = remap_uv(UV);
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	limit_stretch(vec2(textureSize(layer_mask, 0)), dx, dy);
 	vec2 suv = uv_remap_surface_maps ? uv : UV;
-	vec3 base = texture(albedo_texture, uv).rgb * base_tint.rgb;
-	vec4 layers = clamp(texture(layer_mask, uv) * layer_mask_gain, 0.0, 1.0);
+	vec3 base = textureGrad(albedo_texture, uv, dx, dy).rgb * base_tint.rgb;
+	vec4 layers = clamp(textureGrad(layer_mask, uv, dx, dy) * layer_mask_gain, 0.0, 1.0);
 
 	vec3 t1 = layer1_color.rgb;
 	vec3 t2 = layer2_color.rgb;

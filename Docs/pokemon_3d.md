@@ -24,7 +24,8 @@ no está integrado hasta tener todos los puntos hechos o marcados como «no apli
    `measure_follower_reach.gd` y `test_follower_contact.gd -- --only pmXXXX`. Caja de colisión, patas sin patinar, mira hacia donde va el jugador, vuelve a la Poké Ball
    si no cabe.
 9. **Pruebas:** la suya (`test_follower_<nombre>.gd`) y las de shiny, fuego, luz, parpadeo, menú, color y seguidor.
-10. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú, y mapa a las 12, a las 18:30 y a las 22.
+10. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú, y mapa a las 12, a las 18:30 y a las 22. **Mirar también la espalda y la
+    cola desde la cámara del mapa, buscando líneas o puntos de otro color** (§Líneas de otro color).
 11. **Cerrar:** notas de la especie en esta guía y en la memoria del proyecto. La partida solo se cambia con el permiso de Andi.
 
 ## Por qué hacía falta
@@ -353,6 +354,25 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
   (cuerpo y hojas), pm0445_51 y su shiny (los tres tonos), pm0445_52 y su shiny (rojo o rosa, y amarillo), pm0350_shiny, pm0376_shiny y pm0407_shiny.
 - **Diferencias que quedan:** la cruz de pm0376_shiny es algo más amarilla que en HOME, y las hojas de abajo de pm0003_51_shiny, más claras.
 
+## Líneas de otro color vistas de lejos (2026-12-28)
+
+**Causa:** de lejos se leen los mipmaps de la máscara `*_lym.png`, que son la textura reducida, y ahí se mezclan zonas que en la textura están
+juntas aunque en el cuerpo no lo estén. En pm0445_52, el relleno rojo y blanco de los dientes está pegado a la isla UV de la cola. Además, en las caras
+casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía más. De cerca no se ve.
+
+- **Shader, para todos** (`pokemon_layered.gdshader`): máscara con filtro anisótropo y `limit_stretch()`, que limita a 2 el estiramiento de la huella con la
+  que se leen albedo y máscara (`textureGrad`). Si un Pokémon nuevo sale con dientes de sierra en los bordes de color, probar 4.0 en vez de 2.0.
+- **Relleno de la máscara, por especie:** `trim` en `SPECIES` de `retouch_normal.py`. Dentro de `box` (píxeles) deja solo lo que usan las mallas de
+  `mesh`, con 1 px de margen, y pone el resto de `fill`, el color de alrededor. Parte del PNG de la raíz de la especie y escribe en `textures/`;
+  `build_pokemon_assets.py` lo repite solo. Usado en pm0445_52 (dientes).
+- **Cómo encontrarlo:** abrir la máscara y buscar manchas grandes de un color pegadas a una isla de otro, sobre todo si la malla que las usa es pequeña
+  (dientes, lengua, uñas). Comprobar con la UV del `.glb` que ninguna otra malla usa lo que se recorta, e importar.
+- **Comprobarlo:** `GODOT --path . -s res://Tools/Pokemon/test_color_lines.gd -- --out <carpeta> --only pmXXXX` (con ventana): cada foto va con una referencia
+  a 4 veces la resolución. `--mode map` lo mira con la cámara del juego y `--mode fps` mide el coste. Para comparar dos carpetas:
+  `python Tools/Pokemon/measure_color_lines.py <antes> <después>`.
+- **Medido:** píxeles fuera de color por foto en pm0445_52, de 257 a 145 (shiny, de 191 a 88); parpadeo, de 8,2 a 6,4. En los otros 9 Pokémon mirados,
+  igual o mejor. En el visor, el color mediano de las 66 variantes cambia 1 nivel de 255 como mucho. Sin coste de GPU apreciable.
+
 ## Herramientas
 
 - Añadir un Pokémon (la escena, el script, los materiales y el `data.json` los crea el generador):
@@ -481,8 +501,9 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 - **Ojos:** `eye_disc` de `retouch_normal.py` (disco amarillo con la pupila centrada sobre fondo negro), como en HOME.
 - **Color:** cuerpo y blancos en `layer_colors`; rojo o rosa y amarillo a mano en `color_fit.json`; brillo a la mitad y cuerpo más mate para que las
   alas no salgan pálidas de tarde y de noche.
-- **Diferencias que quedan:** los blancos, algo más oscuros que en HOME; el rojo y el rosa, más vivos a la luz; de lejos se ve una línea rojiza muy
-  fina en la unión de la cadera con la cola. No se recrean el contorno ni la luz de borde.
+- **Diferencias que quedan:** los blancos, algo más oscuros que en HOME; el rojo y el rosa, más vivos a la luz. No se recrean el contorno ni la luz de borde.
+- **Líneas rosas en la espalda baja (corregido el 2026-12-28, aviso de Andi):** en la cadera y la cola, de lejos. Causa y arreglo en §Líneas de
+  otro color. Queda una raya gris muy tenue en la unión de la cadera con la cola y, según la postura, algún píxel suelto rosado.
 - A 2 casillas en reposo y 3 andando; caja 3,75 × 1,50 × 2,42 m; cabe en el 78 % de los pasos del pueblo. En el paso entre el laboratorio y el
   Centro Pokémon vuelve a la Poké Ball y sale después.
 - Pruebas: `test_follower_mega_garchomp_z.gd`. Capturas: `Tools/Pokemon/_shots/megagarchompz/`.
@@ -523,6 +544,24 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
   parten de los materiales `_rare`; no lleva texturas shiny. En `color_fit.json` solo está el shiny: el normal es gris y no tiene tono que ajustar.
 - A 2 casillas en reposo y 3 andando; caja 3,21 × 1,50 × 3,11 m. En el paso entre el laboratorio y el Centro Pokémon vuelve a la Poké Ball y sale después.
 - Pruebas: `test_follower_mega_darkrai.gd`. Capturas: `Tools/Pokemon/_shots/megadarkrai/`.
+
+## Turtwig (pm0387, 2026-12-28)
+
+- Un esqueleto, dos mallas (cuerpo y ojos) y tres materiales (`body_00`, `l_eye`, `r_eye`), todo visible. Sin fuego ni luz propia. 45 clips a 60 fps, todos con
+  rol en la ficha. No trae espera de combate: `wait_battle` es `null`.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` se pasa 4 veces, cada una sobre el resultado de la anterior: `arm_0 spine_02`, `hand spine_02`,
+  `leg_0 hips` y `foot hips`. Sin eso `roar01` se desviaba 14 mm; después, los 45 clips salen como en Blender (menos de 0,5 mm). `exported/pm0387.glb` queda
+  sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Nombres de clips:** en los dos `.glb` llevan el sufijo `.gfbanm`. Sin él, Godot quita el `_loop` final y la ficha no los encuentra.
+- **Ojos:** pupila negra y ojo mate en `import_hints.json`; el borde oscuro del ojo (`eye_rim`) y el marco negro del caparazón (`blacken`) los pone
+  `retouch_normal.py --species pm0387`, que `build_pokemon_assets.py` ya ejecuta al regenerar.
+- **Shiny:** `retouch_shiny.py --species pm0387` siempre después de `make_shiny_textures.py`, y luego importar (marco oscuro, tierra dorada, boca rosa). Color, ojo y
+  shiny en BPTC.
+- **Color:** tres tonos en `color_fit.json`, normal y shiny; el tercero, a mano. Diferencias que quedan con HOME: hojas algo más claras, amarillo algo más
+  saturado, marco del caparazón gris muy oscuro bajo la luz en vez de negro puro, y borde del ojo de ancho algo irregular.
+- Caminar 0,50 m/s y correr 3,00 m/s, medidos en los clips. A 1 casilla en reposo y 2 caminando; caja 0,20 × 0,30 × 0,37 m; cabe en el 100 % de los pasos del pueblo.
+- Ficha: `ev_yield` corregido a 1 de ataque (tenía 1 de ataque especial). Sus movimientos aún no están en `utils/moves.json`.
+- Pruebas: `test_follower_turtwig.gd`. Capturas: `Tools/Pokemon/_shots/turtwig/`.
 
 ## Reglas para todo Pokémon nuevo (Andi, 15-12-2026)
 

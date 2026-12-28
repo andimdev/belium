@@ -6,12 +6,6 @@
 [ext_resource type="PackedScene" uid="uid://b36cqm82o0rrn" path="res://Resources/Materials/3D/Models/Props/lampara_calle.glb" id="23_0spbe"]
 [ext_resource type="Script" uid="uid://by8roknp24nc4" path="res://Source/World/Vegetation/TreeMultiMesh3D.cs" id="40_tree_mm_builder"]
 [ext_resource type="PackedScene" uid="uid://ompopqplmo2n" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_shadow_proxy.glb" id="40_tree_shadow_proxy"]
-[ext_resource type="Texture2D" uid="uid://bxwgqdg3sl5ta" path="res://Resources/Materials/3D/Textures/route201_leaftown_exit_path.png" id="48_r201_leaftown_exit_path"]
-[ext_resource type="Texture2D" uid="uid://msb8dnjuhut8" path="res://Resources/Materials/3D/Textures/route201_plateau_foot_trail.png" id="49_r201_plateau_foot_trail"]
-[ext_resource type="Texture2D" uid="uid://7li5ign8s43w" path="res://Resources/Materials/3D/Textures/route201_north_dirt_patch.png" id="50_r201_north_dirt_patch"]
-[ext_resource type="Texture2D" uid="uid://cbj8eet2tec38" path="res://Resources/Materials/3D/Textures/route201_raised_ledge_path.png" id="51_r201_raised_ledge_path"]
-[ext_resource type="Texture2D" uid="uid://c8gbhe4a8hti0" path="res://Resources/Materials/3D/Textures/route201_south_loop_path.png" id="52_r201_south_loop_path"]
-[ext_resource type="Texture2D" uid="uid://cethhlhc2uiwf" path="res://Resources/Materials/3D/Textures/route201_ledge_edge_strip.png" id="53_r201_ledge_edge_strip"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_flusx"]
 size = Vector3(25.667305, 5.648468, 47.89243)
@@ -256,87 +250,6 @@ script = ExtResource("16_cv4p5")
 
 [node name="tree_566" parent="Vegetation/Trees" unique_id=2035525363 instance=ExtResource("22_tree_no_shadow")]
 transform = Transform3D(1.2499998, 0, 0, 0, 1.2499998, 0, 0, 0, 1.2499998, 11.826742, 10.074664, -51.435783)
-
-[node name="Roads" type="Node3D" parent="." unique_id=386049245]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.8913994, 0, 0)
-
-[node name="Route201_LeaftownExitPath" type="Decal" parent="Roads" unique_id=1468204001]
-editor_description = "Salida de Pueblo Hojaverde hacia Ruta 201 (tramo en T). Textura propia route201_leaftown_exit_path.png (1018x738 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.368717, 10.000004, 5.5)
-size = Vector3(18.178572, 1.000008, 13.178571)
-texture_albedo = ExtResource("48_r201_leaftown_exit_path")
-normal_fade = 0.5
-upper_fade = 0.0
-lower_fade = 0.0
-distance_fade_enabled = true
-distance_fade_begin = 80.0
-distance_fade_length = 20.0
-cull_mask = 524288
-
-[node name="Route201_PlateauFootTrail" type="Decal" parent="Roads" unique_id=1468204002]
-editor_description = "Sendero al pie de la meseta de Ruta 201 (oeste y norte), en L. Textura propia route201_plateau_foot_trail.png (738x4098 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1312828, 10.014402, -5.5)
-size = Vector3(13.178571, 1.028805, 73.17857)
-texture_albedo = ExtResource("49_r201_plateau_foot_trail")
-normal_fade = 0.5
-upper_fade = 0.0
-lower_fade = 0.0
-distance_fade_enabled = true
-distance_fade_begin = 80.0
-distance_fade_length = 20.0
-cull_mask = 524288
-
-[node name="Route201_NorthDirtPatch" type="Decal" parent="Roads" unique_id=1468204003]
-editor_description = "Parche de tierra al norte de la meseta. Textura propia route201_north_dirt_patch.png (178x290 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.131283, 10.000004, -46.477856)
-size = Vector3(3.178571, 1.000008, 5.178571)
-texture_albedo = ExtResource("50_r201_north_dirt_patch")
-normal_fade = 0.5
-upper_fade = 0.0
-lower_fade = 0.0
-distance_fade_enabled = true
-distance_fade_begin = 80.0
-distance_fade_length = 20.0
-cull_mask = 524288
-
-[node name="Route201_RaisedLedgePath" type="Decal" parent="Roads" unique_id=1468204004]
-editor_description = "Tramo sobre el relieve elevado 0,5 m: horneado solo arriba y abajo (labio del relieve). Textura propia route201_raised_ledge_path.png (290x836 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), borde horneado solo arriba y abajo (izquierda y derecha sin hornear). Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1312828, 10.260572, 23.375)
-size = Vector3(5.178571, 1.521144, 14.928571)
-texture_albedo = ExtResource("51_r201_raised_ledge_path")
-normal_fade = 0.5
-upper_fade = 0.0
-lower_fade = 0.0
-distance_fade_enabled = true
-distance_fade_begin = 80.0
-distance_fade_length = 20.0
-cull_mask = 524288
-
-[node name="Route201_SouthLoopPath" type="Decal" parent="Roads" unique_id=1468204005]
-editor_description = "Camino sur: baja la rampa desde el relieve y rodea la hondonada. Empalma sin borde con Route201_RaisedLedgePath. Textura propia route201_south_loop_path.png (906x1620 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), todos los bordes horneados. Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.3687172, 10.162785, 44.625)
-size = Vector3(16.178572, 1.325569, 28.928572)
-texture_albedo = ExtResource("52_r201_south_loop_path")
-normal_fade = 0.5
-upper_fade = 0.0
-lower_fade = 0.0
-distance_fade_enabled = true
-distance_fade_begin = 80.0
-distance_fade_length = 20.0
-cull_mask = 524288
-
-[node name="Route201_LedgeEdgeStrip" type="Decal" parent="Roads" unique_id=1468204006]
-editor_description = "Franja de tierra en el borde del relieve elevado 0,5 m: horneado solo arriba y abajo. Textura propia route201_ledge_edge_strip.png (178x514 px, 56 px/m, mismo estilo que DirtRoad de Leaftown), borde horneado solo arriba y abajo (izquierda y derecha sin hornear). Cubre el Dirt Ground pintado en Terrain3D. Proyecta solo sobre la capa 20 (Ground Decals)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.1312828, 10.250004, 56.5)
-size = Vector3(3.178571, 1.500008, 9.178571)
-texture_albedo = ExtResource("53_r201_ledge_edge_strip")
-normal_fade = 0.5
-upper_fade = 0.0
-lower_fade = 0.0
-distance_fade_enabled = true
-distance_fade_begin = 80.0
-distance_fade_length = 20.0
-cull_mask = 524288
 
 [node name="Collisions" type="Node3D" parent="." unique_id=28822285 groups=["firefly_obstacles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.703594, 0, 0)

@@ -14,10 +14,16 @@
 #   repaint   Colores lisos de la textura cambiados solo para el shiny: escribe otra textura (`out`) que la paleta usa como AlbedoOverride
 #             (import_hints.json, "albedo_shiny": {"<material>": "<out>"}).
 #   ring      Zona redonda de un color liso (en UV, 0-1): el borde negro del ojo de HOME, que la textura trae del gris del cuerpo.
+#   eye_rim   Cerco oscuro y fino en el borde de un ojo cuyo iris llega hasta el final de la malla: pinta el canal `dark` de la máscara desde
+#             `start` (1 = borde de `ellipse`, lo que la piel deja ver del ojo: centro y semiejes en UV). `value` es cuánto tapa el iris (el shader lo dobla).
+#   blacken   Zona gris muy oscura que en HOME es negra: su claridad OKLab se multiplica por `light`. `dark`: claridad donde deja de actuar.
+#   trim      Relleno de la máscara *_lym.png recortado: dentro de `box` (px: x0, y0, x1, y1) solo se queda lo que usan las mallas de `mesh`, con
+#             1 px de margen; el resto pasa a `fill` (el color de alrededor). De lejos, los mipmaps mezclan el relleno con las islas UV vecinas y
+#             salen líneas de otro color. Lee la UV del .glb.
 # Necesita numpy y Pillow.
-import argparse, json, os, sys
+import argparse, json, os, struct, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 from retouch_shiny import ROOT, to_ok, from_ok, step
 
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")  # «→» no existe en cp1252
@@ -46,11 +52,18 @@ SPECIES = {
     "pm0445_52": {
         # El .blend lo trae pegado al hocico y casi oculto bajo el párpado; en HOME está centrado en la abertura del ojo.
         "eye_disc": {"texture": "pm0445_52_00_eye_lym.png", "size": 256, "iris": (0.585, 0.575, 0.105), "pupil": (0.585, 0.59, 0.022, 0.075), "tilt": 0.0},
+        # Los dientes ocupan ocho islas pequeñas en una mancha roja y blanca pegada a la isla de la cola: líneas rosas en la cadera y la cola.
+        "trim": {"texture": "pm0445_52_00_body_a_lym.png", "mesh": "teeth", "material": "body_a", "box": (0, 0, 212, 197), "fill": (255, 0, 0, 0)},
     },
     "pm0491": {
         "ring": {"texture": "pm0491_00_00_body_b_alb.png", "center": (0.9184, 0.7466), "radius": (0.032, 0.036), "color": (8, 8, 9)},
         # Puntas del humo, la falda y la cola: malva en la textura; en HOME, del mismo gris que el cuerpo.
         "whiten": [{"texture": f"pm0491_00_00_body_{t}_alb.png", "hue": (265, 345), "keep": 0.0, "light": 0.0} for t in "ab"],
+    },
+    "pm0387": {
+        "eye_rim": {"texture": "pm0387_00_00_eye_lym.png", "ellipse": (0.510, 0.472, 0.234, 0.441), "start": (0.925, 0.965), "value": 0.42, "dark": 2},
+        # Marco del caparazón: gris oscuro en la textura, negro en HOME (en el shiny sí es gris: se queda el de la textura).
+        "blacken": {"texture": "pm0387_00_00_body_alb.png", "light": 0.55, "dark": (0.36, 0.42)},
     },
 }
 
@@ -152,6 +165,60 @@ def ring(px, center, radius, color):
     return out
 
 
+def eye_rim(px, ellipse, start, value, dark):
+    y, x = (np.mgrid[:px.shape[0], :px.shape[1]] + 0.5) / px.shape[0]
+    w = step(np.hypot((x - ellipse[0]) / ellipse[2], (y - ellipse[1]) / ellipse[3]), *start)
+    out = px.copy()
+    out[..., dark] = np.maximum(px[..., dark], np.round(255 * value * w))
+    return out
+
+
+def blacken(px, light, dark):
+    out = px.copy()
+    lab = to_ok(px[..., :3])
+    w = (1 - step(np.hypot(lab[..., 1], lab[..., 2]), 0.012, 0.024)) * (1 - step(lab[..., 0], *dark))
+    lab[..., 0] *= 1 - (1 - light) * w
+    out[..., :3] = np.where(w[..., None] > 0, np.round(from_ok(lab)), px[..., :3])
+    print("  negro: %.1f %%" % (100 * (w > 0.5).mean()))
+    return out
+
+
+def uv_triangles(glb, mesh, material):
+    """Triángulos (n, 3, 2) en UV de la textura, con el pliegue de los modelos de Z-A (media textura reflejada)."""
+    raw = open(glb, "rb").read()
+    size = struct.unpack("<I", raw[12:16])[0]
+    doc, data = json.loads(raw[20:20 + size]), raw[28 + size:]
+
+    def read(index):
+        a = doc["accessors"][index]
+        v = doc["bufferViews"][a["bufferView"]]
+        width, kind = {"SCALAR": 1, "VEC2": 2}[a["type"]], {5126: "<f4", 5123: "<u2", 5125: "<u4"}[a["componentType"]]
+        return np.frombuffer(data, kind, a["count"] * width, v.get("byteOffset", 0) + a.get("byteOffset", 0)).reshape(-1, width)
+
+    found = [read(p["attributes"]["TEXCOORD_0"]).astype(float)[read(p["indices"]).reshape(-1, 3)] for m in doc["meshes"] if mesh in m["name"]
+             for p in m["primitives"] if doc["materials"][p["material"]]["name"].startswith(material)]
+    if not found:
+        raise SystemExit(f"{glb}: sin malla «{mesh}» con el material «{material}»")
+    uv = np.concatenate(found)
+    fold = (uv[..., 0] * 2 - 1) * 0.5
+    return np.stack([np.abs((fold - np.floor(fold)) * 2 - 1), uv[..., 1] % 1.0], -1)
+
+
+def trim(px, triangles, box, fill):
+    h, w = px.shape[:2]
+    big = Image.new("L", (w * 4, h * 4))
+    draw = ImageDraw.Draw(big)
+    for t in triangles * (w * 4, h * 4):
+        draw.polygon([tuple(p) for p in t], fill=255)
+    used = np.asarray(big).reshape(h, 4, w, 4).max((1, 3))
+    keep = np.asarray(Image.fromarray(used).filter(ImageFilter.MaxFilter(3))) > 0
+    x0, y0, x1, y1 = box
+    out = px.copy()
+    out[y0:y1, x0:x1][~keep[y0:y1, x0:x1]] = fill
+    print("  recortado: %d px" % (out != px).any(-1).sum())
+    return out
+
+
 def run(pid):
     base = os.path.join(ROOT, "Resources/Pokemon/3D", *([pid.split("_")[0]] if "_" in pid else []), pid)  # las megas, dentro de su especie
     print(pid)
@@ -173,6 +240,12 @@ def run(pid):
             px = ring(px, **conf)
         elif kind == "whiten":
             px = whiten(px, **conf)
+        elif kind == "eye_rim":
+            px = eye_rim(px, **conf)
+        elif kind == "blacken":
+            px = blacken(px, **conf)
+        elif kind == "trim":
+            px = trim(px, uv_triangles(os.path.join(base, pid + ".glb"), conf.pop("mesh"), conf.pop("material")), **conf)
         else:
             px = eye_mask(px, **conf)
         done[out] = px

@@ -36,9 +36,12 @@ public sealed class SaveStore
 	/// <summary>Lee y valida <c>partida.dat</c>. Lanza <see cref="SaveCorruptException"/> si está dañado.</summary>
 	public SaveFile ReadDat() => ReadDatFile(DatPath);
 
-	public static SaveFile ReadDatFile(string path)
+	public static SaveFile ReadDatFile(string path) => ReadDatBytes(File.ReadAllBytes(path));
+
+	/// <summary>Lee y valida el contenido de un <c>.dat</c> ya en memoria (p. ej. el incluido en la build).</summary>
+	public static SaveFile ReadDatBytes(byte[] bytes)
 	{
-		byte[] json = SaveCodec.Decode(File.ReadAllBytes(path), out int headerVersion);
+		byte[] json = SaveCodec.Decode(bytes, out int headerVersion);
 		SaveFile save = SaveJson.Parse(json);
 		if (save.FormatVersion != headerVersion)
 			throw new SaveCorruptException($"La cabecera dice versión {headerVersion} y el JSON {save.FormatVersion}.");

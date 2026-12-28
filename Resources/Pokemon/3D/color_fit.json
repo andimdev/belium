@@ -150,6 +150,16 @@
   "pm0376_shiny": [
     { "hue": 83.4, "turn": -19, "chroma": 1.7, "light": 1.25, "manual": true }
   ],
+  "pm0387": [
+    { "hue": 122.5, "turn": 7.6, "chroma": 0.91, "light": 0.85 },
+    { "hue": 96.4, "turn": -3.2, "chroma": 1.48, "light": 1.03 },
+    { "hue": 70, "turn": -14, "chroma": 0.9, "light": 0.82, "manual": true }
+  ],
+  "pm0387_shiny": [
+    { "hue": 169.2, "turn": -5.7, "chroma": 0.95, "light": 0.87 },
+    { "hue": 109.4, "turn": 3.2, "chroma": 1.37, "light": 0.95 },
+    { "hue": 138, "turn": 1, "chroma": 0.65, "light": 0.8, "manual": true }
+  ],
   "pm0406": [{ "hue": 121.2, "turn": 4.4, "chroma": 1.24, "light": 1.07 }],
   "pm0406_shiny": [
     { "hue": 111.7, "turn": 2.7, "chroma": 1.2, "light": 1.04 },

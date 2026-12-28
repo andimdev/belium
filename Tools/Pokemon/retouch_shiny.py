@@ -484,6 +484,29 @@ def pm0491_body(lab, hair_rows=0.0):
 
 # "textures": material → (textura normal, función). "eyes": material → {capa lym: par normal → shiny}.
 # "baked": material con capas lym → {capa: par} o función. "over": como "textures", pero parte del shiny del generador.
+# ---------- pm0387 Turtwig: colores medidos en HOME (387.png y shiny/387.png), normal → shiny ----------
+P387_SKIN = ((183, 205, 148), (121, 197, 170))
+P387_LEAF = ((0, 170, 75), (105, 163, 73))
+P387_JAW = ((214, 189, 52), (185, 192, 28))
+P387_EARTH = ((180, 128, 76), (151, 120, 52))  # HOME: (162, 136, 59); más oscuro y cálido porque el tono de la mandíbula de color_fit.json lo aclara y lo gira
+P387_IRIS = ((255, 236, 60), (247, 247, 40))
+
+
+def pm0387_body(lab):
+    """Piel, hojas, mandíbula y uñas, y tierra (caparazón, gorro y tallo) por tono. La boca y el marco del caparazón quedan como en la textura."""
+    h, chroma = hue(lab)
+    vivid = step(chroma, 0.018, 0.034)
+    earth = step(h, 42, 52) * (1 - step(h, 80, 87)) * vivid
+    jaw = step(h, 80, 87) * (1 - step(h, 105, 112)) * vivid
+    skin = step(h, 105, 112) * (1 - step(h, 131, 137)) * vivid
+    leaf = step(h, 131, 137) * (1 - step(h, 200, 220)) * vivid
+    out = lab * (1 - earth - jaw - skin - leaf)[..., None]
+    for name, mask, pair, gain in (("tierra", earth, P387_EARTH, 0.55), ("amarillo", jaw, P387_JAW, 1.0), ("piel", skin, P387_SKIN, 1.0), ("hojas", leaf, P387_LEAF, 1.0)):
+        report("body: " + name, mask)
+        out = out + recolor(lab, mask, pair, 1.0, gain) * mask[..., None]  # tierra más apagada: el tono de la mandíbula de color_fit.json la aviva
+    return out
+
+
 SPECIES = {
     "pm0001": {"textures": {"body_a": ("pm0001_00_00_body_a_alb.png", pm0001_body_a),
                             "body_b": ("pm0001_00_00_body_b_alb.png", pm0001_body_b)}},
@@ -520,6 +543,9 @@ SPECIES = {
     "pm0491": {"textures": {"body_a": ("pm0491_00_00_body_a_alb.png", pm0491_body),
                             "body_b": ("pm0491_00_00_body_b_alb.png", lambda lab: pm0491_body(lab, 0.46))},
                "eyes": {"l_eye": {1: P491_IRIS, 3: P491_SLIT}}},
+    # La textura del .glb, no la de textures/: retouch_normal.py oscurece en ella el marco del caparazón, que en el shiny es gris.
+    "pm0387": {"textures": {"body_00": ("../pm0387_pm0387_00_00_body_alb.png", pm0387_body)},
+               "eyes": {"l_eye": {1: P387_IRIS}, "r_eye": {1: P387_IRIS}}},
 }
 
 

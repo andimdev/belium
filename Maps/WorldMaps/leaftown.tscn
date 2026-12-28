@@ -8,7 +8,6 @@
 [ext_resource type="PackedScene" uid="uid://xk4phqkh3h5r" path="res://Resources/Materials/3D/Models/Vegetation/tree_1.glb" id="22_dybxd"]
 [ext_resource type="PackedScene" uid="uid://d0uk644cgymtg" path="res://Resources/Materials/3D/Models/Props/leaftown_pond.glb" id="22_jr2ik"]
 [ext_resource type="PackedScene" uid="uid://bj8koccal2qlq" path="res://Resources/Materials/3D/Models/Props/lampara_leaftown_sandgemtown.glb" id="25_iml8y"]
-[ext_resource type="Texture2D" uid="uid://bblkrg5ce6r1d" path="res://Resources/Materials/3D/Textures/dirt_road_leaftown.png" id="30_dirt_road_leaftown"]
 [ext_resource type="Script" uid="uid://ixi2vpntv678" path="res://Scripts/Overworld/door_entrance.gd" id="31_door_entrance"]
 [ext_resource type="Script" uid="uid://by8roknp24nc4" path="res://Source/World/Vegetation/TreeMultiMesh3D.cs" id="40_tree_mm_builder"]
 [ext_resource type="PackedScene" uid="uid://ompopqplmo2n" path="res://Resources/Materials/3D/Models/Vegetation/tree_1_shadow_proxy.glb" id="40_tree_shadow_proxy"]
@@ -480,19 +479,6 @@ script = ExtResource("16_cv4p5")
 
 [node name="Roads" type="Node3D" parent="." unique_id=270606621]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)
-
-[node name="DirtRoad" type="Decal" parent="Roads" unique_id=1947263815]
-editor_description = "Camino de tierra de Leaftown: los 156 decales combinados en una sola textura (dirt_road_leaftown.png). El borde exterior oscuro esta horneado en la textura. Proyecta hacia abajo solo sobre la capa de render 20 (Ground Decals)."
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4898257, 0, 7.9204874)
-size = Vector3(24.845583, 1, 31.53736)
-texture_albedo = ExtResource("30_dirt_road_leaftown")
-normal_fade = 0.5
-upper_fade = 0.0
-lower_fade = 0.0
-distance_fade_enabled = true
-distance_fade_begin = 80.0
-distance_fade_length = 20.0
-cull_mask = 524288
 
 [node name="Collisions" type="Node3D" parent="." unique_id=815120717 groups=["firefly_obstacles"]]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 10, 0)

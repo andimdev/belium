@@ -292,7 +292,8 @@ arranque en el último lugar y CameraZone guardados, tanto desde el bootstrap co
 
 | Archivo | Qué hace |
 |---|---|
-| `Resources/Save/partida_inicial.json` | Semilla de la partida nueva: `cynthia_grown` (historia `cynthia`) en Pueblo Arena (64, 71) mirando abajo, Milotic nv. 35; sin IDs de entrenador |
+| `Resources/Save/partida_inicial.json` | Semilla de la partida nueva: `cynthia_grown` (historia `cynthia`) en Pueblo Arena (64, 71) mirando abajo, Milotic nv. 35 en el equipo y todos los demás Pokémon del juego en las cajas; sin IDs de entrenador |
+| `Resources/Save/partida_incluida.dat` | Copia de la partida de Andi que viaja en la build (ver «Partida incluida») |
 | `Source/Save/Model/SaveFile.cs`, `PokemonInstance.cs` | Clases tipadas de §3 y §4 (`SaveFile`, `CharacterState`, `Location`, `PokemonInstance`…) |
 | `Source/Save/SaveJson.cs` | JSON snake_case (System.Text.Json); completa lo que falte (32 cajas × 30 plazas) y valida |
 | `Source/Save/SaveCodec.cs` | `.dat`: `BLM1` + versión (uint16) + nonce 12 + gzip cifrado AES-GCM + etiqueta 16; la cabecera también va firmada |
@@ -313,6 +314,26 @@ real, pero solo en esta fase, no en la build). `SaveStore.Write` escribe el `.da
 `IsJsonMirrorEnabled()`. El juego solo lee el `.dat`. Los archivos viejos de `SaveManager` (`save_slot_1.json`, `pre_save_slot_1.json`,
 `player_identity.json` y sus `.backup`) se borraron y ningún código los crea ya (copia en
 `belium_backups/save_only_dat_20261209/`).
+
+### Partida incluida en la build (27-12-2026, pedido de Andi)
+
+Para que los amigos de Andi empiecen con su partida, la build lleva `Resources/Save/partida_incluida.dat`
+(`include_filter="Resources/Save/*.dat"` en `export_presets.cfg`; un `.dat` no es un recurso y sin eso no se exporta).
+
+- Si el jugador no tiene `user://Saved/partida.dat`, `SaveService` lo crea con ella (estado `created_from_bundled`) y
+  aparece «Continuar». Si ya tiene uno, no se toca. Si falta o no es válida, se usa la semilla.
+- «Partida nueva» y la regeneración de un `.dat` corrupto siguen usando la semilla.
+- Solo en una build exportada (`UseBundledSave`): con el binario del editor se sigue creando desde la semilla.
+- Es una foto. Para actualizarla antes de exportar: guardar en el juego y copiar `user://Saved/partida.dat` encima de
+  `Resources/Save/partida_incluida.dat`. Si sube `format_version`, hay que renovarla o tener la migración.
+
+### Pokémon de la partida nueva (27-12-2026, pedido de Andi)
+
+`partida_inicial.json` lleva a Milotic en el equipo y los otros 32 en las Cajas 1 y 2, por número de Pokédex y con las
+megas junto a su especie: copias de los de Andi, más Lucario y la Forma Modificada de Giratina, que no estaban en su
+partida. Al integrar un Pokémon con modelo hay que añadirlo aquí (nueva línea en `boxes`, `uid` propio y
+`original_trainer: {}`) y subir la cuenta de `_check_seed_boxes`. Turtwig (`pm0387`) no está: aún no tiene modelo y su
+archivo de especie es una copia de Bulbasaur.
 
 ### Paso 1: IDs, historias y map_id (09-12-2026)
 
@@ -347,7 +368,8 @@ real, pero solo en esta fase, no en la build). `SaveStore.Write` escribe el `.da
 ### Flujo
 
 1. **Arranque** (bootstrap o cualquier escena suelta): el autoload `Partida` carga `partida.dat` al entrar al árbol
-   (en `_EnterTree`, antes que la escena principal). Sin `.dat` lo crea desde la semilla. Si la firma falla:
+   (en `_EnterTree`, antes que la escena principal). Sin `.dat` lo crea desde la semilla (en una build
+   exportada, desde la partida incluida). Si la firma falla:
    error en consola y se regenera desde la semilla (**TODO**: pantalla «partida corrupta / nueva partida»).
 2. **Entrar a un mapa** (SceneLoader, Continuar o F6): cuando el `OverworldPlayer3D` del mapa entra al árbol,
    `MapLocationBinder` lo pone en la posición y orientación guardadas antes de su `_Ready`. Así MapZones3D calcula

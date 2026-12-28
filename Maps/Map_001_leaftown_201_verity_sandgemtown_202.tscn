@@ -25,6 +25,7 @@
 [ext_resource type="AudioStream" uid="uid://dkau761w8qsp3" path="res://Resources/Audio/SFX/sinnohvation/Lake_Verity.ogg" id="48_fa20t"]
 [ext_resource type="Script" uid="uid://bqbtqtojng80o" path="res://Scripts/World/map_zones_3d.gd" id="50_map_zones"]
 [ext_resource type="Script" uid="uid://b38mmy55c5lst" path="res://Source/World/Streaming/ZoneStreamer3D.cs" id="72_zone_streamer"]
+[ext_resource type="Shader" uid="uid://ddv4y2616kcj4" path="res://Shaders/Terrain/terrain_paths.gdshader" id="73_terrain_paths"]
 [ext_resource type="PackedScene" uid="uid://dog5s5v1gcnlt" path="res://Maps/WorldMaps/outskirts.tscn" id="zone_5_outskirts"]
 
 [sub_resource type="Terrain3DMaterial" id="Terrain3DMaterial_21bym"]
@@ -36,11 +37,44 @@ _shader_parameters = {
 &"flat_terrain_normals": null,
 &"general_uniforms": null,
 &"ground_level": null,
+&"ledge": null,
+&"ledge_bottom": null,
+&"ledge_columns": null,
+&"ledge_dark_color": null,
+&"ledge_enabled": null,
+&"ledge_end_radius": null,
+&"ledge_fringe_color": null,
+&"ledge_fringe_width": null,
+&"ledge_irregularity": null,
+&"ledge_light_color": null,
+&"ledge_max_height": null,
+&"ledge_min_height": null,
+&"ledge_shadow_color": null,
+&"ledge_shadow_width": null,
+&"ledge_tooth_length": null,
+&"ledge_tooth_size": null,
+&"ledge_top": null,
 &"mipmap_bias": null,
 &"mipmaps": null,
+&"path": null,
+&"path_corner_radius": 0.12,
+&"path_expand": 0.0,
+&"path_ground_id": 0,
+&"path_lip_color": Color(0.72, 0.76, 0.62, 1),
+&"path_lip_length": 0.045,
+&"path_shade_color": Color(0.66, 0.52, 0.42, 1),
+&"path_shade_width": 0.55,
+&"path_texture_a": 2,
+&"path_texture_extra": null,
+&"path_tint": Color(1, 1, 1, 1),
+&"path_tooth_length": 0.09,
+&"path_tooth_size": 0.2,
+&"path_variation": 0.07,
 &"private": null,
 &"region_blend": null
 }
+shader_override_enabled = true
+shader_override = ExtResource("73_terrain_paths")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_k213q"]
 shader = ExtResource("1_wjhn8")
@@ -95,8 +129,8 @@ shader_parameter/cirrus_absorption = 2.0
 shader_parameter/cirrus_sky_tint_fade = 0.5
 shader_parameter/cirrus_size = 1.0
 shader_parameter/cirrus_uv = Vector2(0.16, 0.11)
-shader_parameter/cirrus_position1 = Vector2(0.89394605, 0.89394605)
-shader_parameter/cirrus_position2 = Vector2(0.89394605, 0.89394605)
+shader_parameter/cirrus_position1 = Vector2(0.12554343, 0.12554343)
+shader_parameter/cirrus_position2 = Vector2(0.12554343, 0.12554343)
 shader_parameter/cirrus_texture = ExtResource("2_7p1g2")
 shader_parameter/cumulus_visible = true
 shader_parameter/cumulus_intensity = 0.6
@@ -106,7 +140,7 @@ shader_parameter/cumulus_absorption = 2.0
 shader_parameter/cumulus_noise_freq = 2.7
 shader_parameter/cumulus_sky_tint_fade = 0.0
 shader_parameter/cumulus_size = 0.5
-shader_parameter/cumulus_position = Vector2(4.4704275, 4.4704275)
+shader_parameter/cumulus_position = Vector2(0.6276373, 0.6276373)
 shader_parameter/cumulus_texture = ExtResource("3_d408n")
 shader_parameter/cumulus_partial_mie_phase = Vector3(0.957564, 1.042436, 0.412)
 shader_parameter/cumulus_mie_intensity = 1.0

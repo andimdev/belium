@@ -58,8 +58,11 @@ camera_regions="All camera regions within the game"
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
-anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=2048
+reflections/sky_reflections/texture_array_reflections=false
+anti_aliasing/quality/msaa_3d=1
 anti_aliasing/screen_space_roughness_limiter/enabled=false
+lights_and_shadows/positional_shadow/atlas_size=2048
 
 [shader_globals]
 

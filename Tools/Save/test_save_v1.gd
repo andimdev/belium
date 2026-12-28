@@ -14,6 +14,8 @@ extends SceneTree
 ##  8) IDs y personajes: trainer_id de 8 dígitos y secret_trainer_id de 64 hex, distintos entre dos partidas nuevas,
 ##     iguales en original_trainer; player_character/story_id inválidos o cruzados rechazados (json2dat y
 ##     SetPlayerCharacter); time lapse válido (cynthia_young ↔ cynthia_grown) aceptado
+##  9) partida incluida en la build (Resources/Save/partida_incluida.dat): es válida, sin .dat se empieza con ella y
+##     un .dat existente nunca se sustituye; «Partida nueva» sigue saliendo de la semilla
 ##  7) espejo partida.json (solo desarrollo): la condición es OS.has_feature("editor"); con el binario del editor la
 ##     carpeta contiene exactamente partida.dat y partida.json tras cada escritura y el .json coincide con el .dat.
 ##     Una build exportada (sin «editor») no se puede probar aquí: allí la carpeta debe tener solo partida.dat.
@@ -21,6 +23,7 @@ extends SceneTree
 const MAP := "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn"
 const TEST_DIR := "user://SaveTest_v1"
 const SEED := "res://Resources/Save/partida_inicial.json"
+const BUNDLED := "res://Resources/Save/partida_incluida.dat"
 const MAP_ID := &"map_001_leaftown_201_verity_sandgem_town_202"
 
 var _failures: Array[String] = []
@@ -58,6 +61,7 @@ func _run() -> void:
 	_test_seed_roundtrip()
 	_test_trainer_ids_and_characters()
 	_test_corruption()
+	_test_bundled_save()
 	await _test_isolated_map()
 	await _test_save_and_restart()
 	await _test_scene_loader_and_other_map()
@@ -100,7 +104,7 @@ func _test_seed_roundtrip() -> void:
 	if party.size() == 1:
 		var milotic: Dictionary = party[0]
 		_check(milotic.species == "pm0350", "especie pm0350")
-		_check(int(milotic.level) == 35 and int(milotic.hp) == 122, "nivel 35, PS 122")
+		_check(int(milotic.level) == 35 and int(milotic.hp) == 129, "nivel 35, PS 129")
 		_check(Array(milotic.moves) == ["surf", "recover", "ice_beam", "aqua_ring"], "movimientos " + str(milotic.moves))
 	var loc: Dictionary = _partida.call(&"GetLocationSummary")
 	_check(loc.map_id == String(MAP_ID) and loc.zone_id == "sandgem_town", "ubicación de la semilla " + str(loc))
@@ -114,6 +118,7 @@ func _test_seed_roundtrip() -> void:
 	_check(int(data.character.party[0].original_trainer.trainer_id) == int(data.character.trainer_id) and data.character.party[0].original_trainer.secret_trainer_id == data.character.secret_trainer_id, "IDs del personaje también en original_trainer del Milotic")
 	_check(not data.character.party[0].original_trainer.has("character"), "original_trainer sin campo character")
 	_check(data.character.boxes.size() == 32 and data.character.boxes[31].slots.size() == 30, "32 cajas de 30 plazas")
+	_check_seed_boxes(data, seed)
 	_check(int(data.character.unlocked_boxes) == 16 and int(data.character.hp) == 100, "16 cajas abiertas y 100 de vida al empezar")
 	_check(_partida.call(&"UnlockBoxes", 4) == 20 and _partida.call(&"UnlockBoxes", 50) == 32, "la historia abre cajas, 32 como máximo")
 	_partida.call(&"SetCharacterHp", 250)
@@ -129,6 +134,26 @@ func _test_seed_roundtrip() -> void:
 	_check(_partida.call(&"ConvertJsonToDat", rt_json, rt_dat) != "", "json2dat rechaza un nivel 900")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rt_json))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rt_dat))
+
+
+## La partida nueva trae en las cajas todos los demás Pokémon del juego, sin repetir uid y con el entrenador nuevo.
+func _check_seed_boxes(data: Dictionary, seed: Dictionary) -> void:
+	var expected: Array = []
+	for box: Dictionary in seed.character.boxes:
+		expected.append_array(box.slots.map(func(p: Dictionary) -> String: return p.uid))
+	var found: Array = []
+	var own := true
+	for box: Dictionary in data.character.boxes:
+		for p: Variant in box.slots:
+			if p != null:
+				found.append(p.uid)
+				own = own and p.original_trainer.secret_trainer_id == data.character.secret_trainer_id
+	_check(found == expected and found.size() == 33, "los %d Pokémon de las cajas de la semilla, en orden" % found.size())
+	_check(own, "todos con el entrenador de la partida nueva")
+	var uids := {}
+	for uid: String in found + [data.character.party[0].uid]:
+		uids[uid] = true
+	_check(uids.size() == found.size() + 1, "ningún uid repetido")
 
 
 ## Guarda `boxes` ([caja, plaza, uid]) en cajas de otro tamaño, la carga y devuelve dónde queda cada uid, o el error.
@@ -206,6 +231,24 @@ func _test_corruption() -> void:
 	_check(_partida.call(&"LoadOrCreate") == "corrupt_regenerated", "al cargar se trata como corrupto y se regenera desde la semilla")
 	_check(_partida.call(&"VerifyDat", dat) == "", "el .dat regenerado es válido")
 	_check_mirror("tras regenerar el corrupto")
+
+
+func _test_bundled_save() -> void:
+	print("\n== 9. Partida incluida en la build")
+	_check(_partida.get(&"UseBundledSave") == not OS.has_feature("editor"), "la partida incluida solo se usa en una build exportada")
+	_check(_partida.call(&"VerifyDat", BUNDLED) == "", "partida_incluida.dat es válida")
+	_partida.call(&"DeleteSaveFiles")
+	_partida.set(&"UseBundledSave", true)
+	_check(_partida.call(&"LoadOrCreate") == "created_from_bundled", "sin .dat se empieza con la partida incluida")
+	var party: Array = _partida.call(&"GetPartySummary")
+	var play_time := int(_partida.call(&"GetPlayTimeSeconds"))
+	_check(play_time > 0, "conserva el tiempo de juego (%d s)" % play_time)
+	_check(_partida.call(&"LoadOrCreate") == "loaded" and _partida.call(&"GetPartySummary") == party, "la segunda vez se lee su propio .dat")
+	_check(_partida.call(&"StartNewGameFromSeed") and _partida.call(&"GetPartySummary").size() == 1, "«Partida nueva» sale de la semilla")
+	_check(_partida.call(&"WriteCurrent") and _partida.call(&"LoadOrCreate") == "loaded" and _partida.call(&"GetPartySummary").size() == 1, "la partida incluida no sustituye un .dat existente")
+	_partida.set(&"UseBundledSave", not OS.has_feature("editor"))
+	_partida.call(&"DeleteSaveFiles")
+	_partida.call(&"LoadOrCreate")
 
 
 func _open_map(map_id_override := "") -> Node3D:

@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/DecorativeGrass/decorative_grass_c.tscn" id="44_decorative_grass_c"]
 [ext_resource type="PackedScene" path="res://Resources/Materials/3D/Models/Vegetation/DecorativeGrass/decorative_grass_d.tscn" id="44_decorative_grass_d"]
 [ext_resource type="Material" path="res://Resources/Materials/3D/Shared/Materials/decorative_grass_wind.tres" id="45_decorative_grass_wind"]
+[ext_resource type="Texture2D" uid="uid://coa7veel045ys" path="res://Resources/Materials/3D/Textures/dirt_path_256.png" id="46_dirt_path_256"]
 
 [sub_resource type="Terrain3DMeshAsset" id="Terrain3DMeshAsset_do0q7"]
 name = "tall_grass_a"
@@ -115,6 +116,13 @@ albedo_texture = ExtResource("2_mtjmn")
 normal_texture = ExtResource("34_flat_normal_256")
 uv_scale = 0.25
 
+[sub_resource type="Terrain3DTextureAsset" id="Terrain3DTextureAsset_path2"]
+name = "Dirt Path 256"
+id = 2
+albedo_texture = ExtResource("46_dirt_path_256")
+normal_texture = ExtResource("34_flat_normal_256")
+uv_scale = 0.25
+
 [resource]
 mesh_list = Array[Terrain3DMeshAsset]([SubResource("Terrain3DMeshAsset_do0q7"), SubResource("Terrain3DMeshAsset_tg_b"), SubResource("Terrain3DMeshAsset_tg_c"), SubResource("Terrain3DMeshAsset_tg_d"), SubResource("Terrain3DMeshAsset_dg_a"), SubResource("Terrain3DMeshAsset_dg_b"), SubResource("Terrain3DMeshAsset_dg_c"), SubResource("Terrain3DMeshAsset_dg_d")])
-texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_0oe1h"), SubResource("Terrain3DTextureAsset_k213q")])
+texture_list = Array[Terrain3DTextureAsset]([SubResource("Terrain3DTextureAsset_0oe1h"), SubResource("Terrain3DTextureAsset_k213q"), SubResource("Terrain3DTextureAsset_path2")])

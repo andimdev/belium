@@ -11,7 +11,8 @@ namespace Belium.Save;
 /// <summary>
 /// Autoload <c>Partida</c>: la partida activa en memoria y su archivo (<c>user://Saved/partida.dat</c>).
 /// <list type="bullet">
-/// <item>Al entrar al árbol (antes que la escena principal) carga el .dat; si no existe lo crea desde la semilla; si está corrupto, error en consola y
+/// <item>Al entrar al árbol (antes que la escena principal) carga el .dat; si no existe lo crea desde la partida incluida
+/// (<see cref="BundledSavePath"/>, solo en una build exportada) o desde la semilla; si está corrupto, error en consola y
 /// se regenera desde la semilla (TEMPORAL hasta tener la pantalla de «partida corrupta / nueva partida»).
 /// Así también una escena ejecutada sola (F6) arranca con la partida.</item>
 /// <item>Cuando entra al árbol un mapa con jugador, <see cref="MapLocationBinder"/> lo coloca en la posición,
@@ -42,6 +43,11 @@ public partial class SaveService : Node
 
 	public const string DefaultDirectory = "user://Saved";
 	public const string SeedPath = "res://Resources/Save/partida_inicial.json";
+	/// <summary>
+	/// Copia de la partida de Andi que viaja en la build (<c>include_filter</c> de export_presets.cfg): con ella empieza
+	/// quien abre el juego sin <c>partida.dat</c>. Es una foto: se actualiza a mano antes de exportar.
+	/// </summary>
+	public const string BundledSavePath = "res://Resources/Save/partida_incluida.dat";
 
 	/// <summary>
 	/// Espejo legible <c>partida.json</c> junto al .dat: solo en la fase de desarrollo, es decir, cuando el juego
@@ -50,13 +56,19 @@ public partial class SaveService : Node
 	/// </summary>
 	public static bool JsonMirrorEnabled => OS.HasFeature("editor");
 
+	/// <summary>
+	/// Si sin <c>.dat</c> se empieza con <see cref="BundledSavePath"/>. Por defecto solo en una build exportada; en
+	/// desarrollo se sigue usando la semilla. Las pruebas lo activan.
+	/// </summary>
+	public bool UseBundledSave { get; set; } = !OS.HasFeature("editor");
+
 	private SaveStore _store;
 	private SaveFile _current;
 	private MapLocationBinder _binder;
 	private double _sessionSeconds;
 	private bool _sessionActive;
 
-	/// <summary><c>loaded</c>, <c>created</c> (no había .dat), <c>corrupt_regenerated</c> o <c>error</c>.</summary>
+	/// <summary><c>loaded</c>, <c>created</c> (no había .dat), <c>created_from_bundled</c>, <c>corrupt_regenerated</c> o <c>error</c>.</summary>
 	public string LastLoadStatus { get; private set; } = "";
 	public string LastError { get; private set; } = "";
 	public SaveFile Current => _current;
@@ -101,7 +113,7 @@ public partial class SaveService : Node
 
 	// ---------------------------------------------------------------- carga
 
-	/// <summary>Carga el .dat de la carpeta actual o lo genera desde la semilla. Devuelve <see cref="LastLoadStatus"/>.</summary>
+	/// <summary>Carga el .dat de la carpeta actual o lo genera desde la partida incluida o la semilla. Devuelve <see cref="LastLoadStatus"/>.</summary>
 	public string LoadOrCreate()
 	{
 		string before = _current?.PlayerCharacter;
@@ -147,7 +159,30 @@ public partial class SaveService : Node
 				return CreateFromSeedAndWrite("corrupt_regenerated");
 			}
 		}
+		if (UseBundledSave && TryCreateFromBundled())
+			return LastLoadStatus;
 		return CreateFromSeedAndWrite("created");
+	}
+
+	/// <summary>Primera vez del jugador: escribe su <c>partida.dat</c> con la partida incluida. False si falta o no es válida.</summary>
+	private bool TryCreateFromBundled()
+	{
+		if (!Godot.FileAccess.FileExists(BundledSavePath))
+			return false;
+		try
+		{
+			SaveFile save = SaveStore.ReadDatBytes(Godot.FileAccess.GetFileAsBytes(BundledSavePath));
+			_store.Write(save);
+			_current = save;
+			LastLoadStatus = "created_from_bundled";
+			GD.Print($"[Partida] Creada desde la partida incluida en {_store.DatPath}.");
+			return true;
+		}
+		catch (Exception e)
+		{
+			GD.PushError($"Partida: no se pudo usar {BundledSavePath}: {e.Message} Se usa la semilla.");
+			return false;
+		}
 	}
 
 	private string CreateFromSeedAndWrite(string status)
