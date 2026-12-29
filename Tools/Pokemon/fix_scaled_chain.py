@@ -3,6 +3,7 @@
 # y deformado. Aquí los huesos pasan a colgar directamente del hueso base (mismos nombres) con la pose exacta de Blender.
 #   blender -b pm0003.blend --python Tools/Pokemon/fix_scaled_chain.py -- <entrada.glb> <salida.glb> <texto en el hueso> <hueso base>
 #   p. ej. … -- exported/pm0003.glb Resources/Pokemon/3D/pm0003/pm0003.glb feeler_d spine_02
+#   «*» en vez del texto: todos los huesos que cuelgan del base (Spiritomb: … -- <entrada> <salida> "*" waist).
 # No guarda el .blend. Repetir si se vuelve a exportar el glb; después, importar en Godot.
 import bpy, json, struct, sys
 import numpy as np
@@ -37,6 +38,17 @@ def ancestor(i):
     return i
 
 
+def chosen(i):
+    name = nodes[i].get("name", "")
+    if key != "*": return key in name
+    # Todos los que cuelgan del hueso base, salvo los ojos: el parpadeo los mueve respecto a la cabeza.
+    if "eye" in name: return False
+    while i in parent:
+        i = parent[i]
+        if nodes[i].get("name") == base: return True
+    return False
+
+
 arms = {o.name[:12]: o for o in bpy.data.objects if o.type == "ARMATURE"}  # pmXXXX_VV_FF
 worst = 0.0; done = {}
 for anim in g["animations"]:
@@ -44,7 +56,7 @@ for anim in g["animations"]:
     act = bpy.data.actions.get(anim["name"]) or bpy.data.actions.get(anim["name"].rsplit(".", 1)[0])
     if act is None: raise SystemExit("sin acción en Blender: " + anim["name"])
     bones = {nodes[c["target"]["node"]]["name"]: c["target"]["node"] for c in anim["channels"]
-             if key in nodes[c["target"]["node"]].get("name", "")}
+             if chosen(c["target"]["node"])}
     done.setdefault(arm.name, bones)
     ad = arm.animation_data
     for t in ad.nla_tracks: t.mute = True

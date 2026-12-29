@@ -23,6 +23,12 @@ namespace Belium.World.Movement;
 /// Toque suave hacia el lado contrario al que mira: solo se gira, sin dar el paso. Si la tecla sigue pulsada al cumplir
 /// <see cref="TapTurnSeconds"/>, camina o corre. Hacia donde ya mira o en cruz (90°), el paso es inmediato.
 ///
+/// Desniveles (Docs/saltar_desniveles.md): al dar un paso hacia abajo por un desnivel con cara de tierra
+/// (<see cref="IsLedgeDrop"/>) no camina, salta y cae <see cref="LedgeJumpCells"/> casillas más allá; hacia arriba no se
+/// pasa. Para todo lo demás es un paso más, solo que más largo, con
+/// sus <c>GridStepStarted</c>/<c>GridStepCompleted</c> y <see cref="IsLedgeJumping"/> en true mientras dura; además se
+/// emiten <c>LedgeJumpStarted</c> y <c>LedgeJumpLanded</c> (sonido, efectos).
+///
 /// Bloqueo global (menú, diálogo, batalla): <see cref="PlayerControlLocks"/> / autoload <c>ControlJugador</c>.
 /// Afecta a todos los jugadores a la vez y no toca <c>ControlEnabled</c>.
 /// </summary>
@@ -35,6 +41,11 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	[Signal] public delegate void StepBlockedEventHandler(Vector3 fromPosition, Vector3 direction);
 	/// <summary>Se emite al terminar <see cref="WalkScripted"/>.</summary>
 	[Signal] public delegate void ScriptedWalkFinishedEventHandler();
+
+	/// <summary>Despega para saltar un desnivel.</summary>
+	[Signal] public delegate void LedgeJumpStartedEventHandler(Vector3 startPosition, Vector3 landingPosition);
+	/// <summary>Toca el suelo tras saltar un desnivel (antes de <c>GridStepCompleted</c>).</summary>
+	[Signal] public delegate void LedgeJumpLandedEventHandler(Vector3 landingPosition);
 
 	/// <summary>Grupo de los personajes que se mueven por la cuadrícula 3D.</summary>
 	public const string Group = "grid_movement_actor_3d";
@@ -59,6 +70,26 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	[Export(PropertyHint.Range, "0,0.2,0.005")] public float GroundClearance { get; set; } = 0.025f;
 	[Export(PropertyHint.Range, "0,60,1")] public float MaximumGroundSlopeDegrees { get; set; } = 40.0f;
 
+	[ExportGroup("Saltar desniveles")]
+	/// <summary>Saltar los desniveles con cara de tierra al bajarlos. Apagado: no se puede pasar por ellos.</summary>
+	[Export] public bool LedgeJumpEnabled { get; set; } = true;
+	/// <summary>
+	/// Casillas que avanza el salto, también el del Pokémon seguidor. Con 1 cae pegado a la cara del desnivel, y a los
+	/// Pokémon largos se les mete la cola en ella.
+	/// </summary>
+	[Export(PropertyHint.Range, "1,4,1")] public int LedgeJumpCells { get; set; } = 2;
+	/// <summary>Metros que sube el salto por encima del borde.</summary>
+	[Export(PropertyHint.Range, "0.1,2,0.05")] public float LedgeJumpApex { get; set; } = 0.5f;
+	/// <summary>
+	/// Gravedad del salto (m/s²): más alta, salto más rápido y seco. Con 0,5 m de altura y 0,5 de caída, 23,5 → 0,5 s: dos
+	/// casillas a 4 m/s, entre caminar y correr.
+	/// </summary>
+	[Export(PropertyHint.Range, "5,60,0.5")] public float LedgeJumpGravity { get; set; } = 23.5f;
+	/// <summary>Desnivel mínimo (m) que se salta. Igual que <c>ledge_min_height</c> del shader del terreno.</summary>
+	[Export(PropertyHint.Range, "0.1,2,0.05")] public float LedgeMinimumDrop { get; set; } = 0.25f;
+	/// <summary>Desnivel máximo (m) que se salta. Igual que <c>ledge_max_height</c> del shader del terreno.</summary>
+	[Export(PropertyHint.Range, "0.2,6,0.05")] public float LedgeMaximumDrop { get; set; } = 1.5f;
+
 	/// <summary>
 	/// El jugador lee el teclado: <see cref="ControlEnabled"/> y ningún bloqueo global activo
 	/// (<see cref="PlayerControlLocks"/>: menú, diálogo, batalla…).
@@ -69,6 +100,12 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	public StringName FacingDirection { get; private set; } = FacingDown;
 	/// <summary>Hay un paso de casilla en curso.</summary>
 	public bool IsStepping => _isStepping;
+	/// <summary>El paso en curso es un salto desde un desnivel: está en el aire.</summary>
+	public bool IsLedgeJumping => _isStepping && _ledgeJumping;
+	/// <summary>Segundos que dura el salto en curso (o el último).</summary>
+	public float LedgeJumpDuration => _ledgeArc.Duration;
+	/// <summary>Metros del sprite sobre el suelo que tiene debajo; 0 si no está saltando.</summary>
+	public float VisualLift => Mathf.Lerp(_liftPrevious, _liftCurrent, (float)Engine.GetPhysicsInterpolationFraction());
 	/// <summary>El paso actual (o el último) es corriendo.</summary>
 	public bool ActiveRunning => _activeRunning;
 	public AnimatedSprite3D AnimatedSprite => _animatedSprite;
@@ -124,6 +161,18 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	private Vector3 _visualPrevious = Vector3.Zero;
 	private Vector3 _visualCurrent = Vector3.Zero;
 	private Vector3 _spriteOffset = Vector3.Zero;
+	// Salto de un desnivel: el cuerpo baja en línea recta del borde al pie (así la cámara no bota) y la altura sobre esa
+	// línea se le suma solo al sprite, interpolada igual que la posición.
+	private const float LedgeProbeSpacing = 0.2f;	// m entre comprobaciones del trayecto
+	private const int LedgeAirFrame = 1;	// cuadro de la zancada en walk/run, si el personaje no tiene jump_<dirección>
+	private bool _ledgeJumping;
+	private float _ledgeTime;
+	private LedgeJumpArc _ledgeArc;
+	private float _lift;
+	private float _liftPrevious;
+	private float _liftCurrent;
+	private PhysicsShapeQueryParameters3D _bodyProbe;
+	private Rid _ignoredRamp;	// suelo sin colisión durante el paso en curso (ver IgnoreRampContact)
 
 	public override void _Ready()
 	{
@@ -146,12 +195,12 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 
 	public override void _Process(double delta)
 	{
-		_animatedSprite.GlobalPosition = GetVisualPosition() + _spriteOffset;
+		_animatedSprite.GlobalPosition = GetVisualPosition() + _spriteOffset + Vector3.Up * VisualLift;
 	}
 
 	/// <summary>
 	/// Posición del cuerpo para dibujar este fotograma: entre los dos últimos ticks de física.
-	/// La lee también la cámara (FixedFollowCamera3D).
+	/// La lee también la cámara (FixedFollowCamera3D). No incluye la altura del salto (<see cref="VisualLift"/>).
 	/// </summary>
 	public Vector3 GetVisualPosition()
 	{
@@ -163,6 +212,7 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	{
 		_visualPrevious = GlobalPosition;
 		_visualCurrent = GlobalPosition;
+		_liftPrevious = _liftCurrent = _lift;
 	}
 
 	public override void _PhysicsProcess(double delta)
@@ -170,6 +220,8 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 		PhysicsTick((float)delta);
 		_visualPrevious = _visualCurrent;
 		_visualCurrent = GlobalPosition;
+		_liftPrevious = _liftCurrent;
+		_liftCurrent = _lift;
 	}
 
 	private void PhysicsTick(float delta)
@@ -332,21 +384,71 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 			return;
 		}
 
-		if (!CanTraverseStep(GlobalPosition, _stepTarget))
+		bool ledge = LedgeJumpEnabled && IsLedgeDrop(GlobalPosition, _stepTarget);
+		if (ledge)
+			_stepTarget = LedgeLanding(GlobalPosition, _stepTarget);
+		else
+			IgnoreRampContact(_stepTarget);
+		var arc = new LedgeJumpArc(GlobalPosition.Y - _stepTarget.Y, LedgeJumpApex, LedgeJumpGravity);
+		// Hacia arriba no se pasa. Se corta aquí porque la pared del terreno solo lo frena con el paso ya empezado (temblaba).
+		bool wall = LedgeJumpEnabled && IsLedgeDrop(_stepTarget, GlobalPosition);
+		if (wall || (ledge ? !IsLedgeJumpFree(GlobalPosition, _stepTarget, arc) : !CanTraverseStep(GlobalPosition, _stepTarget)))
 		{
+			RestoreRampContact();
 			EmitSignal(SignalName.StepBlocked, GlobalPosition, _stepDirection);
 			UpdateIdleAnimation();
 			return;
 		}
 
 		_isStepping = true;
-		PlayMovementAnimation();
+		_ledgeJumping = ledge;
+		if (ledge)
+		{
+			_ledgeArc = arc;
+			_ledgeTime = 0f;
+			PlayLedgeAnimation();
+		}
+		else
+		{
+			PlayMovementAnimation();
+		}
 		EmitSignal(SignalName.GridStepStarted, _stepStart, _stepTarget, _stepDirection);
+		if (ledge)
+			EmitSignal(SignalName.LedgeJumpStarted, _stepStart, _stepTarget);
 	}
 
 	private void AdvanceStep(float delta)
 	{
-		MoveAlongStep(_activeSpeed * delta, delta);
+		if (_ledgeJumping)
+			AdvanceLedgeJump(delta);
+		else
+			MoveAlongStep(_activeSpeed * delta, delta);
+	}
+
+	/// <summary>
+	/// Avanza el salto. El trayecto se comprobó antes de despegar, así que aquí no se detiene. Como en un paso normal, el
+	/// tiempo que sobra al aterrizar se gasta en el paso siguiente si se sigue pulsando.
+	/// </summary>
+	private void AdvanceLedgeJump(float delta)
+	{
+		_ledgeTime += delta;
+		float duration = _ledgeArc.Duration;
+		if (_ledgeTime < duration)
+		{
+			Vector3 next = _stepStart.Lerp(_stepTarget, _ledgeTime / duration);
+			Velocity = (next - GlobalPosition) / delta;
+			GlobalPosition = next;
+			_lift = _stepStart.Y + _ledgeArc.HeightAt(_ledgeTime) - next.Y;
+			return;
+		}
+		float leftover = _ledgeTime - duration;
+		GlobalPosition = _stepTarget;
+		_lift = 0f;
+		_ledgeJumping = false;
+		EmitSignal(SignalName.LedgeJumpLanded, _stepTarget);
+		FinishStep();
+		if (_isStepping && !_ledgeJumping && leftover > 0.0001f)
+			MoveAlongStep(_activeSpeed * leftover, delta);
 	}
 
 	/// <summary>
@@ -395,6 +497,7 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 	private void FinishStep(bool completed = true)
 	{
 		_isStepping = false;
+		RestoreRampContact();
 		Velocity = Vector3.Zero;
 		if (completed)
 			EmitSignal(SignalName.GridStepCompleted, GlobalPosition, _stepDirection);
@@ -471,6 +574,20 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 			_animatedSprite.Play(animationName);
 	}
 
+	/// <summary>En el aire: <c>jump_&lt;dirección&gt;</c> si el personaje la tiene; si no, la zancada de caminar o correr, quieta.</summary>
+	private void PlayLedgeAnimation()
+	{
+		var jump = new StringName("jump_" + FacingDirection);
+		if (_animatedSprite.SpriteFrames?.HasAnimation(jump) == true)
+		{
+			_animatedSprite.Play(jump);
+			return;
+		}
+		PlayMovementAnimation();
+		_animatedSprite.Pause();
+		_animatedSprite.Frame = LedgeAirFrame;
+	}
+
 	private void UpdateIdleAnimation()
 	{
 		var animationName = new StringName("idle_" + FacingDirection);
@@ -543,6 +660,122 @@ public partial class OverworldPlayer3D : CharacterBody3D, IVisualPositionSource
 			previous = next;
 		}
 		return true;
+	}
+
+	/// <summary>
+	/// True si ir de <paramref name="from"/> a <paramref name="to"/> (apoyados en el suelo, en línea recta por la cuadrícula)
+	/// es bajar un desnivel con cara de tierra: a la casilla vecina, o a donde cae el salto (<see cref="LedgeLanding"/>). Es
+	/// la misma regla con la que lo dibuja Shaders/Terrain/terrain_paths.gdshader: la caída de la primera casilla está entre
+	/// el mínimo y el máximo, y alguno de sus dos vértices tiene la marca de navegación.
+	/// </summary>
+	public bool IsLedgeDrop(Vector3 from, Vector3 to)
+	{
+		if (_terrain == null)
+			return false;
+		float cell = GetCellSize();
+		var flat = new Vector2(to.X - from.X, to.Z - from.Z);
+		int cells = Mathf.RoundToInt(flat.Length() / cell);
+		if (cells < 1 || cells > Mathf.Max(LedgeJumpCells, 1) || Mathf.Abs(flat.Length() - cells * cell) > 0.05f)
+			return false;
+		Vector3 foot = cells == 1 ? to : GroundPosition(from + new Vector3(flat.X, 0f, flat.Y) / cells);
+		float drop = from.Y - foot.Y;
+		if (!foot.IsFinite() || drop < LedgeMinimumDrop - 0.001f || drop > LedgeMaximumDrop + 0.001f)
+			return false;
+		return _terrain.HasNavigationMark(from) || _terrain.HasNavigationMark(foot);
+	}
+
+	/// <summary>
+	/// Casilla donde cae el salto que baja de <paramref name="edge"/> a <paramref name="foot"/> (su vecina, al pie del
+	/// desnivel): <see cref="LedgeJumpCells"/> más allá del borde, o antes si el suelo deja de ser llano (otro desnivel).
+	/// </summary>
+	public Vector3 LedgeLanding(Vector3 edge, Vector3 foot)
+	{
+		Vector3 step = foot - edge;
+		step.Y = 0f;
+		Vector3 landing = foot;
+		for (int i = 2; i <= LedgeJumpCells; i++)
+		{
+			Vector3 next = GroundPosition(edge + step * i);
+			if (!next.IsFinite() || Mathf.Abs(next.Y - landing.Y) >= LedgeMinimumDrop
+				|| (_movementGrid != null && !_movementGrid.ContainsWorldPosition(next)))
+				break;
+			landing = next;
+		}
+		return landing;
+	}
+
+	/// <summary>
+	/// Al pie de un desnivel el cuerpo roza su rampa y ese roce frenaba cualquier paso a lo largo: el jugador quedaba
+	/// trabado (se llega ahí al caer de un salto o al cargar la partida). Si ya la está tocando y el paso es por suelo llano,
+	/// el terreno no cuenta como obstáculo hasta que termine; todo lo demás sí.
+	/// </summary>
+	private void IgnoreRampContact(Vector3 target)
+	{
+		Vector3 middle = GroundPosition(GlobalPosition.Lerp(target, 0.5f), false);
+		if (_terrain == null || Mathf.Abs(target.Y - GlobalPosition.Y) > 0.05f || !middle.IsFinite()
+			|| Mathf.Abs(middle.Y - GlobalPosition.Y) > 0.05f)
+			return;
+		foreach (Godot.Collections.Dictionary hit in QueryBody(GlobalPosition))
+		{
+			if (hit["collider"].AsGodotObject() is not Node node || !WalkableGround.IsTerrain(node))
+				continue;
+			_ignoredRamp = hit["rid"].AsRid();
+			PhysicsServer3D.BodyAddCollisionException(GetRid(), _ignoredRamp);
+			return;
+		}
+	}
+
+	private void RestoreRampContact()
+	{
+		if (!_ignoredRamp.IsValid)
+			return;
+		PhysicsServer3D.BodyRemoveCollisionException(GetRid(), _ignoredRamp);
+		_ignoredRamp = default;
+	}
+
+	/// <summary>
+	/// Comprueba el salto entero con la forma del jugador: nada en el trayecto ni donde cae. El terreno no cuenta (la
+	/// trayectoria va siempre por encima); por eso tampoco se mide su pendiente.
+	/// </summary>
+	private bool IsLedgeJumpFree(Vector3 start, Vector3 target, LedgeJumpArc arc)
+	{
+		float length = new Vector2(target.X - start.X, target.Z - start.Z).Length();
+		int samples = Mathf.Max(1, Mathf.CeilToInt(length / LedgeProbeSpacing));
+		for (int i = 1; i <= samples; i++)
+		{
+			float progress = i / (float)samples;
+			Vector3 point = start.Lerp(target, progress);
+			point.Y = start.Y + arc.HeightAt(progress * arc.Duration);
+			foreach (Godot.Collections.Dictionary hit in QueryBody(point))
+			{
+				if (hit["collider"].AsGodotObject() is Node node && !WalkableGround.IsWalkable(node))
+					return false;
+			}
+		}
+		return true;
+	}
+
+	/// <summary>Colisiones que tocaría el cuerpo del jugador con los pies en <paramref name="feet"/>.</summary>
+	private Godot.Collections.Array<Godot.Collections.Dictionary> QueryBody(Vector3 feet)
+	{
+		CollisionShape3D body = null;
+		foreach (Node child in GetChildren())
+		{
+			if (child is CollisionShape3D { Disabled: false, Shape: not null } shape)
+			{
+				body = shape;
+				break;
+			}
+		}
+		if (body == null)
+			return new Godot.Collections.Array<Godot.Collections.Dictionary>();
+		_bodyProbe ??= new PhysicsShapeQueryParameters3D { Exclude = new Godot.Collections.Array<Rid> { GetRid() } };
+		_bodyProbe.Shape = body.Shape;
+		_bodyProbe.CollisionMask = CollisionMask;
+		Transform3D transform = body.GlobalTransform;
+		transform.Origin += feet - GlobalPosition;
+		_bodyProbe.Transform = transform;
+		return GetWorld3D().DirectSpaceState.IntersectShape(_bodyProbe, 16);
 	}
 
 	private Vector3 SnapPosition(Vector3 worldPosition)

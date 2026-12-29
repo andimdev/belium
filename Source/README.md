@@ -41,9 +41,11 @@ Source/
 │   └── Debug/            WeatherDebugKeys (solo en builds de depuración)
 └── World/                Sistemas del mundo (overworld).
     ├── Movement/         OverworldPlayer3D (jugador Player3D: paso por casillas, interpolación visual;
-    │                     un toque hacia el lado contrario solo gira), MovementGrid3D,
+    │                     un toque hacia el lado contrario solo gira; salta los desniveles,
+    │                     Docs/saltar_desniveles.md), LedgeJumpArc (parábola del salto), MovementGrid3D,
     │                     OverworldInput (acciones y teclas), IVisualPositionSource
     ├── Camera/           FixedFollowCamera3D (CameraRig: sigue la posición visual en _Process)
+    ├── Ground/           WalkableGround (qué colisiones son suelo), EntranceSteps3D (escalones de entrada)
     ├── Actors/           ActorTracker: personajes con colisión (CharacterBody3D + grupo "ambient_actors")
     ├── Environment/      Interfaces que consumen los sistemas: cielo, terreno, viento.
     ├── Streaming/        ZoneStreamer3D (nodo): carga/descarga las zonas de Maps/WorldMaps por distancia;

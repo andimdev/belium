@@ -108,7 +108,9 @@ def write_material(pid, mat_name, group, path, mirrored=False):
     mask_color = ins.get("Mask_color")
     params.append(f"shader_parameter/mask_color = {color(mask_color) if isinstance(mask_color, list) else 'Color(1, 1, 1, 1)'}")
     # import_hints.json, "roughness": {"l_eye": 1.0}: ojo mate, si el reflejo de la luz deja gris una pupila negra (pm0009).
-    rough = read_hints(pid).get("roughness", {}).get(mat_name, ins.get("Roughness")); metal = ins.get("Metallic")
+    rough = read_hints(pid).get("roughness", {}).get(mat_name, ins.get("Roughness"))
+    # "metallic": {"body_b": 0.4}: multiplica el mapa *_mtl.png, si unas placas metálicas salen oscuras y en HOME son satinadas (pm0392).
+    metal = read_hints(pid).get("metallic", {}).get(mat_name, ins.get("Metallic"))
     params.append(f"shader_parameter/roughness = {1.0 if isinstance(rough, dict) else float(rough):.4f}")
     params.append(f"shader_parameter/metallic = {1.0 if isinstance(metal, dict) else float(metal):.4f}")
     if "specular_texture" in tex: params.append(f"shader_parameter/specular = {float(read_hints(pid).get('specular', {}).get(mat_name, 1.0))}")  # la máscara es el valor entero; "specular" de import_hints.json lo baja
@@ -186,6 +188,9 @@ def patch_import(path, mapping):
     # Post-importación: oculta las mallas listadas en import_hints.json (ocultas en el .blend).
     txt2, n = re.subn(r'^import_script/path=".*"$', 'import_script/path="res://Tools/Pokemon/pokemon_post_import.gd"',
                       txt2, flags=re.M)
+    assert n == 1, path
+    # Regla de Andi: todas las animaciones a 60 fps (Godot importa a 30 si no se le dice).
+    txt2, n = re.subn(r"^animation/fps=.*$", "animation/fps=60", txt2, flags=re.M)
     assert n == 1, path
     open(path, "w", encoding="utf-8", newline="\n").write(txt2)
 

@@ -10,7 +10,7 @@ import argparse
 import re
 import os
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]])
@@ -507,6 +507,322 @@ def pm0387_body(lab):
     return out
 
 
+# ---------- pm0388 Grotle: colores finales de la textura por zona. HOME (388.png y shiny/388.png): amarillo (242, 199, 0) → (137, 202, 172), ----------
+# tierra (206, 147, 87) → (75, 168, 137), piel (145, 166, 128) → (199, 205, 53) y arbustos (1, 149, 63) → (115, 155, 93). Aquí van corregidos por la luz:
+# son los que dejan la foto de test_pokemon_color.gd en esos valores. El normal lo pinta retouch_normal.py («zones») con la misma función.
+P388_NORMAL = {"caparazón": (217, 157, 6), "amarillo": (217, 157, 6), "tierra": (160, 101, 63), "piel": (100, 118, 87), "hojas": (0, 100, 38), "uñas": (232, 232, 230), "lengua": (196, 104, 102)}
+P388_SHINY = {"caparazón": (100, 164, 132), "amarillo": (100, 164, 132), "tierra": (53, 130, 99), "piel": (156, 163, 47), "hojas": (75, 107, 60), "uñas": (230, 227, 219), "lengua": (188, 122, 132)}
+
+
+def blur(a, sigma, axis):
+    r = int(3 * sigma) + 1
+    k = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    pad = [(r, r) if i == axis else (0, 0) for i in range(2)]
+    return np.apply_along_axis(np.convolve, axis, np.pad(a.astype(float), pad, mode="edge"), k / k.sum(), "valid")
+
+
+def pm0388_paint(lab, colors):
+    """Cada zona pasa a su color y conserva su sombreado. El fondo de la boca y las narices quedan como en la textura."""
+    h, chroma = hue(lab)
+    if np.median(h) > 140:  # body_b: solo hojas
+        masks_ = {"hojas": np.ones(h.shape)}
+        source = masks_
+    else:
+        y, x = (np.mgrid[:lab.shape[0], :lab.shape[1]] + 0.5) / lab.shape[0]
+        vivid = step(chroma, 0.022, 0.036) * (h > 52)
+        earth, skin = h < 84, (h > 110) & (h < 200)
+        # El corte entre piel y amarillo de las patas es dentado en la textura y recto en HOME: se alisa a lo largo de la tira.
+        legs = (y > 0.675) & (abs(x - 0.5) < 0.29)
+        smooth = np.where(legs, blur(blur((skin & (vivid > 0.5)).astype(float), 26 * lab.shape[1] / 1024, 1), 1.5, 0) > 0.5, skin)
+        shell = (y < 0.64) & (abs(x - 0.5) > 0.175)
+
+        def split_(s):
+            return {"tierra": earth & ~s, "caparazón": ~earth & ~s & shell, "amarillo": ~earth & ~s & ~shell, "piel": s}
+        source = {n: m * (vivid > 0.9) for n, m in split_(skin).items()}
+        masks_ = {n: blur(blur(m.astype(float), 0.7, 0), 0.7, 1) * vivid for n, m in split_(smooth).items()}
+        claws = (1 - step(chroma, 0.012, 0.022)) * step(lab[..., 0], 0.62, 0.68)
+        tongue = (h < 52) * step(chroma, 0.02, 0.03) * step(lab[..., 0], 0.36, 0.52)
+        source |= {"uñas": claws, "lengua": tongue}
+        masks_ |= {"uñas": claws, "lengua": tongue}
+    base = np.zeros(h.shape)  # sombreado: lo que cada píxel se aparta de la claridad de su zona de origen
+    tone = np.ones(h.shape)
+    for m in source.values():
+        l0, c0 = np.median(lab[..., 0][m > 0.5]), np.median(chroma[m > 0.5])
+        base = np.where(m > 0.5, lab[..., 0] - l0, base)
+        tone = np.where(m > 0.5, np.clip(chroma / c0, 0.35, 1.15), tone)
+    base = np.where(base < -0.06, 1.7 * base + 0.042, base) if len(source) > 1 else base  # juntas del caparazón: más marcadas, como en HOME
+    out = lab * np.clip(1 - sum(masks_.values()), 0, 1)[..., None]
+    for name, mask in masks_.items():
+        report(name, mask)
+        goal = to_ok(colors[name])
+        out = out + np.stack([goal[0] + 0.8 * base, goal[1] * tone, goal[2] * tone], -1) * mask[..., None]
+    return out
+
+
+# ---------- pm0389 Torterra: como pm0388, colores finales de la textura por zona. HOME (389.png y shiny/389.png): verde (0, 155, 68) → (121, 162, 99), ----------
+# tierra (182, 129, 76) → (181, 181, 64), blanco (205, 212, 216) → (219, 218, 213) y pico (85, 91, 94) → (70, 69, 67). La boca queda como en la textura.
+P389_NORMAL = {"verde": (0, 95, 37), "tierra": (122, 81, 44), "blanco": (134, 142, 147), "pico": (52, 55, 57)}
+P389_SHINY = {"verde": (73, 103, 58), "tierra": (122, 122, 34), "blanco": (151, 150, 144), "pico": (44, 42, 41)}
+
+
+def pm0389_paint(lab, colors):
+    """Cada pieza de la textura (nombre, color, máscara, contraste) pasa a su color y conserva su sombreado."""
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    y, x = (np.mgrid[:lab.shape[0], :lab.shape[1]] + 0.5) / lab.shape[0]
+    side = np.minimum(x, 1 - x)
+    color = chroma > 0.03
+    trunk = np.median(light[color & (h > 40) & (h < 105) & (x > 0.4) & (y < 0.45)]) < 0.45 and np.median(h[y > 0.5]) > 105  # body_b
+    if trunk:
+        beak = mouth = np.zeros(h.shape, bool)
+    else:
+        beak = ~color & (light < 0.5) & (((side < 0.26) & (y > 0.26) & (y < 0.42)) | ((side > 0.46) & (y > 0.70) & (y < 0.76)))
+        mouth = color & ((h < 40) | (h > 330))
+    white = ~color & (light >= 0.5)
+    rest = ~(beak | mouth | white)
+    green, earth = rest & (h > 105), rest & (h <= 105)
+    if trunk:
+        shell = (y < 0.5) & (x < np.interp(y, (0.25, 0.26, 0.304, 0.349, 0.41, 0.48), (1, 0.42, 0.418, 0.389, 0.368, 0.363)))  # borde entre las islas UV
+        bark = x > np.interp(y, (0.06, 0.12, 0.2, 0.29), (0.373, 0.40, 0.40, 0.42))
+        parts = [("caparazón", "verde", green & shell, 0.7), ("copa", "verde", green & ~shell, 0.8), ("tronco", "tierra", earth & bark, 0.8),
+                 ("tierra", "tierra", earth & ~bark, 0.8), ("blanco", "blanco", white, 0.6)]
+    else:
+        parts = [("piel verde", "verde", green, 0.6), ("piel marrón", "tierra", earth, 0.8), ("blanco", "blanco", white, 0.6), ("pico", "pico", beak, 0.7)]
+    out, left = np.zeros(lab.shape), np.ones(h.shape)
+    for name, key, mask, contrast in parts:
+        if not mask.any():
+            continue
+        soft = blur(blur(mask.astype(float), 0.7, 0), 0.7, 1)
+        report(name, soft)
+        goal, core = to_ok(colors[key]), mask & (soft > 0.9)
+        shade = contrast * np.where(mask, light - np.median(light[core]), 0)
+        tone = np.where(mask, np.clip(1 + 0.5 * shade / goal[0], 0.5, 1.15), 1)
+        out = out + np.stack([goal[0] + shade, goal[1] * tone, goal[2] * tone], -1) * soft[..., None]
+        left = left - soft
+    return out + lab * np.clip(left, 0, 1)[..., None]
+
+
+P389_IRIS = ((235, 0, 45), (222, 138, 48))
+P389_RIM = ((190, 0, 36), (178, 100, 34))
+
+
+# ---------- pm0390 Chimchar: como pm0388, colores finales de la textura por zona. HOME (390.png y shiny/390.png): pelo (227, 126, 0) → (228, 103, 124), ----------
+# crema (246, 222, 139) → (237, 227, 160), cerco del ojo (225, 0, 34) → (211, 70, 65) y oreja (222, 0, 34) → (160, 56, 66). El trasero, bajo la llama, no se ve
+# en HOME: lleva el rojo del cerco. La boca, la lengua y los dientes quedan como en la textura.
+P390_NORMAL = {"pelo": (169, 80, 0), "crema": (215, 173, 93), "cerco": (178, 0, 11), "oreja": (167, 0, 10)}
+P390_SHINY = {"pelo": (170, 61, 77), "crema": (196, 180, 110), "cerco": (160, 45, 41), "oreja": (104, 30, 38)}
+
+
+def pm0390_paint(lab, colors):
+    """Pelo, crema y rojos (oreja, cerco del ojo y trasero) pasan a su color y conservan su sombreado; el pelo, menos marcado: en HOME es liso."""
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    y, x = (np.mgrid[:lab.shape[0], :lab.shape[1]] + 0.5) / lab.shape[0]
+    side = np.minimum(x, 1 - x)
+    warm = (h < 45) & (chroma > 0.02)
+    mouth = warm & ((light < 0.4) | ((side < 0.075) & (y > 0.85)))
+    teeth = (h > 200) | ((chroma < 0.02) & (y > 0.85))
+    red = warm & ~mouth
+    rest = ~(warm | teeth)
+    fur = rest & (chroma > 0.105)
+    ear = red & (y > 0.4) & (y < 0.66) & (side > 0.14) & (side < 0.36) & (y + 1.2 * side < 0.985)
+    parts = [("pelo", fur, 0.5), ("crema", rest & ~fur, 0.8), ("oreja", ear, 0.5), ("cerco", red & ~ear, 0.5)]
+    out, left = np.zeros(lab.shape), np.ones(h.shape)
+    for name, mask, contrast in parts:
+        if not mask.any():
+            continue
+        soft = blur(blur(mask.astype(float), 0.7, 0), 0.7, 1)
+        report(name, soft)
+        goal, core = to_ok(colors[name]), mask & (soft > 0.9)
+        shade = contrast * np.where(mask, light - np.median(light[core]), 0)
+        tone = np.where(mask, np.clip(1 + 0.5 * shade / goal[0], 0.5, 1.15), 1)
+        out = out + np.stack([goal[0] + shade, goal[1] * tone, goal[2] * tone], -1) * soft[..., None]
+        left = left - soft
+    return out + lab * np.clip(left, 0, 1)[..., None]
+
+
+P390_DARK = ((8, 6, 6), (25, 3, 0))  # iris, pupila y contorno del ojo: negro en HOME; en el shiny, negro rojizo
+
+
+# ---------- pm0391 Monferno: como pm0390, colores finales de la textura por zona. HOME (391.png y shiny/391.png): pelo (243, 142, 0) → (231, 104, 127), ----------
+# crema (211, 184, 167) → (224, 221, 155), antifaz azul (0, 130, 198) → (145, 106, 179), nariz roja (233, 38, 46) → (229, 80, 93), brazaletes (245, 207, 22) →
+# (244, 232, 55), collar (238, 236, 231) → (237, 234, 226), lengua (247, 143, 135) → (246, 177, 186) y boca (135, 38, 46) → (151, 92, 106). Los dientes quedan
+# como en la textura. El trasero, que no se ve en HOME, lleva el rojo de la nariz.
+P391_NORMAL = {"pelo": (191, 92, 0), "crema": (162, 134, 119), "azul": (0, 89, 149), "rojo": (183, 11, 22), "amarillo": (196, 152, 0), "blanco": (182, 181, 179), "lengua": (198, 106, 100), "boca": (105, 27, 34)}
+P391_SHINY = {"pelo": (176, 63, 82), "crema": (178, 175, 109), "azul": (100, 71, 129), "rojo": (185, 50, 55), "amarillo": (197, 183, 28), "blanco": (179, 178, 172), "lengua": (198, 138, 146), "boca": (118, 68, 80)}
+
+
+def pm0391_paint(lab, colors):
+    """Cada zona pasa a su color y conserva su sombreado, menos marcado que en la textura: en HOME es liso."""
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    y, x = (np.mgrid[:lab.shape[0], :lab.shape[1]] + 0.5) / lab.shape[0]
+    side = np.minimum(x, 1 - x)
+    warm = (h < 48) | (h > 335)
+    inside = (side > 0.26) & (side < 0.45) & (y > 0.42) & (y < 0.86)  # islas de la boca
+    blue = (h > 190) & (h < 335) & (chroma > 0.04) & (y < 0.37)
+    red = warm & (chroma > 0.095)
+    mouth = warm & (chroma > 0.03) & ~red & inside
+    tongue = mouth & (chroma > 0.06)
+    teeth = (h > 240) & (h < 335) & (chroma > 0.004) & (y > 0.94) & (side > 0.37)
+    band = (h > 79) & (chroma > 0.11) & (y > 0.772) & (y < 0.808)
+    ruff = (y > 0.79) & (side > 0.285) & (chroma < 0.035) & ~teeth
+    taken = blue | red | mouth | teeth | band | ruff
+    cream = ~taken & (chroma < 0.085)
+    zones_ = [("pelo", ~taken & ~cream, 0.5), ("crema", cream, 0.7), ("azul", blue, 0.6), ("rojo", red, 0.5), ("amarillo", band, 0.6), ("blanco", ruff, 0.8),
+              ("lengua", tongue, 0.7), ("boca", mouth & ~tongue, 0.7), (None, teeth, 1.0)]
+    # Cada píxel va a la zona que domina a su alrededor: los bordes mezclados (azul con naranja) no dejan una línea de otra zona.
+    near = np.stack([blur(blur(m.astype(float), 1.5, 0), 1.5, 1) for _, m, _ in zones_], -1).argmax(-1)
+    out, left = np.zeros(lab.shape), np.ones(h.shape)
+    for i, (name, seed, contrast) in enumerate(zones_):
+        mask = near == i
+        if name is None or not mask.any():
+            continue
+        soft = blur(blur(mask.astype(float), 0.7, 0), 0.7, 1)
+        report(name, soft)
+        goal, core = to_ok(colors[name]), mask & seed & (soft > 0.9)
+        diff = light - np.median(light[core])
+        shade = contrast * np.where(mask & (seed | (name == "crema") & (diff < 0)), diff, 0)  # los agujeros de la nariz son más oscuros que la crema
+        tone = np.where(mask, np.clip(1 + 0.5 * shade / goal[0], 0.5, 1.15), 1)
+        out = out + np.stack([goal[0] + shade, goal[1] * tone, goal[2] * tone], -1) * soft[..., None]
+        left = left - soft
+    return out + lab * np.clip(left, 0, 1)[..., None]
+
+
+# ---------- pm0392 Infernape: como pm0391, colores finales de la textura por zona. HOME (392.png y shiny/392.png, mediana de cada zona): pelo ----------
+# (210, 95, 13) → (223, 100, 125), blanco (223, 220, 216) → (217, 218, 226), placas y puntas (233, 196, 73) → (208, 197, 121), azul (0, 81, 138) →
+# (134, 101, 156) y ceja (220, 34, 42) → (227, 85, 73). La boca, la lengua y los dientes quedan como en la textura.
+P392_NORMAL = {"pelo": (165, 68, 0), "blanco": (180, 176, 171), "oro": (214, 170, 64), "azul": (0, 52, 92), "rojo": (175, 25, 29)}
+P392_SHINY = {"pelo": (179, 70, 89), "blanco": (172, 174, 184), "oro": (182, 170, 100), "azul": (89, 67, 108), "rojo": (188, 61, 52)}
+P392_IRIS = ((0, 60, 108), (74, 44, 96))
+P392_IRIS_RIM = ((0, 30, 48), (38, 22, 50))
+P392_SCLERA = ((228, 180, 48), (196, 182, 92))
+
+
+def pm0392_paint(lab, colors):
+    """Cada zona pasa a su color y conserva su sombreado. En las placas, las líneas del dibujo quedan más marcadas que en la textura, como en HOME."""
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    y, x = (np.mgrid[:lab.shape[0], :lab.shape[1]] + 0.5) / lab.shape[0]
+    side = np.minimum(x, 1 - x)
+    if (np.sum((h > 190) & (h < 300) & (chroma > 0.045)) > 0.05 * h.size):  # body_a: cabeza, manos, pies y pelaje blanco
+        mouth = (h < 42) & (chroma > 0.03) & (((side > 0.43) & (y > 0.31) & (y < 0.52)) | ((side > 0.2) & (side < 0.34) & (y > 0.64) & (y < 0.78)))
+        blue = (h > 190) & (h < 300) & (chroma > 0.045)
+        fur = ~mouth & (h > 20) & (h < 66) & (chroma > 0.07)
+        gold = (h >= 66) & (h < 125) & (chroma > 0.06)
+        white = ~(mouth | blue | fur | gold)
+        zones_ = [("pelo", fur, 0.6), ("blanco", white, 0.7), ("oro", gold, 0.6), ("azul", blue, 0.6), (None, mouth, 1.0)]
+    else:  # body_b: placas, cola, muslos y ceja
+        red = (h < 40) & (y < 0.2) & (side > 0.27)
+        white = chroma < 0.03
+        gold = ~red & ~white & (h > 62)
+        zones_ = [("pelo", ~(red | white | gold), 0.6), ("blanco", white, 0.7), ("oro", gold, 0.45), ("rojo", red, 0.6)]
+    near = np.stack([blur(blur(m.astype(float), 1.5, 0), 1.5, 1) for _, m, _ in zones_], -1).argmax(-1)  # sin líneas de otra zona en los bordes
+    out, left = np.zeros(lab.shape), np.ones(h.shape)
+    for i, (name, seed, contrast) in enumerate(zones_):
+        mask = near == i
+        if name is None or not mask.any():
+            continue
+        soft = blur(blur(mask.astype(float), 0.7, 0), 0.7, 1)
+        report(name, soft)
+        goal, core = to_ok(colors[name]), mask & seed & (soft > 0.9)
+        shade = contrast * np.where(mask & seed, light - np.median(light[core]), 0)
+        if name == "oro":  # líneas finas del dibujo: lo que es más oscuro que su alrededor
+            line = np.minimum(light - blur(blur(light, 7, 0), 7, 1) + 0.02, 0) * mask
+            shade = np.maximum(shade + 2.2 * line, -0.4)
+        tone = np.where(mask, np.clip(1 + 0.5 * shade / goal[0], 0.5, 1.15), 1)
+        out = out + np.stack([goal[0] + shade, goal[1] * tone, goal[2] * tone], -1) * soft[..., None]
+        left = left - soft
+    return out + lab * np.clip(left, 0, 1)[..., None]
+
+
+# ---------- pm0393 Piplup: colores finales de la textura por zona, como pm0390. HOME (393.png y shiny/393.png): azul (93, 149, 232) → (72, 176, 193), ----------
+# celeste (143, 209, 231) → (163, 207, 199), blanco (231, 232, 230) → (221, 224, 226) y amarillo (250, 217, 122) → (237, 225, 89). La boca queda igual.
+P393_NORMAL = {"azul": (60, 100, 184), "celeste": (103, 165, 192), "blanco": (199, 199, 196), "amarillo": (213, 168, 84)}
+P393_SHINY = {"azul": (43, 121, 137), "celeste": (119, 162, 153), "blanco": (187, 191, 193), "amarillo": (194, 178, 61)}
+
+
+def pm0393_paint(lab, colors, blue_from=0.08, pale_to=0.065):
+    """Azul, celeste, blanco y amarillo pasan a su color y conservan su sombreado. La mezcla de los bordes (entre blanco y azul sale celeste; entre
+    amarillo y azul, gris) no es una zona: cada píxel de borde toma la de al lado. `blue_from` y `pale_to`: croma donde empieza el azul y acaba el celeste."""
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+
+    def solid(mask, size=7):  # sin tiras más finas que size px
+        im = Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(size)).filter(ImageFilter.MaxFilter(size + 4))
+        return mask & (np.asarray(im) > 0)
+
+    blue = (h > 195) & (h < 280)
+    mouth = ((h < 60) | (h > 330)) & (chroma > 0.03)
+    parts = {"azul": (blue & (chroma > blue_from), 0.5), "celeste": (solid(blue & (chroma > 0.02) & (chroma < pale_to)), 0.7),
+             "blanco": (solid((chroma < 0.02) & (light > 0.55)), 0.7), "amarillo": ((h > 70) & (h < 115) & (chroma > 0.05), 0.6), "boca": (solid(mouth, 3), 0)}
+    return fill_zones(lab, parts, colors)
+
+
+def fill_zones(lab, parts, colors):
+    """`parts`: zona → (máscara, contraste). Cada píxel sin zona toma la de al lado; «boca» queda como en la textura."""
+    h, light = hue(lab)[0], lab[..., 0]
+    zone, shade = np.full(h.shape, -1), np.zeros(h.shape)
+    for i, (mask, contrast) in enumerate(parts.values()):
+        if mask.any():
+            zone[mask] = i
+            shade = np.where(mask, contrast * (light - np.median(light[mask])), shade)
+    for _ in range(16):
+        for axis, way in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            near, near_shade = np.roll(zone, way, axis), np.roll(shade, way, axis)
+            take = (zone < 0) & (near >= 0)
+            zone, shade = np.where(take, near, zone), np.where(take, near_shade, shade)
+    out, left = np.zeros(lab.shape), np.ones(h.shape)
+    for i, name in enumerate(parts):
+        mask = zone == i
+        if name == "boca" or not mask.any():
+            continue
+        soft = blur(blur(mask.astype(float), 0.7, 0), 0.7, 1)
+        report(name, soft)
+        goal = to_ok(colors[name])
+        own = np.where(mask, shade, 0)
+        tone = np.clip(1 + 0.5 * own / goal[0], 0.5, 1.15)
+        out = out + np.stack([goal[0] + own, goal[1] * tone, goal[2] * tone], -1) * soft[..., None]
+        left = left - soft
+    return out + lab * np.clip(left, 0, 1)[..., None]
+
+
+P393_IRIS = ((38, 55, 102), (22, 47, 82))
+P393_PUPIL = ((20, 21, 23), (1, 1, 1))
+
+
+# ---------- pm0394 Prinplup: como Piplup, con sus colores. ----------
+P394_NORMAL = {"azul": (20, 49, 79), "celeste": (107, 144, 151), "blanco": (202, 208, 209), "amarillo": (183, 133, 18)}
+P394_SHINY = {"azul": (0, 61, 75), "celeste": (99, 157, 149), "blanco": (207, 218, 213), "amarillo": (144, 136, 69)}
+
+
+def pm0394_paint(lab, colors):
+    return pm0393_paint(lab, colors, 0.06, 0.05)
+
+
+P394_IRIS = ((42, 74, 108), (36, 84, 96))
+P394_RIM = ((36, 64, 94), (30, 72, 83))
+P394_PUPIL = ((10, 8, 10), (1, 1, 1))
+
+
+# ---------- pm0395 Empoleon: como Prinplup, con cinco zonas. HOME (395.png y shiny/395.png, mediana de cada zona): negro (52, 59, 60) → (17, 88, 108), ----------
+# azul de las piezas de metal (107, 147, 194) → (164, 213, 218), azul de la cara (130, 177, 230) → (190, 248, 250), blanco y oro (239, 190, 97) → (215, 204, 79).
+P395_NORMAL = {"negro": (27, 32, 33), "azul": (96, 131, 183), "cara": (90, 128, 196), "blanco": (220, 219, 219), "oro": (194, 134, 62)}
+P395_SHINY = {"negro": (0, 58, 72), "azul": (150, 210, 216), "cara": (141, 216, 220), "blanco": (213, 220, 221), "oro": (161, 148, 50)}
+
+
+def pm0395_paint(lab, colors):
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    y = (np.mgrid[:lab.shape[0], :lab.shape[1]][0] + 0.5) / lab.shape[0]
+    blue = (h > 225) & (h < 290) & (chroma > 0.05) & (light > 0.48)
+    face = y < 0.508  # la cara no es de metal; el cuello empieza justo debajo
+    parts = {"negro": ((light < 0.4) & (chroma < 0.035), 0.5), "azul": (blue & ~face, 0.45), "cara": (blue & face, 0.35),
+             "blanco": ((light > 0.72) & (chroma < 0.03), 0.6), "oro": ((h > 70) & (h < 110) & (chroma > 0.07) & (light > 0.4), 0.55),
+             "boca": ((h < 45) & (chroma > 0.07), 0)}
+    return fill_zones(lab, parts, colors)
+
+
 SPECIES = {
     "pm0001": {"textures": {"body_a": ("pm0001_00_00_body_a_alb.png", pm0001_body_a),
                             "body_b": ("pm0001_00_00_body_b_alb.png", pm0001_body_b)}},
@@ -546,6 +862,19 @@ SPECIES = {
     # La textura del .glb, no la de textures/: retouch_normal.py oscurece en ella el marco del caparazón, que en el shiny es gris.
     "pm0387": {"textures": {"body_00": ("../pm0387_pm0387_00_00_body_alb.png", pm0387_body)},
                "eyes": {"l_eye": {1: P387_IRIS}, "r_eye": {1: P387_IRIS}}},
+    "pm0388": {"textures": {f"body_{m}": (f"../pm0388_pm0388_00_00_body_{m}_alb.png", lambda lab: pm0388_paint(lab, P388_SHINY)) for m in "ab"}},
+    "pm0389": {"textures": {f"body_{m}": (f"../pm0389_pm0389_00_00_body_{n}_alb.png", lambda lab: pm0389_paint(lab, P389_SHINY)) for m, n in (("a_00", "a"), ("b", "b"))},
+               "eyes": {m: {2: P389_IRIS, 3: P389_RIM} for m in ("l_eye", "r_eye")}},
+    "pm0390": {"textures": {f"body_{m}": (f"../pm0390_pm0390_00_00_body_{m}_alb.png", lambda lab: pm0390_paint(lab, P390_SHINY)) for m in "ab"},
+               "eyes": {m: {1: P390_DARK, 2: P390_DARK, 3: P390_DARK} for m in ("l_eye", "r_eye")}},
+    "pm0391": {"textures": {"body_00": ("../pm0391_pm0391_00_00_body_a_alb.png", lambda lab: pm0391_paint(lab, P391_SHINY))}},
+    "pm0392": {"textures": {f"body_{m}": (f"../pm0392_pm0392_00_00_body_{t}_alb.png", lambda lab: pm0392_paint(lab, P392_SHINY)) for m, t in (("a", "a"), ("b", "b"), ("b_01", "b"))},
+               "eyes": {m: {1: P392_SCLERA, 2: P392_IRIS, 4: P392_IRIS_RIM} for m in ("l_eye", "r_eye")}},
+    "pm0393": {"textures": {f"body_{m}": (f"../pm0393_pm0393_00_00_body_{m}_alb.png", lambda lab: pm0393_paint(lab, P393_SHINY)) for m in "ab"},
+               "eyes": {m: {1: P393_IRIS, 2: P393_PUPIL} for m in ("l_eye", "r_eye")}},
+    "pm0394": {"textures": {"body": ("../pm0394_pm0394_00_00_body_alb.png", lambda lab: pm0394_paint(lab, P394_SHINY))},
+               "eyes": {m: {2: P394_IRIS, 3: P394_PUPIL, 4: P394_RIM} for m in ("l_eye", "r_eye")}},
+    "pm0395": {"textures": {f"body_{m}": ("../pm0395_pm0395_00_00_body_alb.png", lambda lab: pm0395_paint(lab, P395_SHINY)) for m in ("00", "01")}},
 }
 
 

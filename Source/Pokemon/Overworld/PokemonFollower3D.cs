@@ -24,10 +24,10 @@ namespace Belium.Pokemon.Overworld;
 /// (<c>visual.overworld.scale</c>, 1 por defecto), sin tamaño máximo.
 ///
 /// Animaciones (roles de <c>visual.animations</c>): <c>wait</c> en reposo; <c>walk</c> o <c>run</c> según el paso del
-/// jugador, a la velocidad que toca; <c>turn_left</c>/<c>turn_right</c> al girar 90°; <c>idle_1</c> una vez por
-/// cada minuto seguido en reposo; <c>roar</c> con su grito (<c>Resources/Pokemon/Audio/pmXXXX.ogg</c>, bus
-/// Pokemon_Sound) cuando el jugador lo mira y pulsa Enter o F (UIRoot llama a <see cref="TryInteract"/>). Hasta que el
-/// rugido termina y pasan <see cref="CryCooldownSeconds"/>, otra pulsación no hace nada.
+/// jugador, a la velocidad que toca; <c>turn_left</c>/<c>turn_right</c> al girar 90°; <c>idle_1</c>, <c>idle_2</c> y
+/// <c>sleep</c> si el jugador no se mueve (PokemonFollower3D.Rest.cs); <c>roar</c> con su grito (<c>Resources/Pokemon/Audio/pmXXXX.ogg</c>, bus
+/// Pokemon_Sound) cuando el jugador lo mira y pulsa Enter o F (UIRoot llama a <see cref="TryInteract"/>). Si
+/// duerme, antes se levanta. Hasta que el rugido termina y pasan <see cref="CryCooldownSeconds"/>, otra pulsación no hace nada.
 ///
 /// Aparición: cada vez que su modelo queda listo (al cargar el mapa o al cambiar de seguidor) sale como de su Poké
 /// Ball (<see cref="PokemonSummonEffect3D"/>): rayo rojo tenue desde la espalda del jugador, destello blanco y el
@@ -37,6 +37,8 @@ namespace Belium.Pokemon.Overworld;
 /// detrás de él y se prueba contra la física del mapa mientras caminan. Donde no cabe no entra: se para antes, y a los
 /// dos pasos del jugador alejándose vuelve a su Poké Ball. Sale solo cuando la caja tiene sitio y paso libre, también
 /// con el jugador caminando o corriendo.
+///
+/// Desniveles (PokemonFollower3D.Ledge.cs): por donde el jugador saltó, espera arriba y salta después de él.
 ///
 /// Agua: se refleja en el estanque como Cynthia (<see cref="WaterReflectionModel3D"/>, nodo WaterReflection).
 ///
@@ -53,7 +55,6 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	public const string Group = "pokemon_follower";
 
 	private const double RefreshInterval = 0.5;
-	private const double IdleAnimationEvery = 60.0;
 	private const double MoveBlend = 0.2;
 
 	/// <summary>Jugador al que sigue. Vacío: el padre, o el primer <see cref="OverworldPlayer3D"/> del árbol.</summary>
@@ -89,8 +90,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	/// <summary>True mientras vuelve a su Poké Ball porque se eligió otro seguidor (o ya no hay ninguno).</summary>
 	public bool IsRecalling => _recalling;
 	/// <summary>Está rugiendo o en el descanso de después: Enter/F no repite el grito.</summary>
-	public bool IsCryBlocked => _roaring || _cryCooldown > 0;
-	/// <summary>Rol de animación en curso (wait, walk, run, turn_left, idle_1, roar…).</summary>
+	public bool IsCryBlocked => _roaring || _roarOnWake || _cryCooldown > 0;
+	/// <summary>Rol de animación en curso (wait, walk, run, turn_left, idle_1, sleep, roar…).</summary>
 	public string CurrentAction => _view?.CurrentAction ?? "";
 	public PokemonView3D View => _view;
 
@@ -147,7 +148,6 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private float _turnTo;
 	private float _turnT;
 	private string _appliedRole = "";
-	private double _idleTime;
 	private float _walkClipSpeed;
 	private float _runClipSpeed;
 
@@ -180,6 +180,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	public override void _Process(double delta)
 	{
 		UpdateCryLock(delta);
+		CountInactivity(delta);
 		_refreshIn -= delta;
 		if (_refreshIn <= 0)
 		{
@@ -205,7 +206,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	/// </summary>
 	public bool TryInteract()
 	{
-		if (!IsActive || _player == null || _player.IsStepping || IsSummoning || _recalling)
+		if (!IsActive || _player == null || _player.IsStepping || IsSummoning || _recalling || _ledgeJumping)
 			return false;
 		Vector3 facing = _player.GetFacingVector();
 		Vector3 toPokemon = GlobalPosition - _player.GlobalPosition;
@@ -226,13 +227,29 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	{
 		if (IsCryBlocked)
 			return;
+		if (IsSleeping)
+		{
+			// Dormido: primero se levanta y entonces ruge (OnActionFinished). Vuelve a contar para dormirse otra vez.
+			ResetInactivity();
+			_roarOnWake = true;
+			WakeUp();
+			return;
+		}
 		if (_view.PlayAction("roar"))
 			_appliedRole = "roar";
-		_idleTime = 0;
 		if (_cry.Stream != null)
 			_cry.Play();
 		_roarAnimated = _view.CurrentAction == "roar";
 		_roaring = true;
+	}
+
+	private void RoarAfterWaking()
+	{
+		if (!_roarOnWake)
+			return;
+		_roarOnWake = false;
+		if (IsActive && !_recalling && !_player.IsStepping)	// si el jugador ya se va, lo sigue sin rugir
+			Roar();
 	}
 
 	/// <summary>El descanso empieza cuando el rugido deja de reproducirse, termine solo o lo corte el paso del jugador.</summary>
@@ -252,6 +269,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private void ResetCryLock()
 	{
 		_roaring = false;
+		_roarOnWake = false;
 		_cryCooldown = 0;
 	}
 
@@ -305,6 +323,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_stepTarget = target;
 		_playerStepping = true;
 		_lastStepRunning = _player.ActiveRunning;
+		OnLedgeStepStarted();
 		OnPlayerStartedWalking();
 	}
 
@@ -332,11 +351,15 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_followDistance -= offset;
 		_sweepDistance -= offset;
 		_lastBlocked -= offset;
+		_ledgeEdgeDistance -= offset;
+		_ledgeLandingDistance -= offset;
 	}
 
 	/// <summary>Coloca al Pokémon detrás del jugador, en línea recta según hacia dónde mira.</summary>
 	private void ResetTrail()
 	{
+		CancelLedgeJump();
+		ResetRest();
 		_trail.Clear();
 		_trailDistance.Clear();
 		_followDistance = 0;
@@ -356,6 +379,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		}
 		_trail.Add(here);
 		_trailDistance.Add(_restCells * (double)cell);
+		JoinLedgeJumps();
 		_playerStepping = false;
 		_segmentKey = -1;
 		_turning = false;
@@ -386,6 +410,13 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			ResetTrail();
 		if (_trail.Count == 0)
 			return;
+		_landingHold = Mathf.Max(_landingHold - delta, 0f);
+		if (_ledgeJumping)
+		{
+			AdvanceLedgeJump(delta);
+			return;
+		}
+		StopTailLiftWhenFar();
 		// Dónde va el jugador sobre su camino y cuánto debe quedarse atrás el Pokémon.
 		float cell = _player.CellSize;
 		double playerDistance = PlayerPathDistance();
@@ -396,17 +427,38 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		if (!walking)
 			target = ClearOfPlayer(target);
 		double limit = target;
+		bool ownPace = false;
 		if (!IsRidingHidden)
 		{
 			// No entra donde la caja de su cuerpo no cabe (PokemonFollower3D.Placement.cs): se para antes.
 			limit = System.Math.Min(target, System.Math.Max(_sweepDistance, _followDistance));
-			_held = _sweepBlocked && target > limit + 0.02 && _followDistance >= limit - 0.001;
+			bool held = _sweepBlocked && target > limit + 0.02 && _followDistance >= limit - 0.001;
+			limit = LimitAtLedge(limit, out ownPace);
+			if (IsSleeping)
+			{
+				limit = _followDistance;	// hasta que se levante no va a ningún sitio
+				ownPace = false;
+			}
+			if (ownPace)
+			{
+				if (TryJumpFromEdge(_lastStepRunning, out bool blockedBelow))
+				{
+					AdvanceLedgeJump(delta);
+					return;
+				}
+				held |= blockedBelow;
+			}
+			_held = held;
 			if (!_held)
 				_heldSteps = 0;
 		}
 		if (_followDistance < limit)
 		{
-			if (walking && (limit - _followDistance < 0.05 || IsRidingHidden))
+			if (ownPace)
+				// Arriba de un desnivel, a su paso; si el jugador ya va lejos, algo más rápido.
+				_followDistance = System.Math.Min(limit, _followDistance
+					+ stepSpeed * (playerDistance - _followDistance > (_walkCells + 0.5) * cell ? CatchUpFactor : 1f) * delta);
+			else if (walking && (limit - _followDistance < 0.05 || IsRidingHidden))
 				_followDistance = limit;	// a su ritmo, pegado al jugador (sin verse: sin alcanzarlo poco a poco)
 			else
 				// Con el jugador quieto avanza las casillas de más; si se quedó lejos, lo alcanza algo más rápido, sin saltos.
@@ -429,15 +481,14 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 
 		bool moving = segment.Length() > 0.0005f;
 		// Estirado al correr no cabe a su distancia de reposo (Milotic, Mega-Venusaur…): se recoge justo antes de llegar.
-		bool settling = moving && !walking && _settlesEarly && limit - _followDistance <= stepSpeed * MoveBlend;
+		bool settling = moving && !walking && !ownPace && _settlesEarly && limit - _followDistance <= stepSpeed * MoveBlend;
 		bool running = walking ? _player.ActiveRunning : _lastStepRunning;
 		_running = running;
 		if (moving)
 		{
-			_idleTime = 0;
 			// Un tramo nuevo con otra dirección: girar (clip turn_* si son 90°).
 			Vector3 heading = GridDirection(pathDirection.LengthSquared() > 1e-6f ? pathDirection : segment);
-			int key = Mathf.RoundToInt(Mathf.PosMod(Mathf.RadToDeg(YawOf(heading)), 360f) / 90f) % 4;
+			int key = YawKey(YawOf(heading));
 			if (key != _segmentKey)
 			{
 				_segmentKey = key;
@@ -466,7 +517,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			return;
 
 		string current = _view.CurrentAction;
-		bool oneShot = current is "roar" or "idle_1";
+		bool oneShot = current is "roar" or "idle_1" or "idle_2" or SleepRole or FallRole;	// FallRole aquí es ya su end: aterrizando
 		if (moving && !settling)
 		{
 			string role = running && _view.HasAction("run") ? "run" : "walk";
@@ -480,12 +531,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		{
 			if (_appliedRole != "wait")
 				PlayRole("wait");
-			_idleTime += delta;
-			if (_idleTime >= IdleAnimationEvery && _view.HasAction("idle_1"))
-			{
-				_idleTime = 0;
-				PlayRole("idle_1");
-			}
+			RestWhenDue();
 		}
 	}
 
@@ -624,12 +670,14 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 
 	private void OnActionFinished(string role)
 	{
-		// roar, idle_1 y los giros vuelven solos a wait.
+		// roar, los idle, sleep (tras su end) y los giros vuelven solos a wait.
 		if (role == _appliedRole)
 		{
 			_appliedRole = "wait";
 			_view.AnimationSpeed = 1f;
 		}
+		if (role == SleepRole && _roarOnWake)
+			Callable.From(RoarAfterWaking).CallDeferred();	// cuando el reproductor ya haya vuelto a wait
 	}
 
 	/// <summary>Velocidad del clip para que las patas (o el cuerpo) vayan al ritmo del jugador.</summary>
@@ -653,8 +701,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		if (key == _dataKey)
 			return;
 		// Cambio de seguidor (p. ej. «Seguir» en el submenú Pokémon): espera a que se cierren los menús y el jugador
-		// recupere el control, para que el nuevo salga de su Poké Ball a la vista y no detrás de un menú.
-		if (PlayerControlLocks.IsLocked || _recalling)
+		// recupere el control, para que el nuevo salga de su Poké Ball a la vista y no detrás de un menú. Tampoco a mitad de
+		// un salto.
+		if (PlayerControlLocks.IsLocked || _recalling || IsLedgeBusy)
 			return;
 		// El que estaba a la vista vuelve antes a su Poké Ball (rayo rojo, luz blanca, se encoge y destello); al
 		// terminar se aplica el cambio y el nuevo sale con su aparición de siempre.
@@ -701,7 +750,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	/// <summary>Solo vuelve a la Poké Ball el que ya está fuera y se ve (no uno a medio salir o esperando sitio).</summary>
 	private bool CanRecall() =>
 		_active && !_recalled && _player != null && _view.Model != null && !_view.IsLoading && !_awaitingSummon
-		&& !_waitingForSpace && !_summon.IsPlaying && _view.Visible;
+		&& !_waitingForSpace && !_summon.IsPlaying && !IsLedgeBusy && _view.Visible;
 
 	private void StartRecall()
 	{
@@ -769,6 +818,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private void Summon()
 	{
 		_awaitingSummon = false;
+		ResetInactivity();
 		if (_player == null)
 		{
 			_view.Visible = true;

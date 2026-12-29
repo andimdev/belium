@@ -8,7 +8,8 @@ extends SceneTree
 ## avance del hueso raíz (el seguidor no lo usa). Por clip: front = lo más adelantado (m), back = lo más atrasado, half = medio ancho.
 ## No toca la partida.
 
-const FRONT_ROLES := ["wait", "walk", "run", "idle_1", "roar", "turn_left", "turn_right"]
+## idle_2 y sleep solo salen en --detail: no cambian la distancia.
+const FRONT_ROLES := ["wait", "walk", "run", "idle_1", "idle_2", "sleep", "roar", "turn_left", "turn_right"]
 const DATA := "res://Resources/Pokemon/3D/follower_reach.json"
 const SAMPLES := 16
 const MAX_VERTS := 6000

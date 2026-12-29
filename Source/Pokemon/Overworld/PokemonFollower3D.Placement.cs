@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.World.Ground;
 using Belium.World.Movement;
 using Godot;
 
@@ -110,7 +111,7 @@ public partial class PokemonFollower3D
 		if (_selfCheckIn <= 0)
 		{
 			_selfCheckIn = SpaceRetryInterval;
-			if (!_turning && !IsBodyFree(GlobalPosition, _yaw, 0.85f))
+			if (!_turning && !_ledgeJumping && !IsBodyFree(GlobalPosition, _yaw, 0.85f))
 				_sweepDistance = System.Math.Min(_sweepDistance, _followDistance);
 		}
 		AdvanceSweep();
@@ -175,7 +176,7 @@ public partial class PokemonFollower3D
 	/// <summary>La caja está en un sitio libre y desde ahí hasta el jugador no hay nada que le impida el paso.</summary>
 	private bool IsPathReady()
 	{
-		if (_summon.IsPlaying || _recalling || PlayerControlLocks.IsLocked || !(_player.AnimatedSprite?.Visible ?? true))
+		if (_summon.IsPlaying || _recalling || PlayerControlLocks.IsLocked || IsOnLedgeFace() || !(_player.AnimatedSprite?.Visible ?? true))
 			return false;
 		if (_sweepDistance < PathEndDistance() - 1e-3 || _sweepDistance < _followDistance || IsBoxBlockedHere)
 			return false;
@@ -251,6 +252,7 @@ public partial class PokemonFollower3D
 	private void OnPlayerStartedWalking()
 	{
 		_restLagOverride = 0;
+		WakeUp();
 	}
 
 	// ---------------------------------------------------------------- aparecer y teletransportes
@@ -386,6 +388,7 @@ public partial class PokemonFollower3D
 	private void PlaceAt(Vector3 spot, float yaw)
 	{
 		Vector3 home = TrailHome;
+		CancelLedgeJump();
 		_trail.Clear();
 		_trailDistance.Clear();
 		_trail.Add(spot);
@@ -400,9 +403,10 @@ public partial class PokemonFollower3D
 			Vector3 first = longX ? cornerX : cornerZ;
 			Vector3 second = longX ? cornerZ : cornerX;
 			Vector3 corner = IsCornerFree(spot, first, home) || !IsCornerFree(spot, second, home) ? first : second;
-			AddTrailPoint(corner.IsFinite() ? corner : spot.Lerp(home, 0.5f));
+			AddTrailLeg(corner.IsFinite() ? corner : spot.Lerp(home, 0.5f));
 		}
-		AddTrailPoint(home);
+		AddTrailLeg(home);
+		JoinLedgeJumps();
 		_followDistance = 0;
 		ResetSweep(0);
 		_restLagOverride = _trailDistance[^1];
@@ -414,6 +418,20 @@ public partial class PokemonFollower3D
 		_segmentKey = -1;
 		GlobalPosition = spot;
 		Rotation = new Vector3(0, _yaw, 0);
+	}
+
+	/// <summary>Tramo recto hasta <paramref name="end"/>, casilla a casilla, para reconocer los desniveles que cruza.</summary>
+	private void AddTrailLeg(Vector3 end)
+	{
+		Vector3 start = _trail[^1];
+		int cells = Mathf.RoundToInt(Flat(end - start).Length() / _player.CellSize);
+		for (int i = 1; i < cells; i++)
+		{
+			Vector3 point = _player.GroundPosition(start.Lerp(end, i / (float)cells));
+			if (point.IsFinite())
+				AddTrailPoint(point);
+		}
+		AddTrailPoint(end);
 	}
 
 	private void AddTrailPoint(Vector3 point)
@@ -474,7 +492,7 @@ public partial class PokemonFollower3D
 		return IsBoxFree(new Vector3(Width, Height, length), new Transform3D(new Basis(Vector3.Up, YawOf(travel)), origin));
 	}
 
-	/// <summary>True si una caja no toca nada que bloquee al jugador (lo que se pisa no cuenta).</summary>
+	/// <summary>True si una caja no toca nada que bloquee al jugador (lo que se pisa, <see cref="WalkableGround"/>, no cuenta).</summary>
 	private bool IsBoxFree(Vector3 size, Transform3D transform)
 	{
 		World3D world = GetWorld3D();
@@ -495,21 +513,10 @@ public partial class PokemonFollower3D
 		var hits = world.DirectSpaceState.IntersectShape(_probe, 16);
 		foreach (Godot.Collections.Dictionary hit in hits)
 		{
-			if (hit.TryGetValue("collider", out Variant value) && value.AsGodotObject() is Node node && !IsWalkableCollider(node))
+			if (hit.TryGetValue("collider", out Variant value) && value.AsGodotObject() is Node node && !WalkableGround.IsWalkable(node))
 				return false;
 		}
 		return true;
-	}
-
-	/// <summary>Lo que se pisa no bloquea: el terreno (Terrain3D) y los escalones de entrada.</summary>
-	private static bool IsWalkableCollider(Node node)
-	{
-		for (int i = 0; node != null && i < 5; i++, node = node.GetParent())
-		{
-			if (node.IsClass("Terrain3D") || node.IsInGroup("elevated_ground_3d"))
-				return true;
-		}
-		return false;
 	}
 
 	// ---------------------------------------------------------------- la caja como nodo

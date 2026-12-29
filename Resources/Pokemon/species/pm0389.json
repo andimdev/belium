@@ -7,7 +7,7 @@
 
   "species": {
     "types": ["grass", "ground"],
-    "base_stats": { "hp": 95, "attack": 109, "defense": 105, "special_attack": 75, "special_defense": 85, "speed": 61 },
+    "base_stats": { "hp": 95, "attack": 109, "defense": 105, "special_attack": 75, "special_defense": 85, "speed": 56 },
     "abilities": { "normal": ["overgrow"], "hidden": "shell_armor" },
     "growth_rate": "medium_slow",
     "base_exp_yield": 236,
@@ -79,7 +79,7 @@
       "mouth":            "mouth01",
       "addition_base":    null
     },
-    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.49, "run_speed": 2.88 },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.77, "run_speed": 3.0 },
     "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
     "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
   }

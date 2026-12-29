@@ -79,6 +79,7 @@ public partial class GrassInteraction3D : Node3D
 		public Vector3 LastStep;
 		public Vector3 LastFrame;
 		public int Foot;
+		public bool Airborne;
 	}
 
 	private readonly List<ActorTrack> _actors = new();
@@ -137,7 +138,8 @@ public partial class GrassInteraction3D : Node3D
 		if (IsInstanceValid(_player))
 		{
 			var p = _player.GlobalPosition;
-			float radius = IsOnGrass(p) ? ActorRadius : 0f;
+			bool airborne = _player is OverworldPlayer3D { IsLedgeJumping: true };
+			float radius = !airborne && IsOnGrass(p) ? ActorRadius : 0f;
 			GrassShaderGlobals.SetActor(p, Mathf.Max(radius, 0.001f));
 		}
 		ProcessPendingSteps();
@@ -207,7 +209,7 @@ public partial class GrassInteraction3D : Node3D
 		if (nearest != null)
 		{
 			Vector3 p = nearest.Actor.GrassPosition;
-			float radius = IsOnGrass(p) ? nearest.Actor.GrassRadius : 0f;
+			float radius = !nearest.Actor.GrassAirborne && IsOnGrass(p) ? nearest.Actor.GrassRadius : 0f;
 			GrassShaderGlobals.SetSecondActor(p, Mathf.Max(radius, 0.001f));
 		}
 		else
@@ -233,6 +235,23 @@ public partial class GrassInteraction3D : Node3D
 	/// <summary>Una pisada cada media casilla recorrida (una por casilla corriendo), pie izquierdo y derecho alternos.</summary>
 	private void TrackActorSteps(ActorTrack track, Vector3 position)
 	{
+		if (track.Actor.GrassAirborne)
+		{
+			track.Airborne = true;
+			track.LastStep = track.LastFrame = position;
+			return;
+		}
+		if (track.Airborne)
+		{
+			// Acaba de caer de un salto: una pisada donde aterriza.
+			track.Airborne = false;
+			track.LastStep = position;
+			Vector3 landing = Flat(position - track.LastFrame);
+			track.LastFrame = position;
+			if (Footstep(position, landing.LengthSquared() > 1e-6f ? landing.Normalized() : Vector3.Forward, true))
+				ActorStepsOnGrass++;
+			return;
+		}
 		if (!track.LastStep.IsFinite())
 		{
 			track.LastStep = track.LastFrame = position;
@@ -269,6 +288,15 @@ public partial class GrassInteraction3D : Node3D
 	{
 		if (_player is not OverworldPlayer3D stepper)
 			return;
+		if (stepper.IsLedgeJumping)
+		{
+			// Saltando un desnivel no pisa por el camino, solo al caer.
+			_pending.Add(new PendingStep
+			{
+				Time = _clock + stepper.LedgeJumpDuration, Position = targetPosition, Direction = direction, Running = true,
+			});
+			return;
+		}
 		bool running = stepper.ActiveRunning;
 		int steps = running ? StepsPerCellRunning : StepsPerCellWalking;
 		float speed = running ? stepper.RunSpeed : stepper.WalkSpeed;

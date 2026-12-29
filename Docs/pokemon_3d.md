@@ -239,12 +239,12 @@ vuelta a la Poké Ball no lo dispara. Capturas y comprobación (estrellas con sh
   menos saturación la llama se ve blanca. Las pavesas azules llevan menos energía (`CoolEmberEnergy` en `PokemonFlame3D`).
 - **Llama roja de Z-A (pm0006_52, 2026-12-26):** se detecta igual (un canal puede llegar a 1,00002: el umbral es 1,01), pero se satura menos
   (`WARM_SDR_DEPTH` 1,3): con el valor de la azul salía roja plana, sin la base amarilla de HOME.
-- **Llama junto a la cara:** `smoke_amount` en su material (0,4 en `fire_a` de pm0006_51) aclara solo su humo. Se conserva al regenerar.
+- **Llama junto a la cara:** `smoke_amount` en su material (0,4 en `fire_a` de pm0006_51; 0,5 en pm0390, pm0391 y pm0392) aclara solo su humo. Se conserva al regenerar.
 - **Varias llamas:** un `PokemonFlame3D` por malla. pm0006_51 tiene dos: `fire_a` (las dos de la boca) y `fire_b` (cola). Fuera
   de la Poké Ball alumbra una sola luz, la de `PokemonLight3D`.
 - **Humo más o menos denso:** `opacity` en `pokemon_fire_smoke.gdshader`. **Luz:** `LightEnergy` en `PokemonFlame3D`.
 - **Pokémon nuevo:** `build_pokemon_assets.py` lo pone en los materiales `fire` (comprobado en los `.blend` de pm0004, pm0005,
-  pm0006 y pm0390). Pendiente: Ponyta (pm0077) usa `FireCore*` y `FireMask*` en varias mallas; hay que añadir ese caso al integrarlo.
+  pm0006, pm0390, pm0391 y pm0392). Pendiente: Ponyta (pm0077) usa `FireCore*` y `FireMask*` en varias mallas; hay que añadir ese caso al integrarlo.
 - **Pruebas:** `test_pokemon_fire.gd` (headless) y `test_fire_shots.gd` (con ventana, de día y de noche). Mirarlo también en
   el mapa: a esa distancia la llama ocupa unos pocos píxeles.
 
@@ -306,6 +306,23 @@ Pokémon tengan esta proporción sin chocar con Cynthia?»
 - **Lo que queda:** al pararse justo en una esquina, Metagross y Spiritomb la rozan 12 y 5 fotogramas. Si Cynthia da la vuelta con la tecla
   mantenida, pasa a través del Pokémon, como siempre; con Mega-Charizard Y dura algo más que antes (47 fotogramas en vez de 30).
 
+## Descanso y sueño del seguidor (2026-12-28)
+
+Pedido por Andi. Código: `Source/Pokemon/Overworld/PokemonFollower3D.Rest.cs`.
+
+- **Cuenta:** segundos desde que el jugador cambió de casilla (o desde que el Pokémon salió de la Poké Ball). El tiempo con un menú abierto suma.
+  Girar en el sitio y hablarle no cuentan como movimiento.
+- **Cada 15 s** (`IdleEverySeconds`): `idle_1` o `idle_2`, al azar entre los que tenga.
+- **A los 2 min** (`SleepAfterSeconds`): `sleep`, start y luego loop sin fin, en lugar del idle.
+- **Al andar el jugador:** el end de `sleep`, acelerado para durar como mucho 0,6 s (`WakeUpSeconds`), sin moverse del sitio; después lo alcanza.
+- **Enter o F con él dormido:** se levanta, ruge y la cuenta empieza de cero.
+- **Roles en `null`:** se saltan. Las megas no tienen ninguno y se quedan en `wait`; Togetic, Roselia, Budew, Roserade y Togekiss solo duermen.
+- **Spiritomb (pm0442):** al despertar, el cuerpo se estiraba hasta 82 m (huesos con «Inherit Scale: None»). Corregido en la copia del proyecto; si
+  se vuelve a copiar `pm0442.glb` de `exported/`, repetir `fix_scaled_chain.py … "*" waist` e importar.
+- **Fuego:** la llama de Chimchar se apaga dormido, por su propia animación, pero siguen el humo y la luz.
+- **Prueba:** `GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_rest.gd` (y con `-- --map`, el menú abierto en el mapa).
+  Con un Pokémon nuevo, mirar también en imagen `sleep` entero, sobre todo el end.
+
 ## Color fiel al PNG (2026-12-26)
 
 **Regla de Andi:** con cualquier luz o sombra, el modelo conserva el color de su PNG de HOME, sin dejar de reflejar la luz.
@@ -339,6 +356,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
   `"layer_colors": {"body_a": {"1": [0.235, 0.25, 0.27]}}`. Solo cambia el normal; el shiny va en su paleta. En las megas, cuya paleta se escribe desde
   los `_rare`, el shiny se corrige con `"layer_colors_shiny"`, mismo formato (pm0009_51, iris).
   Usado en pm0006_51 (cuerpo negro) y pm0003_51 (hojas de abajo).
+- **Puntos blancos en el borde de un metal, o su filo quemado en blanco:** `pad` y `roughen` de `retouch_normal.py`. Usado en pm0395.
 - **Manchas pequeñas o máscara del ojo distintas de HOME:** `retouch_normal.py` (`spots` y `eye_mask`; se añade la especie a `SPECIES`). Usado en pm0008 y pm0009. El cerco del ojo, con `ring` (pm0491).
 - **Ojo con otro diseño que el de HOME** (modelos de Z-A): `eye_disc` de la misma herramienta dibuja la máscara de cero. Usado en pm0445_51 y pm0445_52.
 - **Blancos teñidos:** la misma herramienta, con `whiten` (los tonos no sirven: no tocan los grises). Usado en pm0009.
@@ -563,6 +581,157 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 - Ficha: `ev_yield` corregido a 1 de ataque (tenía 1 de ataque especial). Sus movimientos aún no están en `utils/moves.json`.
 - Pruebas: `test_follower_turtwig.gd`. Capturas: `Tools/Pokemon/_shots/turtwig/`.
 
+## Grotle (pm0388, 2026-12-28)
+
+- Un esqueleto, tres mallas (cuerpo, ojos y arbustos) y cuatro materiales (`body_a`, `body_b` = arbustos, `l_eye`, `r_eye`), todo visible. Sin fuego ni luz
+  propia. 43 clips a 60 fps; no trae descanso, así que `rest` es `null`. Sí trae espera de combate (`battlewait01_loop`).
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` dos veces, `arm_0 spine_02` y `hand spine_02`. Solo `damage02` se desviaba (3,9 mm en la mano
+  derecha); después, los 43 clips quedan a menos de 0,1 mm de Blender. `exported/pm0388.glb` queda sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Color por zonas:** tiene cuatro zonas de color y `color_fit.json` solo admite tres tonos. Por eso el color va en la textura: `pm0388_paint()` de
+  `retouch_shiny.py` pinta caparazón, amarillo, tierra, piel, hojas, uñas y lengua con el color de HOME ya corregido por la luz (`P388_NORMAL`, `P388_SHINY`),
+  y conserva el sombreado. El normal lo aplica `retouch_normal.py` (`zones`), que `build_pokemon_assets.py` ya ejecuta. Los tonos de `color_fit.json` son
+  neutros (`manual`), salvo +25 % de croma en las hojas del normal. Alisa además el corte dentado entre piel y amarillo de las patas y marca las juntas del caparazón.
+- **Shiny:** `retouch_shiny.py --species pm0388` siempre después de `make_shiny_textures.py`, y luego importar.
+- **Diferencias que quedan con HOME:** todo algo más claro (en torno a 0,04 de claridad) y el corte de las patas con una onda ligera.
+- Caminar 0,51 m/s y correr 3,00 m/s, medidos en los clips. A 2 casillas en reposo y 3 caminando; cabe en el 97 % de los pasos del pueblo. Entre el laboratorio
+  y el Centro Pokémon puede esperar, guardarse y volver a salir, y roza la pared de 6 a 10 fotogramas.
+- **Patas:** al ritmo del clip no resbalan. En el juego el clip se acelera como mucho ×3, o sea 1,5 m/s, y Cynthia anda a 3,4: caminando resbalan. Corriendo, no.
+- Ficha: `rest` a `null` y velocidades medidas (tenía 0,49 y 2,88). Sus movimientos de la partida inicial aún no están en `utils/moves.json`.
+- Pruebas: `test_follower_grotle.gd`. Capturas: `Tools/Pokemon/_shots/grotle/`.
+
+## Torterra (pm0389, 2026-12-28)
+
+- Un esqueleto, seis mallas (cuerpo, patas, púas de la cabeza, caparazón con árbol, ojos y párpados) y cuatro materiales (`body_a_00`, `body_b` = caparazón y
+  árbol, `l_eye`, `r_eye`), todo visible. Sin fuego ni luz propia. 50 clips a 60 fps, con descanso y espera de combate.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` cuatro veces: `arm_0 spine_02`, `hand spine_02`, `leg_0 hips` y `foot hips`. Sin eso se desviaban
+  varios clips (hasta 16,8 mm en `wildshot02`); después, los 50 quedan a 0,12 mm o menos de Blender. `exported/pm0389.glb` queda sin corregir: si se vuelve a
+  copiar, hay que repetirlo.
+- **Color por zonas,** como Grotle: `pm0389_paint()` de `retouch_shiny.py` (`P389_NORMAL`, `P389_SHINY`) y `zones` de `retouch_normal.py`. Las islas UV del
+  caparazón, la copa y el tronco se separan con dos bordes medidos a mano; si se mueven, sale una franja más clara junto al borde del caparazón. Tonos neutros
+  en `color_fit.json`, salvo +25 % de croma en el verde del normal. Iris rojo del normal en `import_hints.json`; el naranja del shiny, en `SPECIES`.
+- **Shiny:** `retouch_shiny.py --species pm0389` siempre después de `make_shiny_textures.py`, y luego importar.
+- **Junto a HOME:** claridad de cada zona entre 0,01 y 0,02 por encima; croma y tono casi iguales.
+- Caminar 0,77 m/s y correr 3,00 m/s, medidos en los pies: sus clips no avanzan, así que el juego usa los valores de la ficha (tenía 0,49 y 2,88). A 2 casillas
+  en reposo y 3 caminando. Cabe en el 87 % de los pasos del pueblo; donde no cabe, se guarda y vuelve a salir.
+- **Patas:** el clip se acelera como mucho ×3 (2,3 m/s) y Cynthia anda a 3,4: caminando resbalan algo, menos que Grotle. Corriendo, no.
+- La copa solo roza los pies de Cynthia cuando él está quieto justo debajo de ella en pantalla.
+- Ficha: `speed` pasó de 61 a 56, el valor oficial (Andi, 2026-12-28). Sus movimientos de la partida inicial aún no están en `utils/moves.json`.
+- Pruebas: `test_follower_torterra.gd`. Capturas: `Tools/Pokemon/_shots/torterra/`.
+
+## Chimchar (pm0390, 2026-12-28)
+
+- Un esqueleto, cuatro mallas y cinco materiales (`body_a`, `body_b`, `l_eye`, `r_eye`, `fire`), todo visible. 50 clips a 60 fps; `turn_*` dura 0,83 s.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` cinco veces: `tail_a_ hips`, `arm_0 spine_02`, `hand spine_02`, `leg_0 hips` y `foot hips`. Antes
+  se desviaban 47 clips (hasta 105 mm en la llama, en `sleep01_start`; el cuerpo, 4,2 mm en `roar01`); después, los 50 quedan a 0,01 mm de Blender.
+  `exported/pm0390.glb` queda sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Color por zonas:** `pm0390_paint()` de `retouch_shiny.py` (`P390_NORMAL`, `P390_SHINY`: pelo, crema, cerco de los ojos y oreja) y `SPECIES` de
+  `retouch_normal.py`, que además dibuja el contorno negro del ojo (tipo `outline`, nuevo). Tonos neutros en `color_fit.json`. Ojos casi negros en
+  `import_hints.json`. El círculo rojo bajo la llama lleva el rojo del cerco.
+- **Shiny:** `retouch_shiny.py --species pm0390` siempre después de `make_shiny_textures.py`, y luego importar. La llama es la misma.
+- **Junto a HOME:** claridad de cada zona a menos de 0,015; croma y tono casi iguales, normal y shiny.
+- **Llama:** es la cola (huesos `tail_a_01` a `04`), pegada al trasero en los 50 clips. `smoke_amount` 0,5 en `fire.tres`: el humo sube justo por detrás de
+  la cabeza y con 1 le agrisaba el pelo en el mapa. **Dormido la llama se encoge hasta apagarse,** como dice su Pokédex, pero el humo tenue y las pavesas
+  siguen: `PokemonFlame3D` no mira la escala de los huesos. Ningún código usa aún el clip de dormir; resolverlo cuando se use.
+- **Luz:** 3 m, `low`, amarilla y blanca, con parpadeo suave. Mirada a las 12:00, 18:30 y 22:00.
+- Caminar 0,48 m/s y correr 3,00 m/s. A 1 casilla en reposo y 2 caminando; caja 0,51 × 0,30 × 0,31 m; cabe en el 100 % de los pasos del pueblo.
+- Ficha: evoluciona al nivel 14, el oficial (Andi, 2026-12-28; antes 18).
+- Pruebas: `test_follower_chimchar.gd`. Capturas: `Tools/Pokemon/_shots/chimchar/`.
+
+## Monferno (pm0391, 2026-12-28)
+
+- Un esqueleto, cuatro mallas y cuatro materiales (`body_00`, `l_eye`, `r_eye`, `fire`), todo visible. 44 clips a 60 fps; `turn_*` dura 1,0 s.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` seis veces: `tail_a_ tail_05`, `t_feeler_a feeler_b`, `arm_0 spine_02`, `hand spine_02`,
+  `leg_0 hips` y `foot hips`. Antes se desviaban 28 clips (hasta 111 mm en las plumas del cuello, en `defaultwait01_loop`; los pies, 62 mm en `damage02`;
+  la llama, 21 mm corriendo); después, los 44 quedan a 0,01 mm de Blender. `exported/pm0391.glb` queda sin corregir: si se vuelve a copiar, hay que
+  repetirlo.
+- **Color por zonas:** `pm0391_paint()` de `retouch_shiny.py` (`P391_NORMAL`, `P391_SHINY`: pelo, crema, azul, rojo, amarillo, blanco, lengua y boca) y
+  `SPECIES` de `retouch_normal.py`, con el contorno negro del ojo. Tonos neutros en `color_fit.json`. Ojos casi negros en `import_hints.json`.
+- **Shiny:** `retouch_shiny.py --species pm0391` siempre después de `make_shiny_textures.py`, y luego importar. La llama es la misma.
+- **Junto a HOME:** claridad de cada zona del cuerpo a 0,012 o menos, normal y shiny; croma y tono casi iguales. Quedan las zonas iluminadas algo menos
+  vivas, y falta la línea negra que HOME dibuja entre el párpado y el antifaz. Con el ojo cerrado asoma un punto blanco en el borde del párpado.
+- **Llama:** en la punta de la cola. `smoke_amount` 0,5 en `fire.tres`, como Chimchar: con 1 salían motas oscuras en el submenú.
+- **Luz:** 5 m, `low`, amarilla y blanca, con parpadeo suave (elegida por Andi). Mirada a las 12:00, 18:30 y 22:00.
+- Caminar 0,55 m/s y correr 4,20 m/s. A 1 casilla en reposo y 2 caminando; caja 1,19 × 0,55 × 1,36 m; cabe en el 99 % de los pasos del pueblo. Como
+  Blastoise, si da la vuelta en el paso de 1,3 m junto al Centro Pokémon roza la pared unas décimas de segundo y vuelve a la Poké Ball.
+- Pruebas: `test_follower_monferno.gd`. Capturas: `Tools/Pokemon/_shots/monferno/`.
+
+## Infernape (pm0392, 2026-12-28)
+
+- Un esqueleto, tres mallas y seis materiales (`body_a`, `body_b`, `body_b_01`, `l_eye`, `r_eye`, `fire`), todo visible. 44 clips a 60 fps; `turn_*` dura 1,0 s.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` siete veces, en este orden: `hair_0 head`, `neck spine_01`, `shoulder spine_01`,
+  `feeler_f spine_01`, `tail_08 tail_07`, `left_ear head` y `left_feeler_i left_hand`. Antes se desviaban 37 clips (hasta 225 mm en la llama, en `notice01` y
+  `hate01`; 41 mm en el cuerpo, en `defaultwait01`); después, los 44 quedan a 0,014 mm o menos de Blender. `exported/pm0392.glb` queda sin
+  corregir: si se vuelve a copiar, hay que repetirlo.
+- **Color por zonas:** `pm0392_paint()` de `retouch_shiny.py` (`P392_NORMAL`, `P392_SHINY`: pelo, blanco, oro, azul y rojo; también las líneas de las placas)
+  y `SPECIES` de `retouch_normal.py`, con el contorno negro del ojo. Tonos neutros en `color_fit.json`. Ojos en `import_hints.json`.
+- **Placas doradas:** `"metallic": {"body_b": 0.4}` en `import_hints.json` multiplica el mapa de metal. Con el del modelo (0,79) salían verde oliva.
+- **Shiny:** `retouch_shiny.py --species pm0392` siempre después de `make_shiny_textures.py`, y luego importar. La llama es la misma.
+- **Junto a HOME:** claridad de cada zona del cuerpo a 0,017 o menos (el pelo, un poco más claro a propósito; las demás, 0,007), normal y shiny. Quedan: la llama, más
+  amarilla y luminosa que la de HOME; en el shiny HOME la dibuja con la base más pálida; y las líneas de las placas, más finas.
+- **Llama:** en la cabeza, pegada en los 44 clips. `smoke_amount` 0,5 en `fire.tres`, como Chimchar y Monferno.
+- **Luz:** 7,5 m, `low`, naranja y blanca, con parpadeo suave (elegida por Andi). Mirada a las 12:00, 18:30 y 22:00; el pelo de Cynthia apenas cambia.
+- Caminar 2,10 m/s y correr 5,56 m/s. A 2 casillas en reposo y 3 caminando; caja 2,30 × 1,46 × 1,70 m; cabe en el 91 % de los pasos del pueblo. En el paso
+  estrecho junto al Centro Pokémon se para y vuelve a la Poké Ball sin tocar la pared.
+- Pruebas: `test_follower_infernape.gd`. Capturas: `Tools/Pokemon/_shots/infernape/`.
+
+## Piplup (pm0393, 2026-12-28)
+
+- 83 clips a 60 fps; materiales `body_a`, `body_b`, `l_eye` y `r_eye`. Sin fuego ni luz propia.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` cuatro veces, en este orden: `hips waist`, `crotch hips`, `leg_0 hips` y `foot hips`. Antes se
+  desviaban 7 clips más de 0,5 mm (hasta 46,6 mm en `defaultwait01_loop`); después, los 83 quedan a 0,005 mm o menos de Blender. `exported/pm0393.glb` queda
+  sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Color por zonas:** `pm0393_paint()` de `retouch_shiny.py` (`P393_NORMAL`, `P393_SHINY`: azul, celeste, blanco y amarillo) y la entrada `pm0393` de
+  `retouch_normal.py`. Tonos neutros en `color_fit.json`. Ojos en `import_hints.json` (iris, pupila y `roughness` 1,0).
+- **Shiny:** `retouch_shiny.py --species pm0393` siempre después de `make_shiny_textures.py`, y luego importar.
+- **Junto a HOME:** claridad de cada zona a 0,003 o menos, normal y shiny.
+- A 1 casilla en reposo y 2 caminando; caja 0,32 × 0,30 × 0,27 m; cabe en el 100 % de los pasos del pueblo.
+- **Movimientos:** `bubble_beam`, `peck`, `brine` y `water_sport`; solo `water_sport` existe en `utils/moves.json`, los otros tres están pendientes de crear.
+- Pruebas: `test_follower_piplup.gd`.
+
+## Prinplup (pm0394, 2026-12-28)
+
+- 71 clips a 60 fps; materiales `body`, `l_eye` y `r_eye`. Sin fuego ni luz propia.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` cuatro veces, en este orden: `hips waist`, `shoulder spine_02`, `leg_0 hips` y `foot hips`.
+  Antes se desviaban 18 clips más de 0,5 mm (hasta 92,9 mm en `defaultwait01_loop`); después, los 71 quedan a 0,004 mm o menos de Blender.
+  `exported/pm0394.glb` queda sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Color por zonas:** `pm0394_paint()` de `retouch_shiny.py` (`P394_NORMAL`, `P394_SHINY`: azul, celeste, blanco y amarillo) y la entrada `pm0394` de
+  `retouch_normal.py`. Tonos neutros en `color_fit.json`. Ojos en `import_hints.json` (iris, pupila y `roughness` 1,0).
+- **Ojos:** `retouch_normal.py` tiene dos opciones nuevas: `smooth` amplía la máscara del ojo y suaviza el borde del iris, y `cover` en `outline` hace que la
+  línea oscura tape el borde del iris.
+- **Shiny:** `retouch_shiny.py --species pm0394` siempre después de `make_shiny_textures.py`, y luego importar.
+- **Importación de texturas:** las del modelo, con los mismos ajustes que las de Piplup (`compress/mode=2`, alta calidad y mipmaps).
+- **Junto a HOME:** claridad de cada zona a 0,004 o menos, normal y shiny. Quedan distintos el borde entre azul y celeste (dentado como plumas; liso en HOME)
+  y la línea del ojo (la de HOME va sobre la piel y es más suave).
+- A 1 casilla en reposo y 2 caminando; caja 0,73 × 0,46 × 0,46 m en el mapa; cabe en el 100 % de los pasos del pueblo.
+- **Movimientos:** `bubble_beam`, `peck`, `brine` y `water_sport`; solo `water_sport` existe en `utils/moves.json`, los otros tres están pendientes de crear.
+- Pruebas: `test_follower_prinplup.gd`.
+
+## Empoleon (pm0395, 2026-12-28)
+
+- 71 clips a 60 fps; materiales `body_00` (cuerpo, mate), `body_01` (metal, `metallic` 0,4), `l_eye` y `r_eye`. Sin fuego ni luz propia.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py` siete veces, en este orden: `hips waist`, `jaw head`, `shoulder spine_02`,
+  `left_leg_02 hips`, `left_foot hips`, `right_arm_02 right_shoulder` y `right_hand right_shoulder`. Antes se desviaban 3 clips más de 0,5 mm
+  (`defaultwait01_loop` 426,7 mm, `down01_end` 26,5 mm y `roar01` 0,84 mm); después, los 71 quedan a 0,023 mm o menos de Blender.
+  `exported/pm0395.glb` queda sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Color por zonas:** `pm0395_paint()` de `retouch_shiny.py` (`P395_NORMAL`, `P395_SHINY`: negro, azul, cara, blanco y oro; usa `fill_zones()`, común con
+  Piplup y Prinplup) y la entrada `pm0395` de `retouch_normal.py`. Tonos neutros puestos a mano en `color_fit.json`. Ojos en `import_hints.json`.
+- **Shiny:** `retouch_shiny.py --species pm0395` siempre después de `make_shiny_textures.py`, y luego importar.
+- **Importación de texturas:** con los mismos ajustes que las de Prinplup (`compress/mode=2`, alta calidad y mipmaps).
+- **Metal sin puntos ni filos blancos (28-12-2026):** dos retoques de `retouch_normal.py` solo para `body_01`, que `build_pokemon_assets.py` repite.
+  - `pad` (normal): el margen de las islas UV traía un bisel muy inclinado que se filtraba por el borde, y a lo largo de la franja del pecho salía una
+    línea de puntos blancos. Ahora el margen repite la superficie de dentro. No era el suavizado: con MSAA 0×, 4× y 8× salía igual.
+  - `roughen` (rugosidad): el metal era casi un espejo (mediana 0,29) y quemaba en blanco la franja y el filo del ala. Mínimo 0,6; con 0,5 aún
+    quedaba un destello casi blanco en el ala de perfil. El resto del cuerpo no cambia.
+  - Al ser más mate se ve más claro: el azul de `retouch_shiny.py` bajó a (96, 131, 183), y el del shiny a (150, 210, 216).
+  - En otro Pokémon con puntos blancos en un borde metálico, mirar primero el margen de su normal.
+- **Junto a HOME:** claridad de cada zona a 0,014 o menos (normal); el azul del metal, a 0,004 (normal y shiny). El negro del modelo tiene una
+  textura de plumas que HOME no muestra.
+- A 2 casillas en reposo y 3 caminando; caja 1,38 × 1,18 × 0,69 m en el mapa; cabe en el 96 % de los pasos del pueblo. En el callejón entre la casa azul
+  y el Centro Pokémon no puede darse la vuelta: si Cynthia sale de él, vuelve a la Poké Ball y reaparece fuera.
+- **Datos a propósito (Andi, 28-12-2026):** PS 90, defensa 90 y velocidad 66 no son los oficiales; no corregirlos.
+- **Movimientos:** `aqua_jet`, `metal_claw`, `brine` y `swords_dance`; ninguno existe todavía en `utils/moves.json`.
+- Pruebas: `test_follower_empoleon.gd`.
+
 ## Reglas para todo Pokémon nuevo (Andi, 15-12-2026)
 
 1. **Las animaciones nunca desplazan el modelo.** Muchos clips mueven el hueso raíz (walk/run avanzan, turn_* gira 90°):
@@ -583,6 +752,10 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
    - Hecho (15-12-2026): Milotic (pm0350) y Togetic (pm0176, acciones de 30 → 60 claves/s, walk01 1,77 s igual que
      antes; respaldo a 30 fps en `belium_backups/pm0176_30fps_20261215/`).
    - Hecho (15-12-2026): Togepi (pm0175), integrado ya a 60 fps con el mismo método que Togetic.
+   - Hecho (28-12-2026): pm0376, pm0388, pm0389, pm0407, pm0442, pm0445, pm0448 y pm0468. Su glb ya tenía 60 claves/s; solo faltaba
+     `animation/fps=60`. Mismas duraciones; entre 0,4 y 3,2 MB más de RAM cada uno. Respaldo en `belium_backups/fps60_20261228/`.
+   - `build_pokemon_assets.py` (`patch_import`) pone `animation/fps=60` siempre. El único que sigue a 30 es pm0321 (Wailord), pendiente
+     de su `.json`.
    - Cómo se hace el Time Stretching en la práctica (Blender 5.2, por script): multiplicar ×2 la X de cada clave y
      de sus dos manejadores en todas las curvas de cada acción (`action.layers → strips → channelbags → fcurves`),
      poner la escena a 60, exportar y deshacer (×0,5 y la escena a su valor). El .blend no se guarda.

@@ -61,7 +61,8 @@ Poner o quitar un desnivel:
 3. Para quitarlo, lo mismo con Ctrl.
 
 La cara va del primer al último vértice marcado y ahí termina en punta redondeada. Las
-marcas en suelo llano no hacen nada. Si algún día se usa una malla de navegación de
+marcas en suelo llano no hacen nada. Un desnivel marcado también se puede saltar en el juego
+(`Docs/saltar_desniveles.md`). Si algún día se usa una malla de navegación de
 Terrain3D, hay que mover la marca a otro sitio.
 
 El 2026-12-27 se marcaron los dos que Andi había pintado con Dirt Path 256: el borde
@@ -78,6 +79,9 @@ Ajustes, grupo **ledge** del material:
 - `ledge_end_radius`: redondeo de las puntas.
 - `ledge_tooth_size`, `ledge_tooth_length`: hojas de los bordes.
 - `ledge_enabled`: lo apaga todo.
+
+Si se cambia `ledge_min_height` o `ledge_max_height`, cambiar también `LedgeMinimumDrop` y
+`LedgeMaximumDrop` en `Player3D`: el juego salta con la misma regla.
 
 ## Al actualizar Terrain3D
 

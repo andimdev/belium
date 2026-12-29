@@ -16,15 +16,23 @@
 #   ring      Zona redonda de un color liso (en UV, 0-1): el borde negro del ojo de HOME, que la textura trae del gris del cuerpo.
 #   eye_rim   Cerco oscuro y fino en el borde de un ojo cuyo iris llega hasta el final de la malla: pinta el canal `dark` de la máscara desde
 #             `start` (1 = borde de `ellipse`, lo que la piel deja ver del ojo: centro y semiejes en UV). `value` es cuánto tapa el iris (el shader lo dobla).
+#   outline   Contorno oscuro y fino del ojo, por dentro de `polygon` (lo que la piel deja ver del ojo, en UV): pinta el canal `dark` de la máscara
+#             hasta `width` (en UV) del borde y todo lo de fuera, que queda bajo la piel. `cover`: tapa también el borde del iris.
+#   smooth    Máscara del ojo pequeña (128 px) con el borde del iris dentado: la amplía `scale` veces y redondea los bordes. Va antes de `outline`.
 #   blacken   Zona gris muy oscura que en HOME es negra: su claridad OKLab se multiplica por `light`. `dark`: claridad donde deja de actuar.
 #   trim      Relleno de la máscara *_lym.png recortado: dentro de `box` (px: x0, y0, x1, y1) solo se queda lo que usan las mallas de `mesh`, con
 #             1 px de margen; el resto pasa a `fill` (el color de alrededor). De lejos, los mipmaps mezclan el relleno con las islas UV vecinas y
 #             salen líneas de otro color. Lee la UV del .glb.
+#   zones     Cada zona de color de la textura pintada con su color de HOME ya corregido por la luz, con la misma función que el shiny
+#             (`paint` y `colors`, en retouch_shiny.py). Para texturas con más zonas que los 3 tonos de color_fit.json.
+#   pad       Normal del .glb: rellena hacia fuera el margen de las islas UV de un material con lo de dentro. Si el margen trae un bisel de otra
+#             cara, se filtra por el borde y un metal pulido lo convierte en una línea de puntos blancos.
+#   roughen   Rugosidad mínima de un material donde su mapa de metal (`metal`) es blanco: sin filos quemados. Lo no metálico no cambia.
 # Necesita numpy y Pillow.
 import argparse, json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from retouch_shiny import ROOT, to_ok, from_ok, step
+from retouch_shiny import ROOT, to_ok, from_ok, step, pm0388_paint, P388_NORMAL, pm0389_paint, P389_NORMAL, pm0390_paint, P390_NORMAL, pm0391_paint, P391_NORMAL, pm0392_paint, P392_NORMAL, pm0393_paint, P393_NORMAL, pm0394_paint, P394_NORMAL, pm0395_paint, P395_NORMAL
 
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")  # «→» no existe en cp1252
 
@@ -64,6 +72,62 @@ SPECIES = {
         "eye_rim": {"texture": "pm0387_00_00_eye_lym.png", "ellipse": (0.510, 0.472, 0.234, 0.441), "start": (0.925, 0.965), "value": 0.42, "dark": 2},
         # Marco del caparazón: gris oscuro en la textura, negro en HOME (en el shiny sí es gris: se queda el de la textura).
         "blacken": {"texture": "pm0387_00_00_body_alb.png", "light": 0.55, "dark": (0.36, 0.42)},
+    },
+    "pm0388": {
+        "zones": [{"texture": f"pm0388_00_00_body_{m}_alb.png", "paint": pm0388_paint, "colors": P388_NORMAL} for m in "ab"],
+    },
+    "pm0389": {
+        "zones": [{"texture": f"pm0389_00_00_body_{m}_alb.png", "paint": pm0389_paint, "colors": P389_NORMAL} for m in "ab"],
+    },
+    "pm0390": {
+        "zones": [{"texture": f"pm0390_00_00_body_{m}_alb.png", "paint": pm0390_paint, "colors": P390_NORMAL} for m in "ab"],
+        # En HOME el blanco del ojo lleva un contorno negro que el .blend no trae. Polígono medido en el modelo con los ojos abiertos.
+        "outline": {"texture": "pm0390_00_00_eye_lym.png", "dark": 2, "width": 0.018, "polygon": (
+            (0.761, 0.502), (0.766, 0.555), (0.762, 0.612), (0.754, 0.675), (0.742, 0.754), (0.722, 0.84), (0.705, 0.888), (0.557, 0.894), (0.475, 0.894),
+            (0.367, 0.888), (0.329, 0.825), (0.299, 0.743), (0.286, 0.669), (0.274, 0.61), (0.27, 0.502), (0.271, 0.45), (0.274, 0.394), (0.279, 0.33),
+            (0.302, 0.265), (0.337, 0.193), (0.396, 0.135), (0.474, 0.109), (0.556, 0.122), (0.625, 0.166), (0.675, 0.226), (0.712, 0.284), (0.733, 0.344),
+            (0.75, 0.398), (0.759, 0.45))},
+    },
+    "pm0391": {
+        "zones": {"texture": "pm0391_00_00_body_a_alb.png", "paint": pm0391_paint, "colors": P391_NORMAL},
+        # Contorno del ojo, como en pm0390. Es recto por arriba: lo tapa el párpado caído.
+        "outline": {"texture": "pm0391_00_00_eye_lym.png", "dark": 2, "width": 0.022, "polygon": (
+            (0.855, 0.488), (0.876, 0.53), (0.873, 0.567), (0.854, 0.645), (0.821, 0.72), (0.778, 0.795), (0.711, 0.85), (0.634, 0.894), (0.546, 0.906),
+            (0.459, 0.894), (0.378, 0.869), (0.306, 0.827), (0.248, 0.77), (0.203, 0.705), (0.171, 0.636), (0.147, 0.564), (0.137, 0.488), (0.124, 0.408),
+            (0.137, 0.326), (0.153, 0.234), (0.184, 0.135), (0.215, 0.07), (0.26, 0.069), (0.387, 0.133), (0.47, 0.183), (0.529, 0.228), (0.576, 0.259),
+            (0.616, 0.291), (0.653, 0.32), (0.694, 0.349), (0.736, 0.384), (0.787, 0.428))},
+    },
+    "pm0392": {
+        "zones": [{"texture": f"pm0392_00_00_body_{m}_alb.png", "paint": pm0392_paint, "colors": P392_NORMAL} for m in "ab"],
+        # Contorno oscuro y fino del ojo, como en HOME.
+        "outline": {"texture": "pm0392_00_00_eye_lym.png", "dark": 2, "width": 0.014, "polygon": (
+            (0.13, 0.345), (0.2, 0.34), (0.31, 0.341), (0.41, 0.35), (0.51, 0.37), (0.58, 0.382), (0.63, 0.396), (0.694, 0.419), (0.76, 0.447),
+            (0.82, 0.472), (0.872, 0.496), (0.86, 0.533), (0.798, 0.582), (0.752, 0.613), (0.717, 0.638), (0.646, 0.66), (0.59, 0.67), (0.51, 0.666),
+            (0.4, 0.658), (0.31, 0.648), (0.236, 0.612), (0.19, 0.5), (0.16, 0.42))},
+    },
+    "pm0393": {
+        "zones": [{"texture": f"pm0393_00_00_body_{m}_alb.png", "paint": pm0393_paint, "colors": P393_NORMAL} for m in "ab"],
+    },
+    "pm0394": {
+        "zones": {"texture": "pm0394_00_00_body_alb.png", "paint": pm0394_paint, "colors": P394_NORMAL},
+        "smooth": {"texture": "pm0394_00_00_eye_lym.png", "scale": 4},
+        # Contorno oscuro del ojo, como en HOME: fino alrededor y más grueso arriba (el polígono baja 0,04 en el borde del párpado).
+        "outline": {"texture": "pm0394_00_00_eye_lym.png", "dark": 2, "width": 0.012, "cover": True, "polygon": (
+            (0.103, 0.431), (0.102, 0.388), (0.106, 0.263), (0.110, 0.216), (0.169, 0.230), (0.329, 0.302), (0.515, 0.390), (0.702, 0.477), (0.765, 0.504),
+            (0.863, 0.548), (0.855, 0.612), (0.839, 0.667), (0.824, 0.706), (0.78, 0.765), (0.753, 0.792), (0.725, 0.812), (0.671, 0.839), (0.557, 0.867),
+            (0.51, 0.867), (0.424, 0.859), (0.333, 0.831), (0.298, 0.816), (0.192, 0.745), (0.176, 0.718), (0.141, 0.655), (0.125, 0.62), (0.106, 0.514))},
+    },
+    "pm0395": {
+        "zones": {"texture": "pm0395_00_00_body_alb.png", "paint": pm0395_paint, "colors": P395_NORMAL},
+        # Metal (body_01): sin puntos blancos en los bordes ni filos quemados.
+        "pad": {"texture": "pm0395_00_00_body_nrm.png", "mesh": "body", "material": "body_01", "other": "body_00", "edge": 2, "steps": 26},
+        "roughen": {"texture": "pm0395_00_00_body_rgn.png", "mesh": "body", "material": "body_01", "other": "body_00",
+                    "metal": "pm0395_00_00_body_mtl.png", "floor": 0.6, "steps": 8},
+        "smooth": {"texture": "pm0395_00_00_eye_lym.png", "scale": 4},
+        # Contorno oscuro del ojo, como en HOME: fino alrededor y más grueso arriba.
+        "outline": {"texture": "pm0395_00_00_eye_lym.png", "dark": 0, "width": 0.014, "cover": True, "polygon": (
+            (0.068, 0.26), (0.2, 0.327), (0.33, 0.391), (0.46, 0.455), (0.6, 0.524), (0.74, 0.593), (0.9, 0.67), (0.87, 0.71), (0.8, 0.738),
+            (0.7, 0.755), (0.617, 0.765), (0.54, 0.75), (0.42, 0.705), (0.36, 0.66), (0.26, 0.565), (0.18, 0.46), (0.12, 0.375), (0.07, 0.275))},
     },
 }
 
@@ -173,6 +237,34 @@ def eye_rim(px, ellipse, start, value, dark):
     return out
 
 
+def outline(px, polygon, width, dark, cover=False):
+    y, x = (np.mgrid[:px.shape[0], :px.shape[1]] + 0.5) / px.shape[0]
+    p = np.array(polygon)
+    away, inside = np.full(x.shape, 9.0), np.zeros(x.shape, bool)
+    for (ax, ay), (bx, by) in zip(p, np.roll(p, -1, 0)):
+        t = np.clip(((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2), 0, 1)
+        away = np.minimum(away, np.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)))
+        inside ^= ((ay > y) != (by > y)) & (x < (bx - ax) * (y - ay) / (by - ay if by != ay else 1) + ax)
+    line = np.where(inside, np.clip((width - away) * px.shape[0] + 0.5, 0, 1), 1.0)
+    out = px.copy()
+    # El shader dobla la máscara y la recorta: la mitad en la transición, para que el borde salga suave y en su sitio.
+    out[..., dark] = np.maximum(px[..., dark], np.round(255 * np.where(line >= 1, 1.0, line * 0.5)))
+    if cover:  # las capas de encima (el borde del iris) no asoman sobre el contorno
+        out[..., dark + 1:] = np.round(px[..., dark + 1:] * (1 - line)[..., None])
+    return out
+
+
+def smooth(px, scale):
+    big = Image.fromarray(px, "RGBA").split()
+    size = (px.shape[1] * scale, px.shape[0] * scale)
+    out = []
+    for band in big:
+        v = np.asarray(band.resize(size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(scale * 0.7))).astype(float)
+        v = v / max(v.max(), 1.0)
+        out.append(np.round(255 * np.clip((v - 0.5) * 3 + 0.5, 0, 1)))
+    return np.stack(out, -1).astype(np.uint8)
+
+
 def blacken(px, light, dark):
     out = px.copy()
     lab = to_ok(px[..., :3])
@@ -183,8 +275,14 @@ def blacken(px, light, dark):
     return out
 
 
-def uv_triangles(glb, mesh, material):
-    """Triángulos (n, 3, 2) en UV de la textura, con el pliegue de los modelos de Z-A (media textura reflejada)."""
+def zones(px, paint, colors):
+    out = px.copy()
+    out[..., :3] = np.round(from_ok(paint(to_ok(px[..., :3]), colors)))
+    return out
+
+
+def uv_triangles(glb, mesh, material, folded=True):
+    """Triángulos (n, 3, 2) en UV de la textura; `folded`: con el pliegue de los modelos de Z-A (media textura reflejada)."""
     raw = open(glb, "rb").read()
     size = struct.unpack("<I", raw[12:16])[0]
     doc, data = json.loads(raw[20:20 + size]), raw[28 + size:]
@@ -200,6 +298,8 @@ def uv_triangles(glb, mesh, material):
     if not found:
         raise SystemExit(f"{glb}: sin malla «{mesh}» con el material «{material}»")
     uv = np.concatenate(found)
+    if not folded:
+        return uv - np.floor(uv.min(1, keepdims=True))
     fold = (uv[..., 0] * 2 - 1) * 0.5
     return np.stack([np.abs((fold - np.floor(fold)) * 2 - 1), uv[..., 1] % 1.0], -1)
 
@@ -216,6 +316,48 @@ def trim(px, triangles, box, fill):
     out = px.copy()
     out[y0:y1, x0:x1][~keep[y0:y1, x0:x1]] = fill
     print("  recortado: %d px" % (out != px).any(-1).sum())
+    return out
+
+
+def covered(triangles, size):
+    """Píxeles que usan los triángulos."""
+    h, w = size
+    mask = Image.new("L", (w, h))
+    draw = ImageDraw.Draw(mask)
+    for t in triangles * (w, h):
+        draw.polygon([tuple(p) for p in t], fill=255)
+    return np.asarray(mask) > 0
+
+
+def around(a):
+    return [np.roll(a, s, (0, 1)) for s in ((0, 1), (0, -1), (1, 0), (-1, 0))]
+
+
+def grow(mask, steps):
+    for _ in range(steps):
+        mask = mask | np.any(around(mask), 0)
+    return mask
+
+
+def pad(px, used, others, edge, steps):
+    """`edge`: píxeles del borde de la isla que ya vienen mezclados con el margen y también se rehacen."""
+    value, good = px.astype(float), ~grow(~used, edge)
+    for _ in range(steps):
+        near = np.sum(around(good), 0)
+        new = (near > 0) & ~good
+        value[new] = np.sum(around(value * good[..., None]), 0)[new] / near[new][:, None]
+        good = good | new
+    out, free = px.copy(), good & ~others
+    out[free] = np.round(value[free])
+    return out
+
+
+def roughen(px, used, others, metal, floor, steps):
+    shiny = np.asarray(Image.fromarray(metal).resize(px.shape[1::-1], Image.NEAREST)) > 127
+    area = grow(used & shiny, steps) & ~others & ~(used & ~shiny)
+    value = px[..., 1]  # el .glb la guarda en el canal verde; el shader lee el rojo
+    out = px.copy()
+    out[..., :3] = np.where(area, np.maximum(value, round(floor * 255)), value)[..., None]
     return out
 
 
@@ -242,10 +384,22 @@ def run(pid):
             px = whiten(px, **conf)
         elif kind == "eye_rim":
             px = eye_rim(px, **conf)
+        elif kind == "outline":
+            px = outline(px, **conf)
+        elif kind == "smooth":
+            px = smooth(px, **conf)
         elif kind == "blacken":
             px = blacken(px, **conf)
+        elif kind == "zones":
+            px = zones(px, **conf)
         elif kind == "trim":
             px = trim(px, uv_triangles(os.path.join(base, pid + ".glb"), conf.pop("mesh"), conf.pop("material")), **conf)
+        elif kind in ("pad", "roughen"):
+            glb, mesh = os.path.join(base, pid + ".glb"), conf.pop("mesh")
+            used, others = [covered(uv_triangles(glb, mesh, conf.pop(k), False), px.shape[:2]) for k in ("material", "other")]
+            if kind == "roughen":
+                conf["metal"] = np.asarray(Image.open(os.path.join(base, "textures", conf["metal"])).convert("L"))
+            px = globals()[kind](px, used, others, **conf)
         else:
             px = eye_mask(px, **conf)
         done[out] = px

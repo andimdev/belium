@@ -1,0 +1,21 @@
+[gd_resource type="ShaderMaterial" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://Shaders/Pokemon/pokemon_fire.gdshader" id="1_shader"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0390/textures/pm0390_00_00_fire_alb.png" id="2_albedo_texture"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0390/textures/pm0390_00_00_fire_lym.png" id="3_layer_mask"]
+
+[resource]
+resource_name = "fire"
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo_texture = ExtResource("2_albedo_texture")
+shader_parameter/layer_mask = ExtResource("3_layer_mask")
+shader_parameter/outer_color = Color(1.000000, 0.103856, 0.041827, 1)
+shader_parameter/outer_energy = 3.0000
+shader_parameter/inner_color = Color(1.000000, 0.490925, 0.000000, 1)
+shader_parameter/inner_energy = 3.0000
+shader_parameter/energy = 3.0000
+shader_parameter/noise_scale = 4.8000
+shader_parameter/rise_speed = 2.4000
+shader_parameter/morph_speed = 0.2400
+shader_parameter/smoke_amount = 0.5

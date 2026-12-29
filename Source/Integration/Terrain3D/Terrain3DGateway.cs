@@ -15,6 +15,7 @@ public sealed class Terrain3DGateway : ITerrainHeightProvider
 	private static readonly StringName PropData = "data";
 	private static readonly StringName MethodGetHeight = "get_height";
 	private static readonly StringName MethodGetSurfaceHeight = "get_surface_height";
+	private static readonly StringName MethodGetControlNavigation = "get_control_navigation";
 	private static readonly StringName MethodGetRegionsActive = "get_regions_active";
 	private static readonly StringName PropVertexSpacing = "vertex_spacing";
 	private static readonly StringName PropLocation = "location";
@@ -64,6 +65,13 @@ public sealed class Terrain3DGateway : ITerrainHeightProvider
 			return float.NaN;
 		return (float)data.Call(MethodGetSurfaceHeight, worldPosition).AsDouble();
 	}
+
+	/// <summary>
+	/// True si el vértice del terreno tiene la marca de navegación (herramienta «Paint Navigable Area»). En este juego marca
+	/// los desniveles con cara de tierra (Docs/terrain_paths.md).
+	/// </summary>
+	public bool HasNavigationMark(Vector3 worldPosition) =>
+		Data is { } data && data.Call(MethodGetControlNavigation, worldPosition).AsBool();
 
 	/// <summary>Posiciones XZ en el mundo de todas las instancias de los mesh assets indicados.</summary>
 	public IEnumerable<Vector2> EnumerateInstancePositions(IReadOnlyCollection<int> meshIds)

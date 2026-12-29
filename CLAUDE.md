@@ -115,6 +115,11 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - El respaldo de trabajo de ese cambio se conserva fuera de la escena activa.
 - Técnica y script en §5.3.
 
+### 4.6b Saltar los desniveles — implementado 2026-12-28, **por validar por Andi**
+- Cynthia salta hacia abajo los desniveles marcados (misma regla que la cara de tierra), dos casillas (pedido por Andi), y el Pokémon espera arriba; cuando ella vuelve a andar, va al borde y salta con `jump_up` y `jump_down`. Desde abajo no se sube.
+- Pendiente: el sonido, que buscará Andi. Señales listas en `Player3D` y `PokemonFollower`: `LedgeJumpStarted` y `LedgeJumpLanded`.
+- Guía, ajustes y prueba: `Docs/saltar_desniveles.md`.
+
 ### 4.7 Hierba procedural y tulipanes — Blender hecho, Godot **descartado**
 - Blender: `hierba_mechon.glb`, `tulipan.glb`, `hierba_degradado.png`, `tulipan_paleta.png` y `hierba_plano_instancias.json` en `exported/` (repo de Blender). La escena de trabajo es `animegrass.blend` (originalmente en `C:\Users\Beltz\Downloads`).
 - La integración en Godot (shader de viento, populador de instancias en Terrain3D) se hizo el 2026-11-24 y el usuario pidió **revertirla**. El `.tscn` ya está revertido; quedan archivos sobrantes (§10) y ≈57 instancias inofensivas del id 1 en las regiones de Terrain3D (se borran con clic central sobre su tile en el dock).
@@ -144,6 +149,7 @@ Documentación ya existente en el repo (léela solo cuando la tarea lo pida; no 
 - **Fuego (regla de Andi, 2026-12-25):** todo Pokémon con fuego visible lleva `Shaders/Pokemon/pokemon_fire.gdshader` (llama que crepita); `Source/Pokemon/Appearance/PokemonFlame3D.cs` le añade solo humo ligero, pavesas y luz. Guía: `Docs/pokemon_3d.md` §Fuego.
 - **Luz siempre encendida (regla de Andi, 2026-12-26):** un Pokémon con `visual.light` da luz a cualquier hora (`PokemonLight3D`), sin seguir a las luces del mapa; `is_uniform: false` parpadea. Guía: `Docs/pokemon_3d.md` §Luz de los Pokémon.
 - **Distancia del seguidor (regla de Andi, 2026-12-26):** todos van con el mismo hueco que la línea de Squirtle, sin tocar a Cynthia. `follower_reach.json` + `PokemonFollowerReach`; con cada Pokémon nuevo, ejecutar `measure_follower_reach.gd` y `test_follower_contact.gd`. Guía: `Docs/pokemon_3d.md` §Distancia del seguidor.
+- **Descanso del seguidor (2026-12-28, por validar por Andi):** idle al azar cada 15 s sin moverse el jugador, dormir a los 2 min y despertar al andar; el menú abierto cuenta. Guía: `Docs/pokemon_3d.md` §Descanso y sueño del seguidor.
 - **Color fiel al PNG (regla de Andi, 2026-12-26):** con cualquier luz el modelo conserva el color de su PNG de HOME. `PokemonColorFit` + `color_fit.json`; un Pokémon nuevo necesita su entrada (`fit_pokemon_color.py`). Guía: `Docs/pokemon_3d.md` §Color fiel al PNG.
 - **Estándar (regla de Andi, 2026-12-26):** con cada Pokémon o mega nuevo se recorre entera la lista de `Docs/pokemon_3d.md` §Estándar, sin que lo pida.
 - **Habilidades:** formato, momentos y cálculo en combate en `Docs/habilidades_combate.md`; añadir allí cada habilidad nueva. El combate aún no lee `abilities.json`.

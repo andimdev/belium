@@ -17,4 +17,6 @@ public interface IGrassActor
 	float GrassRadius { get; }
 	/// <summary>Va corriendo (menos pisadas por casilla, hojas con más fuerza).</summary>
 	bool GrassRunning { get; }
+	/// <summary>Está en el aire (saltando): no aplasta la hierba ni la pisa hasta que cae.</summary>
+	bool GrassAirborne => false;
 }
