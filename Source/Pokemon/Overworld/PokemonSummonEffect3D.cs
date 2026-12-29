@@ -561,6 +561,9 @@ public partial class PokemonSummonEffect3D : Node3D
 		}
 	}
 
+	/// <summary>Cambia a media aparición la posición normal del modelo (volando sube y baja con el terreno).</summary>
+	public void MoveBase(Vector3 basePosition) => _basePosition = basePosition;
+
 	/// <summary>Escala alrededor del centro del Pokémon (no de los pies), para que salga del destello.</summary>
 	private void ApplyGrowth(float k)
 	{

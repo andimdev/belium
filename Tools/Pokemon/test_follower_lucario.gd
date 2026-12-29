@@ -1,11 +1,12 @@
 extends SceneTree
 ## Prueba: Lucario (pm0448) listo para el seguidor genérico (Source/Pokemon/Overworld/PokemonFollower3D.cs).
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_lucario.gd
-## Usa la partida real: Lucario (uid c0448001) debe estar en el equipo. Lo pone de seguidor solo en memoria
-## (SetFollower, sin guardar) y comprueba modelo, clips de cada rol, velocidad de caminar y que siga al jugador.
+## Trabaja con una copia de la partida, que borra: si Lucario (uid c0448001) no está en el equipo lo pone ella. Lo hace seguidor en memoria y comprueba modelo, clips de cada rol, velocidad de caminar y que siga al jugador.
 
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const LUCARIO := "c0448001"
+const Party := preload("res://Tools/Pokemon/flight_party.gd")
+const TEST_DIR := "user://_test_lucario"
 const ROLE_CLIPS := [
 	"defaultwait01_loop", "battlewait01_loop", "defaultidle01", "defaultidle02", "turn_l090", "turn_r090",
 	"walk01_loop", "run01_loop", "stepout01_start", "stepout01", "stepout01_end", "jumpup01_start", "jumpup01_loop",
@@ -17,6 +18,7 @@ const ROLE_CLIPS := [
 ]
 var _ok := 0
 var _fail := 0
+var _real_dir := ""
 
 
 func _initialize() -> void:
@@ -41,6 +43,9 @@ func _run() -> void:
 		_finish()
 		return
 	var original := str(partida.call(&"GetFollower"))
+	_real_dir = str(partida.call(&"GetSaveDirectory"))
+	var error := Party.bring(partida, TEST_DIR, LUCARIO, {"species": "pm0448"})
+	_check(error.is_empty(), "copia de la partida con Lucario (%s)" % error)
 	var in_party := false
 	for p in partida.call(&"GetPartySummary"):
 		if str((p as Dictionary).get("uid", "")) == LUCARIO:
@@ -110,5 +115,7 @@ func _run() -> void:
 
 
 func _finish() -> void:
+	if not _real_dir.is_empty():
+		Party.restore(root.get_node(^"Partida"), TEST_DIR, _real_dir)
 	print("Lucario seguidor: %d correctas, %d fallos" % [_ok, _fail])
 	quit(0 if _fail == 0 else 1)

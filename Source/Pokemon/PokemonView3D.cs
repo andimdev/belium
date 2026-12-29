@@ -93,7 +93,7 @@ public partial class PokemonView3D : Node3D
 			string model = SpeciesData?.Visual.ModelPath ?? "";
 			bool ownModel = model.Length > 0 && model != previousModel && _modelPath == previousModel;
 			if (!ownModel)
-				_actions?.SetVisual(SpeciesData?.Visual);	// los roles de la forma nueva, antes de cambiar de variante
+				_actions?.SetVisual(ActiveVisual);	// los roles de la forma nueva, antes de cambiar de variante
 			ApplyGender();
 			if (ownModel)
 				ModelPath = model;	// la forma trae su propio glb: sus roles empiezan al cargarlo
@@ -245,6 +245,26 @@ public partial class PokemonView3D : Node3D
 	/// <summary>Datos de la especie, o null si no hay <see cref="SpeciesId"/> o su json no existe.</summary>
 	public PokemonSpecies SpeciesData { get; private set; }
 
+	/// <summary>
+	/// Usa los roles de vuelo (<c>visual.animations_flying</c>) en lugar de los de tierra. Sin efecto si la especie no tiene los dos
+	/// juegos. Un rol en curso sigue con su clip: el nuevo empieza al pedirlo. No sube el modelo; eso es cosa de quien lo usa.
+	/// </summary>
+	public bool Flying
+	{
+		get => _flying;
+		set
+		{
+			if (_flying == value)
+				return;
+			_flying = value;
+			_actions?.SetVisual(ActiveVisual);
+		}
+	}
+	private bool _flying;
+
+	/// <summary>Bloque <c>visual</c> con los roles que se usan ahora, de tierra o de vuelo (<see cref="Flying"/>). Null sin especie.</summary>
+	public PokemonVisualData ActiveVisual => _flying ? SpeciesData?.Visual.ToFlying() : SpeciesData?.Visual;
+
 	/// <summary>Raíz del modelo instanciado, o null si aún no hay.</summary>
 	public Node3D Model { get; private set; }
 
@@ -369,7 +389,7 @@ public partial class PokemonView3D : Node3D
 	// ---- Roles de visual.animations ----
 
 	/// <summary>True si la especie tiene ese rol con algún clip.</summary>
-	public bool HasAction(string role) => SpeciesData?.Visual.GetRole(role) != null;
+	public bool HasAction(string role) => ActiveVisual?.GetRole(role) != null;
 
 	/// <summary>
 	/// Empieza un rol de <c>visual.animations</c> (<c>walk</c>, <c>roar</c>, <c>sleep</c>…) con 0,15 s de mezcla.
@@ -762,7 +782,7 @@ public partial class PokemonView3D : Node3D
 			Animations.AnimationFinished += OnAnimationFinished;
 			if (SpeciesData != null)
 			{
-				_actions = new PokemonActionPlayer(Animations, SpeciesData.Visual, FindClip);
+				_actions = new PokemonActionPlayer(Animations, ActiveVisual, FindClip);
 				_actions.Looping += OnActionLooping;
 				_actions.Finished += OnActionFinished;
 			}

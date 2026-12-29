@@ -9,7 +9,7 @@ const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const MAP := "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn"
 const Contact := preload("res://Tools/Pokemon/test_follower_contact.gd")
 ## Especie → [tiene idle, tiene sleep]
-const CASES := {"pm0390": [true, true], "pm0442": [true, true], "pm0350": [true, true], "pm0407": [false, true], "pm0009_51": [false, false]}
+const CASES := {"pm0390": [true, true], "pm0396": [true, true], "pm0397": [true, true], "pm0398": [true, true], "pm0442": [true, true], "pm0350": [true, true], "pm0407": [false, true], "pm0009_51": [false, false]}
 
 var _ok := 0
 var _fail := 0
@@ -42,12 +42,13 @@ func _run(args: PackedStringArray) -> void:
 		keys = [args[args.find("--only") + 1]]
 	if "--map" in args:
 		keys = ["pm0390"]
-	var helper := Contact.new()
-	helper.call(&"_make_party", partida, real_dir, folder, keys)
-	_check(int(helper.get(&"_fail")) == 0, "copia de la partida")
-	helper.free()
 	for i in keys.size():
-		partida.call(&"SetFollower", "test%04d" % i)
+		if i % 6 == 0:	# en el equipo caben 6
+			var helper := Contact.new()
+			helper.call(&"_make_party", partida, real_dir, folder, keys.slice(i, i + 6))
+			_check(int(helper.get(&"_fail")) == 0, "copia de la partida")
+			helper.free()
+		_check(bool(partida.call(&"SetFollower", "test%04d" % (i % 6))), "%s es el seguidor" % keys[i])
 		if "--map" in args:
 			await _with_menu()
 		else:

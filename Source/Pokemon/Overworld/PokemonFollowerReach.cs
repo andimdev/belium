@@ -17,6 +17,8 @@ public readonly record struct PokemonFollowerReach(float Rest, float Still, floa
 	private const string DataPath = "res://Resources/Pokemon/3D/follower_reach.json";
 	/// <summary>Lo que ocupa el jugador alrededor de su casilla (m).</summary>
 	public const float PlayerRadius = 0.35f;
+	/// <summary>Final de la clave de las medidas en vuelo.</summary>
+	public const string FlyingSuffix = "_flying";
 	private const float RestGap = 0.15f;	// hueco mínimo en reposo
 	private const float StillGap = -0.13f;	// al rugir puede rozar: es lo que hace Wartortle, el peor de su línea
 	private const float ArrivalGap = -0.05f;	// al llegar a su sitio aún estirado
@@ -33,14 +35,15 @@ public readonly record struct PokemonFollowerReach(float Rest, float Still, floa
 
 	/// <summary>
 	/// Medidas del modelo <paramref name="resourceId"/> (<c>pm0009</c>, <c>pm0009_51</c>) en esa forma y sexo, por
-	/// <paramref name="scale"/>. False si no está en el archivo.
+	/// <paramref name="scale"/>. <paramref name="flying"/>: con sus clips de vuelo (<c>pm0398_flying</c>). False si no está en el archivo.
 	/// </summary>
-	public static bool TryGet(string resourceId, int form, string gender, float scale, out PokemonFollowerReach reach)
+	public static bool TryGet(string resourceId, int form, string gender, float scale, bool flying, out PokemonFollowerReach reach)
 	{
 		_data ??= PokemonDataFile.Load(DataPath);
 		string id = form == 0 || resourceId.Contains('_') ? resourceId : $"{resourceId}_{form}";
+		string suffix = flying ? FlyingSuffix : "";
 		reach = default;
-		if (!_data.TryGetValue($"{id}_{gender}", out Variant found) && !_data.TryGetValue(id, out found))
+		if (!_data.TryGetValue($"{id}_{gender}{suffix}", out Variant found) && !_data.TryGetValue(id + suffix, out found))
 			return false;
 		var row = found.AsGodotDictionary();
 		reach = new PokemonFollowerReach(row["rest"].AsSingle() * scale, row["still"].AsSingle() * scale, row["move"].AsSingle() * scale,

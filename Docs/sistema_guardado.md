@@ -38,6 +38,7 @@
 | Mapa | El `map_id` pasa a `map_001_leaftown_201_verity_sandgem_town_202`. No se renombra el archivo `.tscn`. | 09-12-2026 |
 | Nodo de personaje | Un nodo genérico en C# reemplaza a CynthiaPlayer3D: toma `player_character` y aplica sus sprites. Sirve para el jugador y para NPC (todos los personajes aparecen en todas las historias). Sprites de tamaño variable; todos comparten un conjunto base de animaciones y algunos tienen más. Hecho: `CharacterVisual3D` + `Scenes/Character/player_3d.tscn` (`Player3D`), ver `Docs/personajes.md`. | 09-12-2026 |
 | Carpeta de personajes | `Resources/Trainer` pasa a `Resources/Character/<id>/`. Catálogo personaje → spritesheet en `Resources/Character/characters.json` (idea de Andi: un objeto `{ "cynthia_grown": "Cynthia-Grown.png" }`, ampliado con tamaño de cuadro, colisión y animaciones). | 09-12-2026 |
+| Seguidor volador | La partida recuerda qué Pokémon te siguen volando, por línea evolutiva (los que caminan no se guardan): `character.flying_lines` (`Docs/seguidor_volador.md`). | 29-12-2026 |
 | Perfil por personaje | Una sola entrada por personaje jugable (4 como máximo). Se crea al terminar la historia, se actualiza durante el post-game y una partida terminada nueva con ese personaje la reemplaza. | 09-12-2026 |
 
 ## 2. Archivos
@@ -89,6 +90,7 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
     "money": 3000,
     "hp": 100,
     "party": [],
+    "flying_lines": ["pm0396"],
     "boxes": [ { "name": "Caja 1", "slots": [] } ],
     "unlocked_boxes": 16,
     "daycare": { "slots": [], "egg_ready": false, "steps": 0 },
@@ -130,6 +132,8 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
 - `character`: un solo bloque, el del personaje elegido. Los demás personajes aparecen como NPC y su estado lo define la historia.
 - `money`: entero de 0 a 999.999.999 (cabe en un `int` de 32 bits).
 - `hp`: vida del personaje, de 0 a 100 (`Partida.GetCharacterHp` / `SetCharacterHp`). Una partida sin este campo empieza con 100.
+- `flying_lines`: quién sigue al jugador volando, con el id de la primera especie de cada línea evolutiva (`Docs/seguidor_volador.md`). Los que caminan no
+  se guardan. Una partida sin el campo, o con `null`, empieza con la lista vacía; al cargar se quitan repetidos y se recalcula la primera de cada línea.
 - `unlocked_boxes`: cuántas cajas se pueden usar, de 1 a 32. Empieza en 16; las otras 16 se abren conforme avanza la historia (Andi, 27-12-2026)
   con `Partida.UnlockBoxes(cantidad)`. Falta decidir en qué momentos.
 - `boxes`: 32 cajas fijas de 30 plazas (960 Pokémon). Una partida anterior (36 cajas de 30, o 32 de 36) se adapta sola al cargarla: cada Pokémon
@@ -329,7 +333,7 @@ Para que los amigos de Andi empiecen con su partida, la build lleva `Resources/S
 
 ### Pokémon de la partida nueva (27-12-2026, pedido de Andi)
 
-`partida_inicial.json` lleva a Milotic en el equipo y los otros 41 en las Cajas 1 y 2, por número de Pokédex y con las
+`partida_inicial.json` lleva a Milotic en el equipo y los otros 45 en las Cajas 1 y 2, por número de Pokédex y con las
 megas junto a su especie: copias de los de Andi, más Lucario y la Forma Modificada de Giratina, que no estaban en su
 partida. Al integrar un Pokémon con modelo hay que añadirlo aquí (nueva línea en `boxes`, `uid` propio y
 `original_trainer: {}`) y subir la cuenta de `_check_seed_boxes`.

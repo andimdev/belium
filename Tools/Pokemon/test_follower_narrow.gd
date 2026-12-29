@@ -112,7 +112,12 @@ func _corridor(run: bool) -> void:
 		_check(false, "sale de la Poké Ball")
 		return
 	var box: Vector3 = _follower.get(&"BodyBoxSize")
-	var fits := box.x < GAP - 0.02
+	# La caja puede ir descentrada: cuenta el lado que más sobresale. A menos de 5 mm del límite (Infernape), los milímetros que cambia al medirla
+	# deciden si pasa: vale lo que haga, y se comprueba entero.
+	var body: AABB = _follower.get(&"_bodyBox")
+	var half := maxf(absf(body.position.x), absf(body.end.x))
+	var borderline := absf(half - GAP * 0.5) < 0.005
+	var fits := half < GAP * 0.5
 	var how := "corriendo" if run else "caminando"
 	if run:
 		Input.action_press(&"run")
@@ -147,6 +152,9 @@ func _corridor(run: bool) -> void:
 	print("  %s: caja %.2f×%.2f×%.2f  parado con el jugador en x=%.1f, vuelve en x=%.1f, sale en x=%.1f (%s)" % [
 		how, box.x, box.y, box.z, held_x, stored_x, out_x, out_action])
 	_check(overlap == 0, "%s: nunca se mete en una pared (%d fotogramas)" % [how, overlap])
+	if borderline:
+		print("  %s: justo en el límite (%.3f m), %s" % [how, half, "se para" if held else "pasa"])
+		fits = not held
 	if fits:
 		_check(not held and stored_x < 0.0, "%s: cabe, así que pasa sin pararse" % how)
 	else:

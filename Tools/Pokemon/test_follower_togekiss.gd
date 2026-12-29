@@ -1,9 +1,11 @@
 extends SceneTree
 ## Prueba: Togekiss (pm0468) listo para el seguidor genérico (Source/Pokemon/Overworld/PokemonFollower3D.cs).
 ##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_togekiss.gd
-## Usa la partida real: Togekiss (uid c0468001) debe estar en el equipo. Lo pone de seguidor solo en memoria
+## Togekiss (uid c0468001) sale de la partida real; si está en una caja, se prueba con una copia. Lo pone de seguidor solo en memoria
 ## (SetFollower, sin guardar) y comprueba modelo, clips de cada rol, velocidad de caminar y que siga al jugador.
 
+const Party := preload("res://Tools/Pokemon/flight_party.gd")
+const TEST_DIR := "user://_test_togekiss"
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const TOGEKISS := "c0468001"
 const ROLE_CLIPS := [
@@ -16,6 +18,7 @@ const ROLE_CLIPS := [
 	"damage01_start", "damage01_loop", "damage01_end", "stun01_start", "stun01_loop", "stun01_end",
 	"down01_start", "down01_loop", "down01_end", "glad01", "notice01", "eye01", "mouth01", "additionbase_loop",
 ]
+var _real_dir := ""
 var _ok := 0
 var _fail := 0
 
@@ -42,6 +45,9 @@ func _run() -> void:
 		_finish()
 		return
 	var original := str(partida.call(&"GetFollower"))
+	_real_dir = str(partida.call(&"GetSaveDirectory"))
+	var error := Party.bring(partida, TEST_DIR, TOGEKISS)
+	_check(error.is_empty(), "Togekiss en el equipo (%s)" % error)
 	var in_party := false
 	for p in partida.call(&"GetPartySummary"):
 		if str((p as Dictionary).get("uid", "")) == TOGEKISS:
@@ -122,5 +128,7 @@ func _run() -> void:
 
 
 func _finish() -> void:
+	if not _real_dir.is_empty():
+		Party.restore(root.get_node(^"Partida"), TEST_DIR, _real_dir)
 	print("Togekiss seguidor: %d correctas, %d fallos" % [_ok, _fail])
 	quit(0 if _fail == 0 else 1)

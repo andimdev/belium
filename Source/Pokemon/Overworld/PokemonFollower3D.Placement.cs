@@ -61,6 +61,7 @@ public partial class PokemonFollower3D
 
 	private bool _held;	// parado porque no cabe por donde pasó el jugador
 	private int _heldSteps;
+	private bool _comeOutElsewhere;	// al volver a la Poké Ball porque no tenía a dónde apartarse
 	private bool _stored;	// en la Poké Ball por falta de sitio; el nodo sigue el camino sin dibujarse
 
 	private BoxShape3D _probeShape;
@@ -111,7 +112,7 @@ public partial class PokemonFollower3D
 		if (_selfCheckIn <= 0)
 		{
 			_selfCheckIn = SpaceRetryInterval;
-			if (!_turning && !_ledgeJumping && !IsBodyFree(GlobalPosition, _yaw, 0.85f))
+			if (!_turning && !_pivoting && !_ledgeJumping && !IsBodyFree(GlobalPosition, _yaw, 0.85f))
 				_sweepDistance = System.Math.Min(_sweepDistance, _followDistance);
 		}
 		AdvanceSweep();
@@ -169,8 +170,18 @@ public partial class PokemonFollower3D
 
 	private bool IsPathPointFree(double distance)
 	{
-		Vector3 ground = _player.GroundPosition(PathPoint(distance, out _));
-		return ground.IsFinite() && IsBodyFree(ground, PathYaw(distance));
+		PathCorner? corner = CornerAt(distance);
+		float scale = corner?.Point == _arcCorner ? _arcScale : 1f;
+		Vector3 ground = _player.GroundPosition(PathPose(distance, scale, out Vector3 heading));
+		if (!ground.IsFinite())
+			return false;
+		if (IsBodyFree(ground, heading.LengthSquared() > 1e-6f ? YawOf(heading) : _yaw))
+			return true;
+		// El arco no cabe: si aún no ha empezado a doblar, irá por el centro de las casillas y girará en la esquina.
+		if (corner is not { } tight || _followDistance > tight.At - tight.Radius + 1e-3 || !_tightCorners.Add(CornerKey(tight.Point)))
+			return false;
+		ground = _player.GroundPosition(PathPoint(distance, out heading));
+		return ground.IsFinite() && IsBodyFree(ground, YawOf(heading));
 	}
 
 	/// <summary>La caja está en un sitio libre y desde ahí hasta el jugador no hay nada que le impida el paso.</summary>
@@ -190,17 +201,27 @@ public partial class PokemonFollower3D
 		if (!CanRecall())
 			return;	// a medio salir: en cuanto termine
 		_recalling = true;
-		_summon.PlayRecall(_view, _viewScale, _viewPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint, OnStored);
+		_summon.PlayRecall(_view, _viewScale, BodyPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint, OnStored);
 	}
 
 	private void OnStored()
 	{
 		_recalling = false;
 		Store();
+		if (!_comeOutElsewhere)
+			return;
+		// No tenía a dónde apartarse: sale otra vez en el sitio libre más cercano al jugador, como al cargar la partida.
+		_comeOutElsewhere = false;
+		_stored = false;
+		_waitingForSpace = true;
+		_awaitingSummon = true;
+		_spaceSearchFailed = false;
 	}
 
 	private void Store()
 	{
+		CancelFlightQuestion();
+		ResetPositionFix();
 		_stored = true;
 		ResetCryLock();
 		_held = false;
@@ -213,6 +234,7 @@ public partial class PokemonFollower3D
 	/// <summary>Sale donde está la caja y sigue ya al paso del jugador (quieto, caminando o corriendo).</summary>
 	private void ComeOutOnPath()
 	{
+		ResetPositionFix();
 		_stored = false;
 		_waitingForSpace = false;
 		_spaceSearchFailed = false;
@@ -387,14 +409,33 @@ public partial class PokemonFollower3D
 	/// </summary>
 	private void PlaceAt(Vector3 spot, float yaw)
 	{
-		Vector3 home = TrailHome;
 		CancelLedgeJump();
+		SettleFlight();
+		ResetPositionFix();
+		StartTrailAt(spot);
+		_followDistance = 0;
+		ResetSweep(0);
+		_restLagOverride = _trailDistance[^1];
+		_held = false;
+		_heldSteps = 0;
+		_yaw = yaw;
+		_turning = false;
+		_turnBlended = false;
+		_segmentKey = -1;
+		GlobalPosition = spot;
+		Rotation = new Vector3(0, _yaw, 0);
+	}
+
+	/// <summary>El camino pasa a ser de <paramref name="spot"/> a la casilla del jugador.</summary>
+	private void StartTrailAt(Vector3 spot)
+	{
+		Vector3 home = TrailHome;
 		_trail.Clear();
 		_trailDistance.Clear();
 		_trail.Add(spot);
 		_trailDistance.Add(0);
 		Vector3 offset = Flat(home - spot);
-		if (Mathf.Abs(offset.X) > 0.05f && Mathf.Abs(offset.Z) > 0.05f)
+		if (Mathf.Abs(offset.X) > OnTopDistance && Mathf.Abs(offset.Z) > OnTopDistance)
 		{
 			// Primero el lado largo; si por ahí no cabe, por la otra esquina.
 			Vector3 cornerX = _player.GroundPosition(spot + new Vector3(offset.X, 0, 0));
@@ -407,17 +448,6 @@ public partial class PokemonFollower3D
 		}
 		AddTrailLeg(home);
 		JoinLedgeJumps();
-		_followDistance = 0;
-		ResetSweep(0);
-		_restLagOverride = _trailDistance[^1];
-		_held = false;
-		_heldSteps = 0;
-		_yaw = yaw;
-		_turning = false;
-		_turnBlended = false;
-		_segmentKey = -1;
-		GlobalPosition = spot;
-		Rotation = new Vector3(0, _yaw, 0);
 	}
 
 	/// <summary>Tramo recto hasta <paramref name="end"/>, casilla a casilla, para reconocer los desniveles que cruza.</summary>
@@ -560,9 +590,15 @@ public partial class PokemonFollower3D
 	/// </summary>
 	private Aabb MeasureBodyBox(Aabb bones)
 	{
-		string key = $"{FollowerModelKey()}|{_viewScale.X:0.###}";
+		string key = $"{FollowerModelKey()}|{_viewScale.X:0.###}|{_view.Flying}";
 		if (MeasuredBoxes.TryGetValue(key, out Aabb known))
 			return known;
+		return MeasuredBoxes[key] = _view.Flying ? MeasureFlyingBox(bones) : MeasurePoseBox(bones);
+	}
+
+	/// <summary>Caja de sus mallas en la pose de ahora mismo.</summary>
+	private Aabb MeasurePoseBox(Aabb bones)
+	{
 		var xs = new List<float>();
 		var ys = new List<float>();
 		var zs = new List<float>();
@@ -580,7 +616,6 @@ public partial class PokemonFollower3D
 			(float z0, float z1) = Range(zs);
 			box = new Aabb(new Vector3(x0, y0, z0), new Vector3(x1 - x0, y1 - y0, z1 - z0));
 		}
-		MeasuredBoxes[key] = box;
 		return box;
 	}
 

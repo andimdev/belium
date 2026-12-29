@@ -10,7 +10,7 @@ import argparse
 import re
 import os
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 M1 = np.array([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]])
@@ -823,6 +823,116 @@ def pm0395_paint(lab, colors):
     return fill_zones(lab, parts, colors)
 
 
+# ---------- pm0396 Starly: como Empoleon, con sus zonas. Colores finales de la textura; los del PNG están en Docs/pokemon_3d.md. ----------
+P396_NORMAL = {"oscuro": (52, 45, 40), "cuerpo": (105, 93, 90), "blanco": (203, 201, 192), "pecho": (169, 166, 159), "naranja": (171, 82, 34)}
+P396_SHINY = {"oscuro": (78, 53, 36), "cuerpo": (118, 90, 74), "blanco": (216, 191, 163), "pecho": (185, 161, 141), "naranja": (147, 102, 10)}
+P396_EYE = ((22, 22, 22), (36, 22, 8))  # anillo del ojo: negro; en el shiny, marrón muy oscuro
+# Borde de la mancha de la frente de la hembra (UV, mitad derecha; la izquierda es su reflejo), medido en su PNG. El .blend trae la del macho en los dos.
+P396_FEMALE = ((0.768, 0.70), (0.768, 0.745), (0.7645, 0.757), (0.7575, 0.767), (0.748, 0.7745), (0.738, 0.779), (0.727, 0.781), (0.717, 0.781), (0.709, 0.7785),
+               (0.7025, 0.775))
+
+
+def pm0396_female(lab):
+    """Frente de la hembra: lo blanco que queda fuera de su borde pasa a plumaje oscuro, copiado de al lado."""
+    size = lab.shape[0]
+    big = Image.new("L", (size * 4, size * 4))
+    ring = P396_FEMALE + ((0.712, 0.7825), (0.722, 0.7875), (0.735, 0.796), (0.83, 0.796), (0.83, 0.70))  # sin tocar la mancha del ojo
+    ImageDraw.Draw(big).polygon([(u * size * 4, v * size * 4) for u, v in ring], fill=255)
+    out = np.asarray(big.resize((size, size), Image.BOX)) / 255.0
+    white = (lab[..., 0] > 0.42).astype(float) * (np.hypot(lab[..., 1], lab[..., 2]) < 0.02)  # con su borde
+    white = np.asarray(Image.fromarray((white * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))) / 255.0
+    x = np.arange(size)
+    from_x = np.clip(np.round(2 * 0.822 * size - x).astype(int), 0, size - 1)  # plumaje al otro lado del borde
+    new = lab + (lab[:, from_x] - lab) * (out * white)[..., None]
+    changed = out * white > 0
+    return np.where((changed | changed[:, ::-1])[..., None], np.where(changed[..., None], new, new[:, ::-1]), lab)
+
+
+def pm0396_paint(lab, colors, female=False):
+    if female:
+        lab = pm0396_female(lab)
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    y = (np.mgrid[:lab.shape[0], :lab.shape[1]][0] + 0.5) / lab.shape[0]
+    warm = chroma > 0.06
+    white = (light > 0.68) & (chroma < 0.008)
+    # Rayas oscuras y finas de los dedos: no se ven en el PNG. No son una zona, así que toman el naranja de al lado.
+    shut = Image.fromarray((np.clip(light, 0, 1) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(11)).filter(ImageFilter.MinFilter(11))
+    line = np.asarray(Image.fromarray(((np.asarray(shut) / 255.0 - light > 0.035) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(3))) > 0
+    dark = (light < 0.385) & (chroma < 0.03)
+    if white.any():  # body_a: arriba solo hay cuerpo, con sombra
+        dark &= y > 0.5
+    parts = {"oscuro": (dark, 0.45), "cuerpo": ((light > 0.41) & (light < 0.6) & (chroma > 0.012) & (chroma < 0.035), 0.5),
+             "blanco": (white & (y > 0.1), 0.6), "pecho": (white & (y < 0.1), 0.6),
+             "naranja": (warm & (h >= 40) & (light > 0.5) & ~line, 0.55), "boca": (warm & (h < 36), 0)}
+    return fill_zones(lab, parts, colors)
+
+
+# ---------- pm0397 Staravia: como Starly, con sus zonas. La hembra trae su textura en el .blend (mancha de la frente más pequeña). ----------
+P397_NORMAL = {"oscuro": (61, 58, 55), "claro": (94, 84, 81), "blanco": (198, 215, 226), "naranja": (182, 101, 40), "punta": (64, 60, 58)}
+P397_SHINY = {"oscuro": (82, 60, 49), "claro": (126, 95, 82), "blanco": (237, 208, 177), "naranja": (170, 129, 71), "punta": (88, 69, 56)}
+P397_EYE = ((22, 22, 22), (22, 22, 22))  # el aro del ojo es negro también en el shiny
+
+
+def pm0397_paint(lab, colors):
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    warm = chroma > 0.06
+    grey = (light > 0.42) & (chroma < 0.004)
+    # El gris oscuro y el claro solo se distinguen por poco tono: se mira la textura suavizada, para que las plumas no dejen motas.
+    soft = np.stack([blur(blur(lab[..., i], 2.5, 0), 2.5, 1) for i in range(3)], -1)
+    tone, tint = hue(soft)
+    plumage = (chroma > 0.007) & (chroma < 0.03) & (h < 80) & (tint < 0.03)
+    pale = ((tone < 40.5) & (soft[..., 0] > 0.4)) | (soft[..., 0] > 0.43)
+    parts = {"oscuro": (plumage & ~pale & (light < 0.45), 0.5), "claro": (plumage & pale, 0.5), "blanco": (grey, 0.45),
+             "naranja": (warm & (h >= 40) & (light > 0.5), 0.55), "punta": ((light > 0.3) & (light < 0.55) & (chroma > 0.002) & (chroma < 0.012) & (h > 110) & (h < 200), 0.5),
+             "boca": (warm & (h < 38), 0)}
+    return fill_zones(lab, parts, colors)
+
+
+# ---------- pm0398 Staraptor: como Staravia. En los PNG el brazo del ala es claro y las plumas de debajo oscuras; la textura del ala es casi lisa, así que
+# esas dos zonas se marcan por su sitio en la UV de body_b. ----------
+P398_NORMAL = {"oscuro": (67, 64, 61), "pardo": (82, 74, 71), "claro": (104, 94, 88), "blanco": (192, 213, 220), "naranja": (196, 128, 63), "cresta": (228, 83, 51), "garra": (65, 62, 59), "pluma": (64, 61, 59)}
+P398_SHINY = {"oscuro": (98, 74, 60), "pardo": (107, 80, 70), "claro": (140, 104, 87), "blanco": (230, 202, 172), "naranja": (203, 146, 65), "cresta": (122, 127, 178), "garra": (97, 74, 60), "pluma": (95, 73, 62)}
+P398_IRIS = ((234, 105, 85), (84, 106, 180))
+P398_RING = ((170, 76, 61), (48, 64, 122))
+# Media textura de body_b, en 1200 px: borde de delante y de detrás del brazo (y, x), e islas de las plumas por debajo.
+P398_ARM = ((0, 487, 600), (200, 484, 600), (290, 498, 565), (340, 498, 545), (420, 462, 512), (560, 406, 446), (700, 340, 362))
+P398_UNDER = ((0, 640, 205), (705, 1200, 140))
+
+
+def pm0398_paint(lab, colors, wing=False):
+    h, chroma = hue(lab)
+    light = lab[..., 0]
+    warm = chroma > 0.05
+    soft = np.stack([blur(blur(lab[..., i], 2.5, 0), 2.5, 1) for i in range(3)], -1)
+    tone, tint = hue(soft)
+    plumage = (tint < 0.035) & (chroma < 0.035) & ~((light > 0.5) & (chroma < 0.004))
+    parts = {}
+    claw = plumage & (tone > 118) & (tone < 260) & (light < 0.45) & (chroma < 0.012)
+    dark = plumage & ~claw & (tone > 44) & (soft[..., 0] < 0.4)
+    n = lab.shape[0]
+    y, x = np.mgrid[0:n, 0:n] * 1200.0 / n
+    x = np.minimum(x, 1199 - x)
+    face = ((x > 485) & (y > 640) & (y < 855)) | ((x > 315) & (x < 470) & (y > 790) & (y < 965))  # ceja y mejillas
+    pale = plumage & ~claw & ~dark & face
+    if wing:
+        rows, front, back = zip(*P398_ARM)
+        arm = (x > np.interp(y, rows, front)) & (x < np.interp(y, rows, back)) & (y < 700)
+        under = np.zeros(arm.shape, bool)
+        for top, bottom, width in P398_UNDER:
+            under |= (y >= top) & (y < bottom) & (x < width)
+        dark &= (y > 860) & (x > 440)
+        claw[:] = False
+        pale = plumage & arm
+        parts["pluma"] = (plumage & under, 0.5)
+        plumage = plumage & ~under
+    parts.update({"oscuro": (dark, 0.5), "pardo": (plumage & ~claw & ~dark & ~pale & (chroma > 0.006), 0.5), "claro": (pale, 0.5),
+                  "blanco": ((light > 0.42) & (chroma < 0.004), 0.45), "naranja": (warm & (h >= 56), 0.55), "cresta": (warm & wing & (h < 56), 0.55),
+                  "garra": (claw, 0.5), "boca": (warm & ~np.bool_(wing) & (h < 56), 0)})
+    return fill_zones(lab, parts, colors)
+
+
 SPECIES = {
     "pm0001": {"textures": {"body_a": ("pm0001_00_00_body_a_alb.png", pm0001_body_a),
                             "body_b": ("pm0001_00_00_body_b_alb.png", pm0001_body_b)}},
@@ -874,6 +984,16 @@ SPECIES = {
                "eyes": {m: {1: P393_IRIS, 2: P393_PUPIL} for m in ("l_eye", "r_eye")}},
     "pm0394": {"textures": {"body": ("../pm0394_pm0394_00_00_body_alb.png", lambda lab: pm0394_paint(lab, P394_SHINY))},
                "eyes": {m: {2: P394_IRIS, 3: P394_PUPIL, 4: P394_RIM} for m in ("l_eye", "r_eye")}},
+    "pm0396": {"textures": {"body_a_00": ("../pm0396_pm0396_00_00_body_a_alb.png", lambda lab: pm0396_paint(lab, P396_SHINY)),
+                            "body_a_01": ("../pm0396_pm0396_00_00_body_a_alb.png", lambda lab: pm0396_paint(lab, P396_SHINY, True)),
+                            "body_b": ("../pm0396_pm0396_00_00_body_b_alb.png", lambda lab: pm0396_paint(lab, P396_SHINY))},
+               "eyes": {m: {1: P396_EYE} for m in ("l_eye", "r_eye")}},
+    "pm0397": {"textures": {m: (f"../pm0397_pm0397_{t}_alb.png", lambda lab: pm0397_paint(lab, P397_SHINY))
+                            for m, t in (("body_a_00", "00_00_body_a"), ("body_a_00_002", "01_00_body_a"), ("body_b_00", "00_00_body_b"))},
+               "eyes": {m: {1: P397_EYE} for m in ("l_eye", "r_eye", "l_eye.001", "r_eye.001")}},
+    "pm0398": {"textures": {m: (f"../pm0398_pm0398_{t}_alb.png", lambda lab, wing=m == "body_b": pm0398_paint(lab, P398_SHINY, wing))
+                            for m, t in (("body_a_00", "00_00_body_a"), ("body_a_00_002", "01_00_body_a"), ("body_b", "00_00_body_b"))},
+               "eyes": {m: {2: P398_IRIS, 3: P398_RING} for m in ("l_eye", "r_eye", "l_eye.001", "r_eye.001")}},
     "pm0395": {"textures": {f"body_{m}": ("../pm0395_pm0395_00_00_body_alb.png", lambda lab: pm0395_paint(lab, P395_SHINY)) for m in ("00", "01")}},
 }
 

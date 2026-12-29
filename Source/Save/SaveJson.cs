@@ -72,6 +72,7 @@ public static class SaveJson
 			c.Location.Position = new double[] { 0, 0, 0 };
 		c.Party ??= new();
 		NormalizeFollower(c);
+		c.FlyingLines = (c.FlyingLines ?? new()).Where(id => !string.IsNullOrWhiteSpace(id)).Distinct().ToList();
 		c.Boxes ??= new();
 		for (int i = c.Boxes.Count; i < SaveFile.BoxCount; i++)
 			c.Boxes.Add(new PcBox { Name = $"Caja {i + 1}" });

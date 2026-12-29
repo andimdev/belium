@@ -152,6 +152,8 @@ func _ensure_in_party(partida: Node) -> void:
 	for i in party.size():
 		if str(party[i].get("uid", "")) == GARCHOMP:
 			slot = i
+	if str(party[slot].get("uid", "")) == str(partida.call(&"GetFollower")):	# no quitar al seguidor
+		slot = (slot + 1) % party.size()
 	var found := false
 	for box in data["character"]["boxes"]:
 		var slots: Array = box["slots"]

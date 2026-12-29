@@ -13,20 +13,24 @@ no está integrado hasta tener todos los puntos hechos o marcados como «no apli
    son las medidas en el paso 1; ids en inglés; los índices de `forms` no se repiten.
 3. **Materiales:** `.glb` → importar → extractor → generador → importar (§Herramientas), con `animation/fps=60`. Todos los materiales del cuerpo
    y los ojos deben salir como `ShaderMaterial`; ojos y iris como en HOME.
-4. **Fuego visible:** shader de fuego que crepita, con humo ligero, pegado a su sitio en todas las animaciones (§Fuego).
-5. **Luz propia:** `visual.light`, si Andi se la puso (§Luz de los Pokémon). Una sola luz, desde el Pokémon, siempre encendida.
-6. **Shiny:** `make_shiny_textures.py` y, si una zona no coincide con HOME, `retouch_shiny.py` (§Shiny). En las megas de Z-A, los
+4. **Partes duplicadas** que el juego original ocultaba con visibilidad (alas cerradas y abiertas): mirar un clip de tierra, el salto y uno de vuelo. Si se
+   ven las dos, `hide_folded_wings.py` y `test_wing_swap.gd` (§Partes duplicadas). También en la Mega-Staraptor.
+5. **Fuego visible:** shader de fuego que crepita, con humo ligero, pegado a su sitio en todas las animaciones (§Fuego).
+6. **Luz propia:** `visual.light`, si Andi se la puso (§Luz de los Pokémon). Una sola luz, desde el Pokémon, siempre encendida.
+7. **Shiny:** `make_shiny_textures.py` y, si una zona no coincide con HOME, `retouch_shiny.py` (§Shiny). En las megas de Z-A, los
    materiales `_rare` del `.blend`. Comparar **cada zona** con HOME, no solo el color principal.
-7. **Color fiel al PNG:** ajuste propio en `color_fit.json`, normal y shiny (§Color fiel al PNG). Va después del shiny: si se cambia
+8. **Color fiel al PNG:** ajuste propio en `color_fit.json`, normal y shiny (§Color fiel al PNG). Va después del shiny: si se cambia
    una textura shiny, hay que repetir el ajuste de ese shiny. **Mirar cada zona junto a HOME:** el medidor solo ve las zonas grandes y da por
    buenas otras que no lo están (en pm0006_51, una barriga cian).
-8. **Seguidor:** distancia igual que la línea de Squirtle, sin tocar a Cynthia (§Distancia del seguidor): ejecutar
-   `measure_follower_reach.gd` y `test_follower_contact.gd -- --only pmXXXX`. Caja de colisión, patas sin patinar, mira hacia donde va el jugador, vuelve a la Poké Ball
-   si no cabe.
-9. **Pruebas:** la suya (`test_follower_<nombre>.gd`) y las de shiny, fuego, luz, parpadeo, menú, color y seguidor.
-10. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú, y mapa a las 12, a las 18:30 y a las 22. **Mirar también la espalda y la
+9. **Seguidor:** distancia igual que la línea de Squirtle, sin tocar a Cynthia (§Distancia del seguidor): ejecutar
+   `measure_follower_reach.gd` y `test_follower_contact.gd -- --only pmXXXX`. Caja de colisión, patas sin patinar, vuelve a la Poké Ball
+   si no cabe. Se aparta si Cynthia queda encima, espera si ella da media vuelta y mira siempre hacia donde se mueve (§Posición y mirada del seguidor):
+   `test_follower_position.gd -- --only pmXXXX`. Si trae clips de tierra y de vuelo (`20xxx`), seguir `Docs/seguidor_volador.md` §Añadir un Pokémon: `animations_flying`, `fly_height`, medir también
+   volando (fila `_flying`) y `test_follower_flight.gd`.
+10. **Pruebas:** la suya (`test_follower_<nombre>.gd`) y las de shiny, fuego, luz, parpadeo, menú, color y seguidor.
+11. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú, y mapa a las 12, a las 18:30 y a las 22. **Mirar también la espalda y la
     cola desde la cámara del mapa, buscando líneas o puntos de otro color** (§Líneas de otro color).
-11. **Cerrar:** notas de la especie en esta guía y en la memoria del proyecto. La partida solo se cambia con el permiso de Andi.
+12. **Cerrar:** notas de la especie en esta guía y en la memoria del proyecto. La partida solo se cambia con el permiso de Andi.
 
 ## Por qué hacía falta
 
@@ -102,6 +106,44 @@ vuelve a copiar pm0003.glb hay que repetirlo** e importar:
 ```
 
 `test_follower_venusaur.gd` falla si falta la corrección.
+
+## Partes duplicadas que el juego original ocultaba (alas de Starly, Staravia, Staraptor y Mega-Staraptor, 2026-12-29)
+
+Un modelo que vuela y camina puede traer dos juegos de alas a la vez: cerradas (pegadas al cuerpo) y abiertas. En tierra las abiertas se
+esconden solas (sus huesos se encogen a 0,05), pero las cerradas las ocultaba el juego con una pista de visibilidad de la malla que el `.blend` no
+trae, y al saltar se veían las dos. `Tools/Pokemon/hide_folded_wings.py` da a los huesos de las cerradas una pista de escala en **todos** los clips:
+0,001 mientras las abiertas de ese lado se ven (escala mayor que 0,5) y la suya cuando no, en el mismo fotograma. No cambia nada más del glb.
+
+| | Abiertas | Cerradas | Se veían las dos en |
+|---|---|---|---|
+| pm0396 | `wing_01`-`04` | `feeler_01`-`02` | salto entero (`00150`-`00155`), `roar01`, `glad01`, todos los `20xxx` y los `28xxx` |
+| pm0397 | `wing_01`-`04` | `feeler_01`-`03` | solo `glad01`, `hate01` y los `28xxx`: en el salto y al volar su `.blend` ya las encoge |
+| pm0398 | `wing_a_01`-`05` | `wing_b_01`-`03` | salto entero, `hate01`, todos los `20xxx` y los `28xxx` |
+| pm0398_51 | `arm_01`-`02`, `hand`, `horn_*`, `claw_*` | `wing_01`-`02` | salto, `roar01`, ataques y todos los `20xxx` |
+
+- **Orden** al volver a copiar un glb de `exported/` (que queda sin corregir): `fix_scaled_chain.py` → `split_material.py` (solo pm0396) →
+  `hide_folded_wings.py` → importar. Desde la raíz del proyecto, con la misma ruta de entrada y de salida:
+
+```powershell
+python Tools/Pokemon/hide_folded_wings.py Resources/Pokemon/3D/pm0396/pm0396.glb Resources/Pokemon/3D/pm0396/pm0396.glb "(left|right)_wing_0\d" "(left|right)_feeler_01"
+```
+
+```powershell
+python Tools/Pokemon/hide_folded_wings.py Resources/Pokemon/3D/pm0397/pm0397.glb Resources/Pokemon/3D/pm0397/pm0397.glb "(left|right)_wing_0\d" "(left|right)_feeler_0[123]"
+```
+
+```powershell
+python Tools/Pokemon/hide_folded_wings.py Resources/Pokemon/3D/pm0398/pm0398.glb Resources/Pokemon/3D/pm0398/pm0398.glb "(left|right)_wing_a_0\d" "(left|right)_wing_b_01"
+```
+
+```powershell
+python Tools/Pokemon/hide_folded_wings.py Resources/Pokemon/3D/pm0398/pm0398_51/pm0398_51.glb Resources/Pokemon/3D/pm0398/pm0398_51/pm0398_51.glb "(left|right)_(?:arm_0\d|hand|horn_\w+|claw_\w)" "(left|right)_wing_01"
+```
+
+- **Importación:** el `.glb.import` de estos cuatro lleva `animation/remove_immutable_tracks=false`. Con `true`, Godot quita las pistas que valen lo mismo
+  que el reposo y las alas se quedan como las dejó el clip anterior. `build_pokemon_assets.py` no toca ese valor.
+- **Mezcla entre clips:** mientras unas alas crecen las otras encogen; como mucho 3 fotogramas (0,05 s) con las dos a medias o ninguna.
+- Prueba: `test_wing_swap.gd` (todos los clips de los dos sexos y las mezclas del salto, la batalla y los gestos).
 
 ## Shiny
 
@@ -201,7 +243,7 @@ hay que reponerlo antes de `retouch_shiny.py` si se vuelve a ejecutar `build_pok
 
 **Charizard (pm0006, 2026-12-25):** piel gris, panza crema, alas granate e iris rojo, como en HOME, con `--species pm0006`. Tiene dos
 materiales de cuerpo (`body_a` y `body_b`) y la lengua usa uno de ellos. Su iris normal ya sale bien del `.blend`. El glb trae dos juegos
-de clips: `00xxx` en tierra (el que usan los roles) y `20xxx` volando, sin usar todavía.
+de clips: `00xxx` en tierra (el que usan los roles) y `20xxx` volando (`Docs/seguidor_volador.md`).
 
 **Diez especies corregidas contra HOME (2026-12-26):** pm0176, 0349, 0350, 0376, 0406, 0407, 0442, 0443, 0448 y 0468, también en
 `SPECIES` de `retouch_shiny.py`; se ejecuta siempre después de `make_shiny_textures.py`. Opciones nuevas:
@@ -293,18 +335,48 @@ Pokémon tengan esta proporción sin chocar con Cynthia?»
 - **Qué se iguala:** el hueco visible entre el Pokémon y Cynthia, no las casillas. Antes contaba el tamaño entero (alas y cola), y los de cola
   larga iban demasiado lejos. Ahora cuenta solo lo que sobresale por delante, medido en la malla con sus animaciones.
 - **Datos:** `Resources/Pokemon/3D/follower_reach.json`, en metros desde el centro: `rest` (en `wait`), `still` (lo más que se estira parado: idle,
-  rugido), `move` (caminando o corriendo) y `side` (medio ancho). Lo escribe `measure_follower_reach.gd`. Con clave `_female` si ella es distinta.
+  rugido), `move` (caminando o corriendo) y `side` (medio ancho). Lo escribe `measure_follower_reach.gd`. Con clave `_female` si ella es distinta y
+  otra acabada en `_flying`, medida con los clips de vuelo, si la especie puede volar (`Docs/seguidor_volador.md`).
 - **Cuenta** (`PokemonFollowerReach.cs`): hueco = casillas − medida − 0,35 (Cynthia). En reposo, las menos casillas enteras con hueco ≥ 0,15 y, al
   estirarse, ≥ −0,13. Al andar, las menos medias casillas, una más que en reposo como mínimo, con hueco ≥ 0,85.
-- **`walk_min`:** mínimo al andar puesto a mano, para quien tocaría a Cynthia en una esquina. Solo Metagross (3,5: con 3, sus patas la rozaban).
+- **`walk_min`:** mínimo al andar puesto a mano, para quien tocaría a Cynthia en una esquina. Metagross (3,5: con 3, sus patas la rozaban) y Mega-Staraptor volando (4,5).
 - **Al pararse tras una esquina** un Pokémon ancho la tocaba de lado: se queda lo justo más atrás (`ClearOfPlayer`). Y el que llega estirado de
   correr se recoge un poco antes de pararse (`_settlesEarly`).
 - **Pokémon nuevo:** `GODOT --headless --path . -s res://Tools/Pokemon/measure_follower_reach.gd` (unos 10 s; `-- --check` solo compara) y
   después `test_follower_contact.gd`. Sin su entrada, se mide por los huesos y avisa en la consola.
 - **Casillas (reposo/andar):** línea de Squirtle 1/2, 1/2, 2/3 y 2/3 (sin cambios); Mega-Charizard X y Y, Mega-Garchomp y Mega-Garchomp Z 2/3; Mega-Venusaur y
-  Milotic 2/3,5; Metagross 2/3,5; Giratina 4/5.
+  Milotic 2/3,5; Metagross 2/3,5; Mega-Staraptor 3/4; Giratina 4/5.
 - **Lo que queda:** al pararse justo en una esquina, Metagross y Spiritomb la rozan 12 y 5 fotogramas. Si Cynthia da la vuelta con la tecla
-  mantenida, pasa a través del Pokémon, como siempre; con Mega-Charizard Y dura algo más que antes (47 fotogramas en vez de 30).
+  mantenida, pasa a través del Pokémon, que la espera quieto (§Posición y mirada del seguidor).
+
+## Posición y mirada del seguidor (2026-12-29)
+
+**Reglas de Andi**, para todos los Pokémon, en tierra y volando:
+
+1. «Si el personaje se acerca, 1 o 2 pasos y queda cerca o encima del Pokémon seguidor, entonces, cuando pase un segundo, el Pokémon debe arreglar su
+   posición para alejarse a la distancia adecuada en la que debe estar.»
+2. «Cuando el personaje empieza a caminar hacia la dirección opuesta del Pokémon, en vez de que el Pokémon empiece a caminar en la dirección opuesta,
+   debería esperar un segundo. Si Cynthia se detiene, debe arreglar su posición, si no se detiene es porque empezó a caminar en esa dirección y debe
+   seguirla hacia esa nueva posición.»
+3. «El Pokémon siempre debe mirar a la posición en la que va caminando, esos dos comportamientos deben estar en sintonía.»
+
+Código: `Source/Pokemon/Overworld/PokemonFollower3D.Position.cs`. Por validar por Andi.
+
+- **Apartarse.** Cynthia quieta y el Pokémon a menos de su reposo (con 0,35 m de margen): al segundo (`RepositionSeconds`) camina hasta su distancia por
+  el lado en el que ya está; si ella está justo encima, hacia su espalda. Al llegar se gira hacia ella. Si ahí no cabe, prueba en diagonal y a los lados,
+  sin cruzar por encima de ella. Si no cabe en ninguno y la toca, vuelve a la Poké Ball y sale donde quepa; si no la toca, se queda.
+- **La cuenta** empieza de cero con cada paso. Un toque de giro no la cambia. Con el control bloqueado (menú, diálogo, pregunta de volar) o rugiendo, se para.
+- **Media vuelta.** Si un paso deshace el camino que aún le queda, espera quieto 1 s (`TurnBackSeconds`) y, si ella sigue viniendo hacia él, hasta que lo
+  pase. Entonces olvida el camino viejo y la sigue por el más corto. Vale también si vuelve en U por el carril de al lado. Una esquina normal no cuenta.
+- **Revisión** (`ReviewSeconds`, 1 s): si el camino le hace dar un rodeo y hay uno libre más corto, lo cambia.
+- **Mirada.** Sale de la curva que recorre: dobla las esquinas en arco (media casilla antes y después). Si el arco no cabe por las colisiones, o si tiene que
+  dar media vuelta, gira parado y luego avanza. Nunca se mueve a más de 25° de donde mira. El clip `turn_*` acompaña, pero no decide el giro.
+- **Excepciones:** esperando en un desnivel manda `saltar_desniveles.md`. Durante la pregunta de volar, el despegue y el aterrizaje no se mueve; al terminar empieza la
+  cuenta de cero y, si está demasiado cerca para su modo nuevo, se aparta al segundo.
+- **El fallo que vio Andi:** al doblar dos esquinas seguidas, el segundo giro se daba por hecho si casi miraba ya hacia allí, pero el primero seguía en marcha y
+  lo dejaba mirando de lado hasta la esquina siguiente. Además, cada giro duraba 0,45 s con el Pokémon ya avanzando por el tramo nuevo.
+- **Prueba:** `GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_position.gd` (`-- --only pm0445_flying`; por partes, `--part 0/4`; `--zones` cruza de Hojaverde a Ruta 201 en el mapa).
+  Compara en cada fotograma la mirada con el desplazamiento real. Al darse la vuelta pegado a una pared, su caja puede rozarla lo que dura el giro (0,4 s).
 
 ## Descanso y sueño del seguidor (2026-12-28)
 
@@ -349,7 +421,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
 - **Retocar una especie a mano:** cambiar su entrada y añadir `"manual": true`; el script ya no la toca. También se puede poner un parámetro
   de `color_fidelity` en un `.tres`: `build_pokemon_assets.py` lo conserva.
 - **En el mapa:** `--mode map [--lights mediodia,sombra,tarde,farol,noche]`. **Coste:** `--mode cost` (unos 0,05 ms con el modelo llenando la pantalla).
-- **Megas:** su PNG de HOME tiene id propio (pm0003_51 = 10033, pm0006_51 = 10034, pm0006_52 = 10035, pm0009_51 = 10036, pm0445_51 = 10058, pm0445_52 = 10309; shiny en `shiny_<id>.png`). Una mega nueva se añade a
+- **Megas:** su PNG de HOME tiene id propio (pm0003_51 = 10033, pm0006_51 = 10034, pm0006_52 = 10035, pm0009_51 = 10036, pm0445_51 = 10058, pm0445_52 = 10309, pm0398_51 = 10308; shiny en `shiny_<id>.png`). Una mega nueva se añade a
   `home_path` de `measure_pokemon_color.py`; sin eso se compara con el PNG de la forma normal.
 - **Cuando el ajuste no basta:** los tonos actúan en un margen de unos 20° y no tocan los grises. Si dos zonas tienen el mismo tono, o si un
   negro sale lavado, se corrige el color de la capa en `import_hints.json` (sRGB 0-1; el generador lo aplica y lo conserva):
@@ -413,7 +485,7 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 ## Mega-Charizard X (pm0006_51, 2026-12-26)
 
 - Forma 51 de `pm0006.json`; carpeta `3D/pm0006/pm0006_51/`. Mallas: cuerpo, ojos, lengua, `fire_a` y `fire_b`. Shiny de los materiales `_rare`.
-- 78 clips: 40 en tierra (`00xxx`, los que usan los roles) y 38 volando (`20xxx`, sin usar). Sin clips de dormir, comer ni reposo largo.
+- 78 clips: 40 en tierra (`00xxx`, los que usan los roles) y 38 volando (`20xxx`, `Docs/seguidor_volador.md`). Sin clips de dormir, comer ni reposo largo.
 - Caminar 0,81 m/s y correr 5,0 m/s. A 2 casillas en reposo y 3 caminando; caja 2,20 × 1,32 × 2,59 m. No cabe entre el laboratorio y el Centro
   Pokémon: vuelve a su Poké Ball.
 - Pruebas: `test_follower_mega_charizard_x.gd`. Capturas: `Tools/Pokemon/_shots/megax/`.
@@ -731,6 +803,109 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 - **Datos a propósito (Andi, 28-12-2026):** PS 90, defensa 90 y velocidad 66 no son los oficiales; no corregirlos.
 - **Movimientos:** `aqua_jet`, `metal_claw`, `brine` y `swords_dance`; ninguno existe todavía en `utils/moves.json`.
 - Pruebas: `test_follower_empoleon.gd`.
+
+## Starly (pm0396, 2026-12-29)
+
+- 118 clips a 60 fps, 59 por sexo; materiales `body_a_00` (cara del macho), `body_a_01` (cara de la hembra), `body_b`, `body_b.001`, `l_eye` y
+  `r_eye`. Sin fuego ni luz propia.
+- **Macho y hembra:** el modelo trae dos esqueletos (`pm0396_00_00` macho y `pm0396_01_00` hembra), cada uno con sus clips; `model_variants` elige.
+  La mancha blanca de la frente es más pequeña en la hembra, pero el `.blend` usa la misma textura de cara para los dos. `split_material.py` da a la
+  hembra su material y `pm0396_female()` de `retouch_shiny.py` pinta su textura (`pm0396_01_00_body_a_alb.png`). La textura del material nuevo se indica
+  en `import_hints.json` (`material_copies`). El normal es común: en la frente de la hembra se adivina de cerca el relieve de la mancha del macho.
+- **Exportar un `.blend` con dos esqueletos:** el modo ACTIONS solo exporta las acciones de la pista activa. Hay que poner cada acción en una pista NLA
+  temporal de su esqueleto, exportar y quitarlas después, sin guardar el `.blend`.
+- **Dos juegos de clips:** `00xxx` en tierra y `20xxx`/`28xxx` volando. Los roles del mapa salen en tierra (el nombre corto encuentra antes el `00xxx`);
+  ataques, daño, aturdido, caído, `step_out`, `eye` y `mouth` solo existen volando. `wait_battle` es `20000_defaultwait01_loop`; ni el mapa ni los menús lo usan.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py … wing_ spine --rest-unkeyed` una vez (arregla los dos esqueletos). Antes se desviaban 5 clips
+  por sexo más de 0,5 mm (`roar01` 1331 mm, `jumpup01_start` 287 mm, `glad01` 279 mm, `land02` 262 mm y `defaultwait01_loop` 28 mm en el macho y 38 mm en
+  la hembra); después, los 118 quedan a 0,008 mm o menos de Blender. `--rest-unkeyed` deja en reposo los huesos sin curvas en la acción: la exportación
+  había metido en el reposo de la hembra un parpadeo de otro clip. Después, `split_material.py`. `exported/pm0396.glb` queda sin corregir: si se vuelve a
+  copiar, hay que repetir los dos.
+- **Color por zonas:** `pm0396_paint()` de `retouch_shiny.py` (`P396_NORMAL`, `P396_SHINY`: oscuro, cuerpo, blanco, pecho y naranja) y la entrada `pm0396`
+  de `retouch_normal.py`. Tonos neutros puestos a mano en `color_fit.json`. Ojos (aro negro, pupila blanca, mates) en `import_hints.json`.
+- **De lejos:** en reposo y de espaldas, un píxel de la punta de la cresta sale anaranjado (mipmaps pequeños). No es el relleno: oscurecer el que hay entre
+  el pico y la cresta no lo quita. Sin arreglar.
+- **Shiny:** `retouch_shiny.py --species pm0396` siempre después de `make_shiny_textures.py`, y luego importar.
+- **Junto a los PNG de Andi:** claridad de cada zona a 0,018 o menos (normal) y a 0,016 (shiny), salvo el ocre de pico y patas del shiny, a 0,033: los PNG del
+  macho y de la hembra no lo traen igual de claro, y está en medio. El modelo enseña un relieve de plumas y un cerco en el pecho que los PNG no muestran.
+- Caminar 0,50 m/s y correr 3,90 m/s. A 1 casilla en reposo y 2 caminando; cabe en el 100 % de los pasos del pueblo. Caja 0,21 × 0,30 × 0,43 m; a veces
+  se mide con las alas abiertas y sale de 0,87 m de ancho (también cabe en todos).
+- **Rugido:** da un salto y en el submenú Pokémon la cabeza se sale por arriba del escenario un momento.
+- **Movimientos:** `aerial_ace`, `quick_attack`, `take_down` y `agility`; ninguno existe todavía en `utils/moves.json`.
+- **Alas cerradas y abiertas:** al saltar, rugir y alegrarse se veían las dos. Arreglado con `hide_folded_wings.py`, el último paso antes de importar (§Partes duplicadas).
+- Pruebas: `test_follower_starly.gd` (y con `-- --female`) y `test_follower_rest.gd -- --only pm0396`.
+
+## Staravia (pm0397, 2026-12-29)
+
+- 118 clips a 60 fps, 59 por sexo; materiales `body_a_00`, `body_b_00`, `l_eye` y `r_eye` en el macho y `body_a_00.002`, `body_a_00.001`, `body_b_00`,
+  `l_eye.001` y `r_eye.001` en la hembra, que usa `body_a_00` solo en la boca. Sin fuego ni luz propia.
+- **Macho y hembra:** dos esqueletos (`pm0397_00_00` macho y `pm0397_01_00` hembra), cada uno con sus clips; `model_variants` elige. La mancha parda de la
+  frente es más pequeña en la hembra, y aquí el `.blend` sí trae su textura (`pm0397_01_00_body_a_alb.png`): no hace falta `split_material.py`. El normal es
+  común, pero en la frente de la hembra no se nota el borde de la mancha del macho.
+- **Dos juegos de clips:** como Starly, `00xxx` en tierra (los roles del mapa) y `20xxx`/`28xxx` volando. `wait_battle` es `20000_defaultwait01_loop`.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py`, en este orden: `feeler_0 spine --rest-unkeyed`, `left_foot hips`, `right_foot hips`,
+  `left_leg_02 hips` y `right_leg_02 hips` (arreglan los dos esqueletos). Antes se desviaban más de 0,5 mm 3 clips del macho (`walk01_loop` 7,3 mm, `hate01`
+  4,8 mm y `glad01` 1,4 mm) y 4 de la hembra (los mismos y `defaultwait01_loop`, 55 mm); después, los 118 quedan a 0,007 mm o menos de Blender.
+  `exported/pm0397.glb` queda sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Color por zonas:** `pm0397_paint()` de `retouch_shiny.py` (`P397_NORMAL`, `P397_SHINY`: oscuro, claro, blanco, naranja, punta y boca) y la entrada
+  `pm0397` de `retouch_normal.py`. Tonos neutros puestos a mano en `color_fit.json`. Ojos (aro gris oscuro, pupila blanca, mates) en `import_hints.json`.
+- **Shiny:** `retouch_shiny.py --species pm0397` siempre después de `make_shiny_textures.py`, y luego importar.
+- **Junto a los PNG de Andi:** claridad de cada zona a 0,007 o menos (normal) y a 0,019 (shiny). El claro y la punta del pico del shiny se ajustaron solo con
+  el PNG de la hembra: en el del macho salen demasiado pequeños para medirlos. En los PNG una pluma del ala levantada sale gris clara por el brillo del
+  contorno; en el modelo es oscura, como en su textura. El modelo enseña un relieve de plumas que los PNG no muestran.
+- Caminar 0,60 m/s y correr 3,35 m/s (medido en el punto de apoyo: 0,60 y 3,41). A 1 casilla en reposo y 2 caminando; caja 0,30 × 0,30 × 0,64 m; cabe en
+  el 100 % de los pasos del pueblo.
+- **Rugido:** en el submenú Pokémon no se corta.
+- **Movimientos:** `aerial_ace`, `take_down`, `wing_attack` y `quick_attack`; ninguno existe todavía en `utils/moves.json`.
+- **Alas cerradas y abiertas:** en `glad01` y `hate01` se veían las dos; en el salto no. Arreglado con `hide_folded_wings.py`, el último paso antes de importar (§Partes duplicadas).
+- Pruebas: `test_follower_staravia.gd` (y con `-- --female`) y `test_follower_rest.gd -- --only pm0397`.
+
+## Staraptor (pm0398, 2026-12-29)
+
+- 118 clips a 60 fps, 59 por sexo; materiales `body_a_00`, `body_b`, `l_eye` y `r_eye` en el macho y `body_a_00.002`, `body_a_00.001`, `body_b.001`,
+  `l_eye.001` y `r_eye.001` en la hembra. Sin fuego ni luz propia. La Mega va aparte (`pm0398_51`, abajo).
+- **Macho y hembra:** dos esqueletos, cada uno con sus clips; `model_variants` elige. La mancha blanca de la frente es más pequeña en la hembra y su textura
+  viene en el `.blend` (`pm0398_01_00_body_a_alb.png`), también con otra boca por dentro.
+- **Dos juegos de clips:** `00xxx` en tierra (los roles del mapa) y `20xxx`/`28xxx` volando. `wait_battle` es `20000_defaultwait01_loop`.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py`, en este orden: `_wing_a spine --rest-unkeyed`, `_leg_02 hips` y `_foot hips`. Antes se
+  desviaban más de 0,5 mm 25 de los 59 clips de cada sexo (`hate01` y `land02` 652 mm en el ala, `sleep01_loop` 385 mm en los pies; en la hembra también
+  `defaultwait01_loop`, 173 mm en la cola); después, los 118 quedan a 0,009 mm o menos de Blender. `exported/pm0398.glb` queda sin corregir: si se vuelve
+  a copiar, hay que repetirlo.
+- **Garras:** en cada clip tocan el suelo (−0,001 a 0,001 m en reposo y al comer, −0,007 m al caminar). En la mezcla de 0,2 s del seguidor bajan un
+  momento: hasta 2,5 cm de caminar a reposo y 7 cm de correr a reposo; de reposo a comer, nada. Viene de la mezcla, no de los clips: Starly baja 3 cm y
+  Staravia 5,5. Colgar los pies de `origin` en vez de `hips` no lo mejora y junta la pierna con el pie.
+- **Color por zonas:** `pm0398_paint()` de `retouch_shiny.py` (`P398_NORMAL`, `P398_SHINY`: oscuro, pardo, claro, blanco, naranja, cresta, garra y pluma) y
+  la entrada `pm0398` de `retouch_normal.py`. La textura del ala es casi lisa: el borde claro del brazo y las plumas oscuras de debajo se pintan por
+  posición (`P398_ARM`, `P398_UNDER`). Tonos neutros puestos a mano en `color_fit.json`. Ojos (blanco, iris rojo o azul, pupila blanca) en `import_hints.json`.
+- **Junto a los PNG de Andi:** claridad de cada zona a 0,019 o menos (normal) y a 0,011 (shiny). El **pardo** (vientre, flancos y cola) está puesto a ojo: en
+  los PNG el vientre recibe luz desde abajo y en el visor cae en sombra, y la medida automática lo oscurecía de más. No volver a ajustarlo solo.
+- **Shiny:** `retouch_shiny.py --species pm0398` siempre después de `make_shiny_textures.py`, y luego importar.
+- Caminar 0,73 m/s y correr 3,62 m/s (medido en el punto de apoyo: 0,74 y 3,47). A 2 casillas en reposo y 3 caminando; caja 0,56 × 0,71 × 1,42 m; cabe en
+  el 100 % de los pasos del pueblo. Por un pasillo de 1,3 m vuelve a su Poké Ball y sale al otro lado.
+- **Rugido:** en el submenú Pokémon no se corta.
+- **Movimientos:** `close_combat`, `aerial_ace`, `take_down` y `quick_attack`; ninguno existe todavía en `utils/moves.json`.
+- **Alas cerradas y abiertas:** al saltar y en `hate01` se veían las dos. Arreglado con `hide_folded_wings.py`, el último paso antes de importar (§Partes duplicadas).
+- Pruebas: `test_follower_staraptor.gd` (y con `-- --female`) y `test_follower_rest.gd -- --only pm0398`.
+
+## Mega-Staraptor (pm0398_51, 2026-12-29)
+
+- 89 clips a 60 fps (45 en tierra, `00xxx`, y 44 volando, `20xxx`), 9 mallas y 6 materiales (`body_a_00`, `body_a_01`, `body_b_00`, `body_b_01`, `l_eye`, `r_eye`).
+  Sin fuego ni luz propia. En tierra mide 2,07 m. No trae `sleep`, `eat`, `rest`, `idle` ni gestos: en reposo usa `battlewait01_loop`.
+- **Huesos con «Inherit Scale: None»:** `fix_scaled_chain.py`, en este orden: `_arm_0 spine_02 --rest-unkeyed`, `_hand spine_02`, `_horn_ spine_02`,
+  `_claw_ spine_02`, `_leg_0 hips`, `_foot hips` y `_feeler_f hips`. Antes, 28 de los 89 clips se desviaban más de 0,5 mm de Blender (hasta 3,09 m en las alas
+  abiertas de `land02`); después, ninguno. Este `.blend` tiene además huesos con nombre de malla (`left_foot_mesh`…), que el script se salta.
+- **Alas:** abiertas = `arm`, `hand`, `horn` y `claw`; cerradas = `wing_01`. `hide_folded_wings.py` es el último paso (§Partes duplicadas).
+  `exported/pm0398_51.glb` queda sin corregir: si se vuelve a copiar, hay que repetir las ocho pasadas.
+- **Color:** los colores de capa del `.blend` salían más claros que los PNG de Andi. Están ajustados en `import_hints.json` (`layer_colors` y
+  `layer_colors_shiny`) y los tonos son neutros en `color_fit.json`. Cada zona queda a 0,002 o menos de claridad del color de referencia, tomado a mano en
+  zonas de los PNG sin brillo ni sombra. El shiny sale de los materiales `_rare`.
+- **En tierra:** caminar 0,75 m/s y correr 5,67 m/s (medido en `origin`). A 3 casillas en reposo y 4 caminando: con 2, al rugir abre las alas hacia delante y
+  toca a Cynthia (0,27 m). Caja 1,33 × 1,50 × 1,88 m; por un pasillo de 1,3 m vuelve a su Poké Ball y sale al otro lado.
+- **Volando:** `fly_height` 1,45. Quieto, las puntas de las alas quedan a 0,70 m del suelo; corriendo bajan hasta 0,10 m por debajo un instante. A 3 casillas en reposo y 4,5
+  al andar (`walk_min`: con 4 tocaba a Cynthia en las esquinas).
+- **Lo que queda:** al frenar, en la mezcla de 0,2 s hasta reposo, las garras bajan un momento: 8,5 cm desde caminar y 19 cm desde correr (Staraptor, 2,4 y 7).
+- **Movimientos:** los de Staraptor; ninguno existe todavía en `utils/moves.json`.
+- Pruebas: `test_follower_mega_staraptor.gd`, `test_wing_swap.gd -- pm0398_51` y `test_follower_flight.gd -- --only pm0398_51`.
 
 ## Reglas para todo Pokémon nuevo (Andi, 15-12-2026)
 

@@ -45,7 +45,7 @@ public partial class PokemonFollower3D
 	/// <summary>Cuenta también con un menú abierto: el juego no se pausa y el jugador no puede moverse.</summary>
 	private void CountInactivity(double delta)
 	{
-		if (_player == null || _player.IsStepping)
+		if (_player == null || _player.IsStepping || IsFlightBusy)	// no se duerme con la pregunta abierta
 			ResetInactivity();
 		else
 			_inactiveTime += delta;

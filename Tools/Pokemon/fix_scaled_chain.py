@@ -4,6 +4,8 @@
 #   blender -b pm0003.blend --python Tools/Pokemon/fix_scaled_chain.py -- <entrada.glb> <salida.glb> <texto en el hueso> <hueso base>
 #   p. ej. … -- exported/pm0003.glb Resources/Pokemon/3D/pm0003/pm0003.glb feeler_d spine_02
 #   «*» en vez del texto: todos los huesos que cuelgan del base (Spiritomb: … -- <entrada> <salida> "*" waist).
+#   --rest-unkeyed al final: además, un hueso sin curvas en la acción se queda en reposo en ese clip. Al exportar dos esqueletos con pistas NLA
+#   temporales, el reposo de la hembra de pm0396 salió con el parpadeo de otra acción.
 # No guarda el .blend. Repetir si se vuelve a exportar el glb; después, importar en Godot.
 import bpy, json, struct, sys
 import numpy as np
@@ -33,6 +35,27 @@ def trs(m):
     return list(t), [q.x, q.y, q.z, q.w], list(s)
 
 
+def rest_unkeyed(anim, act, arm):
+    """Huesos que el glb mueve y la acción de Blender no: su pose de reposo respecto a su padre."""
+    keyed = " ".join(fc.data_path for l in act.layers for st in l.strips for cb in st.channelbags for fc in cb.fcurves)
+    data = arm.data.bones
+    for c in anim["channels"]:
+        name = nodes[c["target"]["node"]].get("name", "")
+        up = nodes[parent[c["target"]["node"]]].get("name", "") if c["target"]["node"] in parent else ""
+        if name not in data or up not in data or f'"{name}"' in keyed: continue
+        s = anim["samplers"][c["sampler"]]
+        a = g["accessors"][s["output"]]; view = g["bufferViews"][a["bufferView"]]
+        now = np.frombuffer(bytes(blob[view.get("byteOffset", 0) + a.get("byteOffset", 0):][:a["count"] * 4 * int(a["type"][-1])]), np.float32)
+        now = now.reshape(a["count"], -1)
+        i = ("translation", "rotation", "scale").index(c["target"]["path"])
+        rest = np.array(trs(data[up].matrix_local.inverted() @ data[name].matrix_local)[i], np.float32)
+        if i == 1 and now[0] @ rest < 0: rest = -rest
+        if np.abs(now - rest).max() < 1e-4: continue
+        s = dict(s); s["output"] = add(np.repeat(rest[None], a["count"], 0), a["type"])
+        anim["samplers"].append(s); c["sampler"] = len(anim["samplers"]) - 1
+        print("  sin curvas en Blender:", anim["name"], name, c["target"]["path"])
+
+
 def ancestor(i):
     while nodes[i].get("name") != base: i = parent[i]
     return i
@@ -40,6 +63,7 @@ def ancestor(i):
 
 def chosen(i):
     name = nodes[i].get("name", "")
+    if "_mesh" in name: return False  # huesos con nombre de malla (pm0398_51: left_foot_mesh y sus LOD), que no cuelgan del cuerpo
     if key != "*": return key in name
     # Todos los que cuelgan del hueso base, salvo los ojos: el parpadeo los mueve respecto a la cabeza.
     if "eye" in name: return False
@@ -62,6 +86,7 @@ for anim in g["animations"]:
     for t in ad.nla_tracks: t.mute = True
     for pb in arm.pose.bones: pb.matrix_basis = Matrix()  # nada del clip anterior
     ad.action = act; ad.action_slot = act.slots[0]
+    if "--rest-unkeyed" in sys.argv: rest_unkeyed(anim, act, arm)
     f0, f1 = (int(round(x)) for x in act.frame_range)
     end = max(g["accessors"][s["input"]]["max"][0] for s in anim["samplers"])
     if abs((f1 - f0) / fps - end) > 0.02: raise SystemExit(f"{anim['name']}: dura {end} en el glb y {(f1 - f0) / fps} en Blender")

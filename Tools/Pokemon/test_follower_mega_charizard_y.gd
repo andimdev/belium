@@ -127,20 +127,21 @@ func _ensure_in_party(partida: Node) -> void:
 	_check(error.is_empty(), "copia de la partida (%s)" % error)
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(json_path))
 	var party: Array = data["character"]["party"]
+	var slot := 0 if str(party[-1].get("uid", "")) == str(partida.call(&"GetFollower")) else party.size() - 1	# no quitar al seguidor
 	var found := false
 	for box in data["character"]["boxes"]:
 		var slots: Array = box["slots"]
 		for i in slots.size():
 			if slots[i] is Dictionary and str(slots[i].get("uid", "")) == MEGA:
-				var last: Variant = party[-1]
-				party[-1] = slots[i]
+				var last: Variant = party[slot]
+				party[slot] = slots[i]
 				slots[i] = last
 				found = true
 	if not found:
-		var mega: Dictionary = (party[-1] as Dictionary).duplicate(true)
+		var mega: Dictionary = (party[slot] as Dictionary).duplicate(true)
 		mega.merge({"uid": MEGA, "species": "pm0006", "form": 52, "gender": "f", "shiny": false, "level": 35, "exp": 36435, "hp": 110, "ability": "drought", "held_item": "charizardite_y", "nature": "timid", "nickname": "", "status": "",
 			"moves": [{"id": "flamethrower", "pp": 15, "pp_ups": 0}, {"id": "air_slash", "pp": 15, "pp_ups": 0}, {"id": "dragon_pulse", "pp": 10, "pp_ups": 0}, {"id": "solar_beam", "pp": 10, "pp_ups": 0}]}, true)
-		party[-1] = mega
+		party[slot] = mega
 	# JSON.parse_string da decimales a los enteros (35.0) y la partida los exige enteros.
 	var integers := RegEx.create_from_string("(-?\\d+)\\.0(?=[,\\s}\\]])")
 	var file := FileAccess.open(json_path, FileAccess.WRITE)

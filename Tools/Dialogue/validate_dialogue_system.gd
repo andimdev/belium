@@ -84,10 +84,13 @@ func _validate_compiled_graph() -> String:
 	if resolved_path != CONVERSATION_PATH:
 		return "El índice no discrimina NPC, personaje y capítulo."
 	var random_entry: StringName = conversation.call("get_random_entry_node")
-	if random_entry != &"random_I_Random001_npc":
+	var random_ids: Array = conversation.get("random_entry_node_ids")
+	const FIRST_RANDOM := &"random_I_Random001_npc"
+	# get_random_entry_node() elige uno al azar: vale cualquiera de los compilados.
+	if not random_ids.has(FIRST_RANDOM) or not random_ids.has(random_entry):
 		return "El diálogo random compilado no está disponible."
 	var random_node: Dictionary = conversation.call(
-		"get_node_data", random_entry
+		"get_node_data", FIRST_RANDOM
 	)
 	if not str(random_node.get("text", "")).contains("girasoles"):
 		return "El contenido del diálogo random no coincide con el JSON."
@@ -190,6 +193,9 @@ func _check_pre_save_model(partida: Node, manager: Node) -> String:
 	if not (dialogues.get("areas", {}) as Dictionary).has("leaftown"):
 		return "El guardado definitivo perdió el progreso narrativo."
 	var files := DirAccess.get_files_at(ProjectSettings.globalize_path(TEST_DIR))
-	if files != PackedStringArray(["partida.dat"]):
+	var expected := PackedStringArray(["partida.dat"])
+	if partida.call(&"IsJsonMirrorEnabled"):	# solo con el editor: su copia legible
+		expected.append("partida.json")
+	if files != expected:
 		return "La carpeta de guardado contiene otros archivos: %s" % str(files)
 	return ""

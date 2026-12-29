@@ -38,7 +38,13 @@ namespace Belium.Pokemon.Overworld;
 /// dos pasos del jugador alejándose vuelve a su Poké Ball. Sale solo cuando la caja tiene sitio y paso libre, también
 /// con el jugador caminando o corriendo.
 ///
+/// Posición y mirada (PokemonFollower3D.Position.cs): se aparta si el jugador se queda cerca o encima, no recorre el camino viejo si el
+/// jugador da media vuelta, y siempre mira hacia donde se mueve.
+///
 /// Desniveles (PokemonFollower3D.Ledge.cs): por donde el jugador saltó, espera arriba y salta después de él.
+///
+/// Volando (PokemonFollower3D.Flight.cs): los que tienen clips de tierra y de vuelo preguntan tras el rugido si siguen de la otra
+/// manera. En el aire va por el mismo camino y con las mismas reglas; solo sube el modelo, el nodo sigue en el suelo.
 ///
 /// Agua: se refleja en el estanque como Cynthia (<see cref="WaterReflectionModel3D"/>, nodo WaterReflection).
 ///
@@ -63,7 +69,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	[Export(PropertyHint.Range, "1,6,1")] public int MinimumCellsBehind { get; set; } = 1;
 	/// <summary>Casillas de separación máximas, también para Pokémon enormes.</summary>
 	[Export(PropertyHint.Range, "1,10,1")] public int MaximumCellsBehind { get; set; } = 6;
-	/// <summary>Segundos que tarda un giro de 90° (el clip turn_* se acelera para durar esto).</summary>
+	/// <summary>Segundos que dura el clip turn_* de un giro de 90° (se acelera para durar esto). El cuerpo gira al doblar, según el camino.</summary>
 	[Export(PropertyHint.Range, "0.15,2,0.05")] public float TurnDuration { get; set; } = 0.45f;
 	/// <summary>Peso máximo del clip turn_* sobre walk/run (0 = solo walk/run, 1 = solo el giro en torso y cabeza).</summary>
 	[Export(PropertyHint.Range, "0,1,0.05")] public float TurnBlendWeight { get; set; } = 0.85f;
@@ -144,9 +150,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private int _segmentKey = -1;
 	private bool _turning;
 	private bool _turnBlended;	// giro mezclado encima de walk/run (no lo sustituye)
-	private float _turnFrom;
-	private float _turnTo;
-	private float _turnT;
+	private float _turnT;	// parte del clip de giro ya hecha
 	private string _appliedRole = "";
 	private float _walkClipSpeed;
 	private float _runClipSpeed;
@@ -175,12 +179,14 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	public override void _ExitTree()
 	{
 		UnbindPlayer();
+		ReleaseFlightLock();
 	}
 
 	public override void _Process(double delta)
 	{
 		UpdateCryLock(delta);
 		CountInactivity(delta);
+		UpdateFlightQuestion();
 		_refreshIn -= delta;
 		if (_refreshIn <= 0)
 		{
@@ -206,6 +212,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	/// </summary>
 	public bool TryInteract()
 	{
+		if (IsFlightBusy)
+			return true;	// preguntando, despegando o bajando: la tecla no abre el menú
 		if (!IsActive || _player == null || _player.IsStepping || IsSummoning || _recalling || _ledgeJumping)
 			return false;
 		Vector3 facing = _player.GetFacingVector();
@@ -218,6 +226,10 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			return false;
 		if (lateral > cell * 0.6f + _radius * 0.5f)
 			return false;
+		if (_retreating)
+			return true;	// se está apartando: la tecla no abre el menú
+		if (!IsCryBlocked)
+			_askAfterRoar = CanChooseFlight;
 		Roar();
 		return true;
 	}
@@ -325,6 +337,8 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_lastStepRunning = _player.ActiveRunning;
 		OnLedgeStepStarted();
 		OnPlayerStartedWalking();
+		CancelFlightQuestion();
+		WatchPlayerStep(direction);
 	}
 
 	private void OnStepCompleted(Vector3 position, Vector3 direction)
@@ -349,6 +363,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		for (int i = 0; i < _trailDistance.Count; i++)
 			_trailDistance[i] -= offset;
 		_followDistance -= offset;
+		_turnBackDistance -= offset;
 		_sweepDistance -= offset;
 		_lastBlocked -= offset;
 		_ledgeEdgeDistance -= offset;
@@ -359,7 +374,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private void ResetTrail()
 	{
 		CancelLedgeJump();
+		SettleFlight();
 		ResetRest();
+		ResetPositionFix();
 		_trail.Clear();
 		_trailDistance.Clear();
 		_followDistance = 0;
@@ -411,6 +428,12 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		if (_trail.Count == 0)
 			return;
 		_landingHold = Mathf.Max(_landingHold - delta, 0f);
+		_roleBlendLeft = Mathf.Max(_roleBlendLeft - delta, 0f);
+		if (_flightChanging)
+		{
+			AdvanceFlightChange(delta);
+			return;
+		}
 		if (_ledgeJumping)
 		{
 			AdvanceLedgeJump(delta);
@@ -421,6 +444,15 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		float cell = _player.CellSize;
 		double playerDistance = PlayerPathDistance();
 		bool walking = _playerStepping && _player.IsStepping;
+		_pivoting = false;
+		AdvanceTurnClip(delta);
+		WatchPosition(delta, walking);
+		if (_retreating)
+		{
+			AdvanceRetreat(delta);
+			return;
+		}
+		playerDistance = PlayerPathDistance();
 		float stepSpeed = (walking ? _player.ActiveRunning : _lastStepRunning) ? _player.RunSpeed : _player.WalkSpeed;
 		double lag = walking ? _walkCells * (double)cell : System.Math.Max(_restCells * (double)cell, _restLagOverride);
 		double target = System.Math.Min(playerDistance - lag, playerDistance);
@@ -439,6 +471,11 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 				limit = _followDistance;	// hasta que se levante no va a ningún sitio
 				ownPace = false;
 			}
+			else if (_turnBackWait && !ownPace)
+			{
+				limit = System.Math.Min(limit, System.Math.Max(_turnBackDistance, _followDistance));	// el jugador dio media vuelta
+				held = false;
+			}
 			if (ownPace)
 			{
 				if (TryJumpFromEdge(_lastStepRunning, out bool blockedBelow))
@@ -452,7 +489,19 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			if (!_held)
 				_heldSteps = 0;
 		}
-		if (_followDistance < limit)
+		// Primero mirar hacia donde va: si está muy girado, este fotograma solo gira.
+		bool advancing = _followDistance < limit;
+		if (advancing && !IsRidingHidden)
+		{
+			PathPose(_followDistance + 0.001, _arcScale, out Vector3 next);
+			if (next.LengthSquared() > 1e-6f)
+			{
+				StartTurnClip(OutgoingDirection(_followDistance + 0.001, next), walking ? _player.ActiveRunning : _lastStepRunning);
+				advancing = TurnTowards(YawOf(next), delta);
+			}
+		}
+		double from = _followDistance;
+		if (advancing)
 		{
 			if (ownPace)
 				// Arriba de un desnivel, a su paso; si el jugador ya va lejos, algo más rápido.
@@ -463,14 +512,19 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			else
 				// Con el jugador quieto avanza las casillas de más; si se quedó lejos, lo alcanza algo más rápido, sin saltos.
 				_followDistance = System.Math.Min(limit, _followDistance + stepSpeed * (walking ? CatchUpFactor : 1f) * delta);
+			if (!IsRidingHidden)
+				_followDistance = StopAtSharpCorner(from, _followDistance);
 		}
 
-		Vector3 position = PathPoint(_followDistance, out Vector3 pathDirection);
+		float arc = _arcScale;
+		UpdateArc(from, limit, walking);
+		Vector3 position = PathPose(_followDistance, _arcScale, out Vector3 heading);
 		Vector3 grounded = _player.GroundPosition(position);
 		if (grounded.IsFinite())
 			position.Y = grounded.Y;
 		Vector3 segment = Flat(position - GlobalPosition);
 		GlobalPosition = position;
+		FollowTerrainInFlight(delta);
 		if (IsRidingHidden)
 		{
 			// Solo va la caja: mira como irá él y no hay nada que animar.
@@ -482,49 +536,40 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		bool moving = segment.Length() > 0.0005f;
 		// Estirado al correr no cabe a su distancia de reposo (Milotic, Mega-Venusaur…): se recoge justo antes de llegar.
 		bool settling = moving && !walking && !ownPace && _settlesEarly && limit - _followDistance <= stepSpeed * MoveBlend;
-		bool running = walking ? _player.ActiveRunning : _lastStepRunning;
-		_running = running;
+		_running = walking ? _player.ActiveRunning : _lastStepRunning;
 		if (moving)
 		{
-			// Un tramo nuevo con otra dirección: girar (clip turn_* si son 90°).
-			Vector3 heading = GridDirection(pathDirection.LengthSquared() > 1e-6f ? pathDirection : segment);
-			int key = YawKey(YawOf(heading));
-			if (key != _segmentKey)
-			{
-				_segmentKey = key;
-				StartTurnIfNeeded(YawOf(heading), running);
-			}
+			// La mirada es la dirección de la curva en la que está, o la de su paso si se le está cerrando para pararse.
+			if (_arcScale < arc)
+				heading = segment;
+			if (heading.LengthSquared() > 1e-6f && (_followDistance < limit || _arcScale < arc))
+				_yaw = Mathf.RotateToward(_yaw, YawOf(heading), Mathf.DegToRad(MovingTurnRate) * delta);
+			_faceWhenStopped = true;
 		}
-
-		if (_turning)
+		else if (!_pivoting)
 		{
-			_turnT = Mathf.Min(_turnT + delta / Mathf.Max(TurnDuration, 0.05f), 1f);
-			float eased = Mathf.SmoothStep(0f, 1f, _turnT);
-			_yaw = Mathf.LerpAngle(_turnFrom, _turnTo, eased);
-			if (_turnT >= 1f)
-			{
-				_turning = false;
-				_yaw = _turnTo;
-				if (!_turnBlended)
-					_appliedRole = "";	// volver a walk/run/wait
-				_turnBlended = false;
-			}
+			FaceAlongPath(delta);
+			settling = _settlesEarly;	// ya recogido: estirado, al girar la tocaría
 		}
 		Rotation = new Vector3(0, _yaw, 0);
+		Animate(moving || _pivoting, settling);
+	}
 
+	/// <summary>Camina, corre o descansa, según se mueva.</summary>
+	private void Animate(bool moving, bool settling)
+	{
 		// Un giro sin mezcla (clip suelto) no deja que walk/run lo corten; uno mezclado sí sigue con walk/run debajo.
 		if (_turning && !_turnBlended)
 			return;
-
 		string current = _view.CurrentAction;
 		bool oneShot = current is "roar" or "idle_1" or "idle_2" or SleepRole or FallRole;	// FallRole aquí es ya su end: aterrizando
 		if (moving && !settling)
 		{
-			string role = running && _view.HasAction("run") ? "run" : "walk";
-			if (role != _appliedRole || oneShot)
+			string role = _running && _view.HasAction("run") ? "run" : "walk";
+			if ((role != _appliedRole || oneShot) && !IsTurningInFlight)
 			{
 				PlayRole(role);
-				_view.AnimationSpeed = MoveAnimationSpeed(role, running);
+				_view.AnimationSpeed = MoveAnimationSpeed(role, _running);
 			}
 		}
 		else if (!oneShot)
@@ -535,11 +580,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		}
 	}
 
-	/// <summary>
-	/// Regla fija: el Pokémon mira y corre siempre en la dirección de casilla del tramo que pisa (las esquinas las gira
-	/// donde las giró el jugador) y nunca se desliza de lado. Todos los tramos van por la cuadrícula, también el que lo
-	/// lleva desde donde salió de la Poké Ball hasta el camino del jugador (<see cref="PlaceAt"/>).
-	/// </summary>
+	/// <summary>La dirección de la cuadrícula más parecida.</summary>
 	private static Vector3 GridDirection(Vector3 direction) => Mathf.Abs(direction.X) >= Mathf.Abs(direction.Z)
 		? new Vector3(Mathf.Sign(direction.X), 0, 0)
 		: new Vector3(0, 0, Mathf.Sign(direction.Z));
@@ -595,67 +636,72 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		return PathPointAt(i).Lerp(PathPointAt(i + 1), t);
 	}
 
-	/// <summary>
-	/// Hacia dónde mirará el Pokémon en ese punto del camino: la dirección del tramo, y tras una esquina, a medio girar
-	/// (el giro dura <see cref="TurnDuration"/>).
-	/// </summary>
+	/// <summary>Hacia dónde mirará el Pokémon en ese punto del camino.</summary>
 	private float PathYaw(double distance)
 	{
 		if (PathPointCount < 2)
 			return _yaw;
-		int i = PathSegmentAt(distance);
-		float yaw = SegmentYaw(i, _yaw);
-		while (i > 0 && Mathf.Abs(Mathf.AngleDifference(SegmentYaw(i - 1, yaw), yaw)) < 0.05f)
-			i--;
-		if (i == 0)
-			return yaw;
-		double turnLength = Mathf.Max(TurnDuration * _player.WalkSpeed, 0.01f);
-		float t = (float)System.Math.Clamp((distance - PathDistanceAt(i)) / turnLength, 0, 1);
-		return Mathf.LerpAngle(SegmentYaw(i - 1, yaw), yaw, Mathf.SmoothStep(0f, 1f, t));
+		PathPose(distance, 1f, out Vector3 heading);
+		return heading.LengthSquared() > 1e-6f ? YawOf(heading) : _yaw;
 	}
 
-	private float SegmentYaw(int i, float fallback)
-	{
-		Vector3 direction = Flat(PathPointAt(i + 1) - PathPointAt(i));
-		return direction.LengthSquared() > 1e-6f ? YawOf(GridDirection(direction)) : fallback;
-	}
+	/// <summary>A medio girar, si se para en una esquina; si no, <paramref name="yaw"/>.</summary>
+	private float HalfTurnYaw(double distance, float yaw) => CornerAt(distance) is { } corner ? YawOf(corner.In + corner.Out) : yaw;
 
-	private void StartTurnIfNeeded(float targetYaw, bool running)
+	/// <summary>Hacia dónde sale de la esquina que dobla a esa distancia; fuera de una, <paramref name="heading"/>.</summary>
+	private Vector3 OutgoingDirection(double distance, Vector3 heading) => CornerAt(distance) is { } corner ? corner.Out : heading;
+
+	/// <summary>
+	/// Al cambiar de dirección. 90°: clip de giro (l090 gira a la izquierda = +90° en Y) mezclado ENCIMA del walk o run que toque (las patas
+	/// siguen caminando; el torso, la cabeza y la cola acompañan) durante TurnDuration. 180°: solo gira el modelo, sin clip.
+	/// El giro del cuerpo no depende del clip: sale del camino (PokemonFollower3D.Position.cs).
+	/// </summary>
+	private void StartTurnClip(Vector3 direction, bool running)
 	{
-		float diff = Mathf.Wrap(targetYaw - _yaw, -Mathf.Pi, Mathf.Pi);
-		if (Mathf.Abs(diff) < Mathf.DegToRad(20))
+		int key = YawKey(YawOf(direction));
+		if (key == _segmentKey)
+			return;
+		_segmentKey = key;
+		float diff = Mathf.AngleDifference(_yaw, YawOf(direction));
+		if (Mathf.Abs(diff) < Mathf.DegToRad(45) || Mathf.Abs(diff) > Mathf.DegToRad(135))
+			return;
+		string role = diff > 0 ? "turn_left" : "turn_right";
+		string clip = RoleClip(role);
+		if (clip == null || RoleClipLength(role) <= 0)
+			return;
+		_turning = true;
+		_turnT = 0;
+		_turnBlended = false;
+		string moveRole = running && _view.HasAction("run") ? "run" : "walk";
+		if (_appliedRole != moveRole || _view.CurrentAction != moveRole)
+			PlayRole(moveRole);
+		_view.AnimationSpeed = MoveAnimationSpeed(moveRole, running);
+		// En plena mezcla de vuelo gira sin la capa, que la cortaría.
+		if (IsBlendingInFlight || _view.PlayOverlayClip(clip, TurnClipSeconds, TurnBlendWeight))
 		{
-			_yaw = targetYaw;
+			_turnBlended = true;
 			return;
 		}
-		_turnFrom = _yaw;
-		_turnTo = targetYaw;
-		_turnT = 0;
-		_turning = true;
+		// Sin mezcla posible: el clip de giro suelto, acelerado para durar TurnDuration.
+		double length = RoleClipLength(role);
+		if (PlayRole(role))
+			_view.AnimationSpeed = (float)Mathf.Clamp(length / TurnDuration, 1.0, 8.0);
+	}
+
+	/// <summary>Volando, el clip de giro cambia además la altura del cuerpo: entra y sale algo más despacio.</summary>
+	private float TurnClipSeconds => TurnDuration * (_flying ? 1.2f : 1f);
+
+	private void AdvanceTurnClip(float delta)
+	{
+		if (!_turning)
+			return;
+		_turnT += delta / Mathf.Max(TurnClipSeconds, 0.05f);
+		if (_turnT < 1f)
+			return;
+		_turning = false;
+		if (!_turnBlended)
+			_appliedRole = "";	// volver a walk/run/wait
 		_turnBlended = false;
-		// 90°: clip de giro (l090 gira a la izquierda = +90° en Y) mezclado ENCIMA del walk o run que toque
-		// (las patas siguen caminando/corriendo; el torso, la cabeza y la cola hacen el giro) durante TurnDuration.
-		// 180°: solo se gira el modelo, sin clip.
-		if (Mathf.Abs(diff) < Mathf.DegToRad(135))
-		{
-			string role = diff > 0 ? "turn_left" : "turn_right";
-			string clip = RoleClip(role);
-			if (clip == null || RoleClipLength(role) <= 0)
-				return;
-			string moveRole = running && _view.HasAction("run") ? "run" : "walk";
-			if (_appliedRole != moveRole || _view.CurrentAction != moveRole)
-				PlayRole(moveRole);
-			_view.AnimationSpeed = MoveAnimationSpeed(moveRole, running);
-			if (_view.PlayOverlayClip(clip, TurnDuration, TurnBlendWeight))
-			{
-				_turnBlended = true;
-				return;
-			}
-			// Sin mezcla posible: el clip de giro suelto, acelerado para durar TurnDuration (como antes).
-			double length = RoleClipLength(role);
-			if (PlayRole(role))
-				_view.AnimationSpeed = (float)Mathf.Clamp(length / TurnDuration, 1.0, 8.0);
-		}
 	}
 
 	private bool PlayRole(string role)
@@ -663,6 +709,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		if (!_view.PlayActionBlended(role, MoveBlend))
 			return false;
 		_appliedRole = role;
+		_roleBlendLeft = (float)MoveBlend;
 		if (role is not ("walk" or "run"))
 			_view.AnimationSpeed = role.StartsWith("turn_") ? _view.AnimationSpeed : 1f;
 		return true;
@@ -737,6 +784,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		_viewScale = Vector3.One * species.Visual.OverworldScale;
 		_viewPosition = new Vector3(0, species.Visual.OverworldGroundOffset, 0);
 		_view.Scale = _viewScale;
+		LoadFlight(pokemon.Species);
 		_view.Position = _viewPosition;
 		_view.Gender = PokemonVisualData.NormalizeGender(pokemon.Gender);
 		_view.Shiny = pokemon.Shiny;
@@ -755,7 +803,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private void StartRecall()
 	{
 		_recalling = true;
-		_summon.PlayRecall(_view, _viewScale, _viewPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint, OnRecalled);
+		_summon.PlayRecall(_view, _viewScale, BodyPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint, OnRecalled);
 	}
 
 	private void OnRecalled()
@@ -797,14 +845,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			_view.Scale = _viewScale;
 			_view.Position = _viewPosition;
 			DisableRootMotion();
-			_walkClipSpeed = RoleRootSpeed("walk");
-			_runClipSpeed = RoleRootSpeed("run");
-			// Clips sin root motion (el hueso raíz no avanza): la velocidad la da el json de la especie.
-			if (_walkClipSpeed <= 0.01f)
-				_walkClipSpeed = (_species?.Visual.OverworldWalkSpeed ?? 0f) * ModelWorldScale();
-			if (_runClipSpeed <= 0.01f)
-				_runClipSpeed = (_species?.Visual.OverworldRunSpeed ?? 0f) * ModelWorldScale();
+			MeasureClipSpeeds();
 			MeasureSize();
+			MeasureFlight();
 			ResetTrail();
 			_appliedRole = "";
 			// Sale cuando haya sitio para su cuerpo y el jugador esté quieto (PokemonFollower3D.Placement.cs).
@@ -812,6 +855,19 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			_spaceSearchFailed = false;
 			_placementRequested = false;
 		};
+	}
+
+	private void MeasureClipSpeeds()
+	{
+		_walkClipSpeed = RoleRootSpeed("walk");
+		_runClipSpeed = RoleRootSpeed("run");
+		if (_view.Flying)
+			return;	// lo que dice el json es de los clips de tierra; sin dato, aletea a su ritmo
+		// Clips sin root motion (el hueso raíz no avanza): la velocidad la da el json de la especie.
+		if (_walkClipSpeed <= 0.01f)
+			_walkClipSpeed = (_species?.Visual.OverworldWalkSpeed ?? 0f) * ModelWorldScale();
+		if (_runClipSpeed <= 0.01f)
+			_runClipSpeed = (_species?.Visual.OverworldRunSpeed ?? 0f) * ModelWorldScale();
 	}
 
 	/// <summary>Sale de la Poké Ball: rayo desde la espalda del jugador, destello y crece desde el destello.</summary>
@@ -825,7 +881,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 			return;
 		}
 		_summon.Shiny = _view.Shiny;
-		_summon.Play(_view, _viewScale, _viewPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint);
+		_summon.Play(_view, _viewScale, BodyPosition, _centerHeight, _radius * 1.3f, PlayerBackPoint);
 	}
 
 	/// <summary>Espalda del jugador, a media altura de su sprite.</summary>
@@ -944,7 +1000,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	private PokemonFollowerReach FindReach(float bonesFront, float bonesSide)
 	{
 		string id = _species?.ResourceId ?? "";
-		return PokemonFollowerReach.TryGet(id, _view.Form, _view.Gender, _viewScale.X, out PokemonFollowerReach reach)
+		return PokemonFollowerReach.TryGet(id, _view.Form, _view.Gender, _viewScale.X, _view.Flying, out PokemonFollowerReach reach)
 			? reach : PokemonFollowerReach.FromBones(id, bonesFront, bonesSide);
 	}
 
@@ -960,9 +1016,9 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		while (clear > _followDistance && clear > farthest)
 		{
 			Vector3 point = PathPoint(clear, out Vector3 direction);
-			float yaw = direction.LengthSquared() > 1e-6f ? YawOf(GridDirection(direction)) : _yaw;
+			float yaw = direction.LengthSquared() > 1e-6f ? YawOf(direction) : _yaw;
 			// Ya girado y a medio girar: al doblar la esquina las alas barren hacia el jugador.
-			if (!TouchesPlayer(point, yaw, _player.GlobalPosition) && !TouchesPlayer(point, PathYaw(clear), _player.GlobalPosition))
+			if (!TouchesPlayer(point, yaw, _player.GlobalPosition) && !TouchesPlayer(point, HalfTurnYaw(clear, yaw), _player.GlobalPosition))
 				break;
 			clear -= Step;
 		}
@@ -1005,7 +1061,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 
 	private string RoleClip(string role)
 	{
-		PokemonAnimationRole r = _species?.Visual.GetRole(role);
+		PokemonAnimationRole r = _view.ActiveVisual?.GetRole(role);
 		return r?.Main ?? r?.Loop ?? r?.Start;
 	}
 

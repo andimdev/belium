@@ -25,6 +25,7 @@
 #             salen líneas de otro color. Lee la UV del .glb.
 #   zones     Cada zona de color de la textura pintada con su color de HOME ya corregido por la luz, con la misma función que el shiny
 #             (`paint` y `colors`, en retouch_shiny.py). Para texturas con más zonas que los 3 tonos de color_fit.json.
+#             `source`: parte de otro PNG del .glb cuando el .blend no trae esa textura (la cara de la hembra de pm0396).
 #   pad       Normal del .glb: rellena hacia fuera el margen de las islas UV de un material con lo de dentro. Si el margen trae un bisel de otra
 #             cara, se filtra por el borde y un metal pulido lo convierte en una línea de puntos blancos.
 #   roughen   Rugosidad mínima de un material donde su mapa de metal (`metal`) es blanco: sin filos quemados. Lo no metálico no cambia.
@@ -32,7 +33,7 @@
 import argparse, json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from retouch_shiny import ROOT, to_ok, from_ok, step, pm0388_paint, P388_NORMAL, pm0389_paint, P389_NORMAL, pm0390_paint, P390_NORMAL, pm0391_paint, P391_NORMAL, pm0392_paint, P392_NORMAL, pm0393_paint, P393_NORMAL, pm0394_paint, P394_NORMAL, pm0395_paint, P395_NORMAL
+from retouch_shiny import ROOT, to_ok, from_ok, step, pm0388_paint, P388_NORMAL, pm0389_paint, P389_NORMAL, pm0390_paint, P390_NORMAL, pm0391_paint, P391_NORMAL, pm0392_paint, P392_NORMAL, pm0393_paint, P393_NORMAL, pm0394_paint, P394_NORMAL, pm0395_paint, P395_NORMAL, pm0396_paint, P396_NORMAL, pm0397_paint, P397_NORMAL, pm0398_paint, P398_NORMAL
 
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")  # «→» no existe en cp1252
 
@@ -128,6 +129,18 @@ SPECIES = {
         "outline": {"texture": "pm0395_00_00_eye_lym.png", "dark": 0, "width": 0.014, "cover": True, "polygon": (
             (0.068, 0.26), (0.2, 0.327), (0.33, 0.391), (0.46, 0.455), (0.6, 0.524), (0.74, 0.593), (0.9, 0.67), (0.87, 0.71), (0.8, 0.738),
             (0.7, 0.755), (0.617, 0.765), (0.54, 0.75), (0.42, 0.705), (0.36, 0.66), (0.26, 0.565), (0.18, 0.46), (0.12, 0.375), (0.07, 0.275))},
+    },
+    "pm0396": {
+        # `source`: parte de otra textura del .glb (la hembra no trae la suya; ver pm0396_female).
+        "zones": [{"texture": f"pm0396_{v}_00_body_{m}_alb.png", "source": f"pm0396_pm0396_00_00_body_{m}_alb.png",
+                   "paint": (lambda lab, colors, f=v == "01": pm0396_paint(lab, colors, f)), "colors": P396_NORMAL} for v, m in (("00", "a"), ("01", "a"), ("00", "b"))],
+    },
+    "pm0397": {
+        "zones": [{"texture": f"pm0397_{t}_alb.png", "paint": pm0397_paint, "colors": P397_NORMAL} for t in ("00_00_body_a", "01_00_body_a", "00_00_body_b")],
+    },
+    "pm0398": {
+        "zones": [{"texture": f"pm0398_{t}_alb.png", "paint": (lambda lab, colors, wing=t[-1] == "b": pm0398_paint(lab, colors, wing)), "colors": P398_NORMAL}
+                  for t in ("00_00_body_a", "01_00_body_a", "00_00_body_b")],
     },
 }
 
@@ -369,7 +382,8 @@ def run(pid):
         conf = dict(conf)
         name = conf.pop("texture")
         out = conf.pop("out", name)
-        px = None if kind == "eye_disc" else done[out] if out in done else np.asarray(Image.open(os.path.join(base, f"{pid}_{name}" if out == name else f"textures/{name}")).convert("RGBA"))
+        source = conf.pop("source", f"{pid}_{name}" if out == name else f"textures/{name}")
+        px = None if kind == "eye_disc" else done[out] if out in done else np.asarray(Image.open(os.path.join(base, source)).convert("RGBA"))
         if kind == "eye_disc":
             px = eye_disc(**conf)
         elif kind == "spots":

@@ -28,6 +28,9 @@ public sealed class PokemonSpecies
 	/// <summary>Clave de la forma (<c>altered</c>, <c>origin</c>…), o "" si la especie no tiene formas.</summary>
 	public string FormId { get; init; } = "";
 
+	/// <summary>Especie de la que evoluciona (<c>species.evolves_from</c>), o "" si es la primera de su línea.</summary>
+	public string EvolvesFrom { get; init; } = "";
+
 	/// <summary>Claves de <c>utils/types.json</c> (<c>water</c>, <c>steel</c>…), en orden.</summary>
 	public IReadOnlyList<string> Types { get; init; } = new List<string>();
 

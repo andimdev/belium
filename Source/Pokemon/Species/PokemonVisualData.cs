@@ -5,7 +5,7 @@ namespace Belium.Pokemon.Species;
 /// <summary>
 /// Bloque <c>visual</c> de <c>species/pmXXXX.json</c>: cómo se ve y se anima la especie. Solo lectura.
 /// </summary>
-public sealed class PokemonVisualData
+public sealed record PokemonVisualData
 {
 	/// <summary>Ruta del modelo (<c>visual.model</c>). Si falta: <c>Resources/Pokemon/3D/pmXXXX/pmXXXX.glb</c>.</summary>
 	public string ModelPath { get; init; } = "";
@@ -48,6 +48,40 @@ public sealed class PokemonVisualData
 	/// <summary>Roles de animación por nombre (<c>wait</c>, <c>walk</c>, <c>sleep</c>…).</summary>
 	public IReadOnlyDictionary<string, PokemonAnimationRole> Animations { get; init; } =
 		new Dictionary<string, PokemonAnimationRole>();
+
+	/// <summary>
+	/// Clips volando, con los mismos nombres de rol (<c>visual.animations_flying</c>). Solo lo traen las especies con los dos juegos de
+	/// clips, el de tierra y el de vuelo; vacío en las demás, también en las que solo flotan.
+	/// </summary>
+	public IReadOnlyDictionary<string, PokemonAnimationRole> AnimationsFlying { get; init; } =
+		new Dictionary<string, PokemonAnimationRole>();
+
+	/// <summary>Metros que sube el modelo sobre el suelo cuando vuela (<c>visual.overworld.fly_height</c>).</summary>
+	public float OverworldFlyHeight { get; init; }
+
+	/// <summary>Puede seguir al jugador caminando o volando: tiene los clips de quieto y de andar de los dos juegos.</summary>
+	public bool CanFly => HasClips(AnimationsFlying, "wait") && HasClips(AnimationsFlying, "walk")
+		&& HasClips(Animations, "wait") && HasClips(Animations, "walk");
+
+	/// <summary>
+	/// Estos datos con los roles de vuelo en lugar de los de tierra. En el aire no se duerme, y un idle que no tenga volando no se
+	/// cambia por el de tierra; el resto (saltos, ojos…) es igual. Si no puede volar, los mismos datos.
+	/// </summary>
+	public PokemonVisualData ToFlying() => CanFly ? _flying ??= BuildFlying() : this;
+	private PokemonVisualData _flying;
+
+	private PokemonVisualData BuildFlying()
+	{
+		var roles = new Dictionary<string, PokemonAnimationRole>(Animations);
+		foreach (string grounded in new[] { "sleep", "idle_1", "idle_2" })
+			roles.Remove(grounded);
+		foreach (KeyValuePair<string, PokemonAnimationRole> role in AnimationsFlying)
+			roles[role.Key] = role.Value;
+		return this with { Animations = roles, _flying = null };
+	}
+
+	private static bool HasClips(IReadOnlyDictionary<string, PokemonAnimationRole> roles, string role) =>
+		roles.TryGetValue(role, out PokemonAnimationRole found) && !found.IsEmpty;
 
 	/// <summary>Variante para un sexo (<c>"male"</c>/<c>"female"</c>), o 0 si la especie no los distingue.</summary>
 	public int VariantFor(string gender)

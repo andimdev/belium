@@ -224,6 +224,17 @@ def write_scene(pid, glb, palette, path):
             '\n\n[node name="Model" parent="." instance=ExtResource("2_model")]\n')
     open(path, "w", encoding="utf-8", newline="\n").write(body)
 
+def material_copy(pid, name, materials):
+    # import_hints.json, "material_copies": {"body_a_01": {"from": "body_a_00", "textures": {"Albedo": "pm0396_01_00_body_a_alb.png"}}}: material que
+    # no está en el .blend (lo añade split_material.py al glb) para que un sexo tenga su propia textura (pm0396).
+    conf = read_hints(pid).get("material_copies", {}).get(name)
+    if not conf: return materials.get(name)
+    info = json.loads(json.dumps(materials[conf["from"]]))
+    for g in info["groups"]:
+        for key, png in conf["textures"].items():
+            if isinstance(g["inputs"].get(key), dict): g["inputs"][key]["image"] = png
+    return info
+
 report = {}
 for pid, glb in find_glbs().items():
     pdir = os.path.join(PROJ, ROOT, folder(pid))
@@ -231,7 +242,7 @@ for pid, glb in find_glbs().items():
     names = [m["name"] for m in glb_json(os.path.join(pdir, glb))["materials"]]
     mapping, layered = {}, []
     for name in names:
-        info = data["materials"].get(name)
+        info = material_copy(pid, name, data["materials"])
         groups = [g for g in (info or {}).get("groups", []) if g["tree"].startswith(GROUPS)]
         os.makedirs(os.path.join(pdir, "materials"), exist_ok=True)
         res = f"res://{ROOT}/{folder(pid)}/materials/{safe(name)}.tres"

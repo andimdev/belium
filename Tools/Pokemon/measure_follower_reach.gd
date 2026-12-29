@@ -6,10 +6,13 @@ extends SceneTree
 ## unos 15 s. --detail guarda además las medidas por animación. --check no escribe: compara y sale con 1 si algo cambió.
 ## Todas las especies con visual.overworld.follow y un modelo, con sus formas y megas. Descarta mallas ocultas, fuego y humo, y el
 ## avance del hueso raíz (el seguidor no lo usa). Por clip: front = lo más adelantado (m), back = lo más atrasado, half = medio ancho.
+## Las especies que pueden seguir volando (visual.animations_flying) llevan otra fila, <id>_flying, medida con esos clips sin contar la altura de
+## vuelo. Las filas que no cambian se dejan con los valores que tenían.
 ## No toca la partida.
 
 ## idle_2 y sleep solo salen en --detail: no cambian la distancia.
 const FRONT_ROLES := ["wait", "walk", "run", "idle_1", "idle_2", "sleep", "roar", "turn_left", "turn_right"]
+const FLYING := "_flying"	# PokemonFollowerReach.FlyingSuffix
 const DATA := "res://Resources/Pokemon/3D/follower_reach.json"
 const SAMPLES := 16
 const MAX_VERTS := 6000
@@ -29,21 +32,22 @@ func _run(args: PackedStringArray) -> void:
 	for job in _jobs():
 		if only != "" and not job[0] in only.split(","):
 			continue
-		var row := await _measure(job)
-		if not row.is_empty():
-			detail[job[0] + ("_female" if job[2] == "female" else "")] = row
+		for flying: bool in [false, true]:
+			var row := await _measure(job, flying)
+			if not row.is_empty():
+				detail[job[0] + ("_female" if job[2] == "female" else "") + (FLYING if flying else "")] = row
 	if "--detail" in args:
 		_save(_arg(args, "--detail", ""), JSON.stringify(detail, " "))
 	var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA)) if FileAccess.file_exists(DATA) else {}
 	var out: Dictionary = old.duplicate(true) if only != "" else {}
 	for key: String in detail:
 		var row := _summary(detail[key]["roles"])
-		if key.ends_with("_female") and _same(row, out.get(key.trim_suffix("_female"), {})):
+		if "_female" in key and _same(row, out.get(key.replace("_female", ""), {})):
 			out.erase(key)	# igual que el macho
 		else:
 			if old.get(key, {}).has("walk_min"):
 				row["walk_min"] = old[key]["walk_min"]	# puesto a mano: se conserva
-			out[key] = row
+			out[key] = old[key] if _same(row, old.get(key, {})) else row
 	print("medidos: %d, en el archivo: %d" % [detail.size(), out.size()])
 	if "--check" in args:
 		var bad := out.keys().filter(func(k): return not _same(out[k], old.get(k, {})))
@@ -112,8 +116,11 @@ func _form_list(data: Dictionary) -> Array:
 	return (forms as Dictionary).get("list", []) if forms is Dictionary else []
 
 
-func _measure(job: Array) -> Dictionary:
+func _measure(job: Array, flying := false) -> Dictionary:
 	var id: String = job[0]
+	var visual: Dictionary = _visual(id, job[1])
+	if flying and not visual.get("animations_flying") is Dictionary:
+		return {}
 	var view := (load("res://Source/Pokemon/PokemonView3D.cs") as Script).new() as Node3D
 	view.set(&"LoadInBackground", false)
 	view.set(&"AutoBlink", false)
@@ -124,7 +131,6 @@ func _measure(job: Array) -> Dictionary:
 	if view.get(&"Model") == null:
 		view.free()
 		return {}
-	var visual: Dictionary = _visual(id, job[1])
 	var over: Dictionary = visual.get("overworld", {})
 	if not bool(over.get("follow", true)):
 		view.free()
@@ -140,7 +146,7 @@ func _measure(job: Array) -> Dictionary:
 	var parts := _parts(view)
 	var row := {"model": str(view.get(&"ModelPath")), "roles": {}}
 	for role in FRONT_ROLES:
-		var clips := _clips(visual.get("animations", {}).get(role))
+		var clips := _clips(visual["animations_flying" if flying else "animations"].get(role))
 		var worst := {}
 		for clip in clips:
 			var name := str(view.call(&"FindClip", clip))
@@ -175,6 +181,8 @@ func _visual(id: String, form: int) -> Dictionary:
 			var changes: Dictionary = (f.get("overrides", {}) as Dictionary).get("visual", {})
 			for key in ["animations", "overworld"]:
 				(visual[key] as Dictionary).merge(changes.get(key, {}), true)
+			if changes.has("animations_flying"):
+				visual["animations_flying"] = changes["animations_flying"]
 	return visual
 
 

@@ -5,6 +5,7 @@ extends SceneTree
 ## En línea recta caminando y corriendo, en esquinas a ambos lados, al parar (también con el Pokémon aún en la esquina), al rugir y al dar
 ## la vuelta hacia él (toque y tecla mantenida). Con --fixed-fps el tiempo es simulado: va más rápido que el real y sale siempre igual.
 ## --cells usa otras casillas ({"pm0009": [reposo, andar]}) para comparar. Trabaja con copias de la partida en user://_test_contact_N, que borra.
+## Las filas _flying se prueban volando.
 ## Con todos tarda unos 4 minutos: lanzar las 8 partes a la vez (40 s).
 
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
@@ -79,10 +80,10 @@ func _make_party(partida: Node, real_dir: String, folder: String, keys: Array) -
 	var model: Dictionary = data["character"]["party"][0]
 	var party := []
 	for i in keys.size():
-		var bits: PackedStringArray = str(keys[i]).trim_suffix("_female").split("_")
+		var bits: PackedStringArray = str(keys[i]).trim_suffix("_flying").trim_suffix("_female").split("_")
 		var pokemon := model.duplicate(true)
 		pokemon.merge({"uid": "test%04d" % i, "species": bits[0], "form": int(bits[1]) if bits.size() > 1 else 0, "shiny": false,
-			"gender": "f" if keys[i].ends_with("_female") else "m", "hp": 30, "held_item": ""}, true)
+			"gender": "f" if "_female" in keys[i] else "m", "hp": 30, "held_item": ""}, true)
 		party.append(pokemon)
 	data["character"]["party"] = party
 	data["character"]["follower"] = "test0000"
@@ -99,6 +100,7 @@ func _make_party(partida: Node, real_dir: String, folder: String, keys: Array) -
 func _world(partida: Node, keys: Array, other: Dictionary, result: Dictionary) -> void:
 	for i in keys.size():
 		partida.call(&"SetFollower", "test%04d" % i)
+		partida.call(&"SetSpeciesFlying", str(keys[i]).get_slice("_", 0), str(keys[i]).ends_with("_flying"))
 		var world := Node3D.new()
 		root.add_child(world)
 		var camera := Camera3D.new()

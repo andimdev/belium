@@ -239,6 +239,46 @@
     { "hue": 200, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
     { "hue": 226, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true }
   ],
+  "pm0396": [
+    { "hue": 30, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 55, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 85, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
+  "pm0396_shiny": [
+    { "hue": 45, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 70, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 95, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
+  "pm0397": [
+    { "hue": 30, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 55, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 85, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
+  "pm0397_shiny": [
+    { "hue": 45, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 70, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 95, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
+  "pm0398": [
+    { "hue": 38, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 60, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 85, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
+  "pm0398_shiny": [
+    { "hue": 45, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 85, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 285, "turn": 0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
+  "pm0398_51": [
+    { "hue": 38.0, "turn": 0.0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 72.0, "turn": 0.0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 96.0, "turn": 0.0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
+  "pm0398_51_shiny": [
+    { "hue": 263.0, "turn": 0.0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 68.0, "turn": 0.0, "chroma": 1.0, "light": 1.0, "manual": true },
+    { "hue": 96.0, "turn": 0.0, "chroma": 1.0, "light": 1.0, "manual": true }
+  ],
   "pm0406": [{ "hue": 121.2, "turn": 4.4, "chroma": 1.24, "light": 1.07 }],
   "pm0406_shiny": [
     { "hue": 111.7, "turn": 2.7, "chroma": 1.2, "light": 1.04 },

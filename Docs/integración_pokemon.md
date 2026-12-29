@@ -128,6 +128,12 @@ jugador, con la distancia que dan `follower_reach.json` y `PokemonFollowerReach`
   pulsación se consume: no abre el menú. El bloqueo se borra al cambiar de seguidor o al volver a la Poké Ball.
   Prueba: `Tools/Overworld/test_tap_turn.gd`.
 
+- **Posición y mirada (29-12-2026, por validar por Andi):** se aparta al segundo si Cynthia queda cerca o encima, espera un segundo si ella da media vuelta
+  y siempre mira hacia donde se mueve. Código: `PokemonFollower3D.Position.cs`. Detalle: `Docs/pokemon_3d.md`, «Posición y mirada del seguidor».
+
+- **Volar o caminar (29-12-2026, por validar por Andi):** tras el rugido, un Pokémon con animaciones de tierra y de vuelo pregunta si te sigue volando o
+  caminando. Se aplica a toda su línea evolutiva y se guarda en la partida. Código: `PokemonFollower3D.Flight.cs`. Detalle: `Docs/seguidor_volador.md`.
+
 ### 6.3 Entrenadores NPC con seguidor (sin hacer)
 
 1. El mismo `PokemonFollower3D`, con dueño = un NPC (`CharacterVisual3D`) y especie fijada en el NPC
@@ -354,7 +360,7 @@ bien. Código en `Source/Pokemon/Overworld/PokemonFollower3D.Placement.cs`.
   corriendo; sale ya a su paso. No sale con un menú o diálogo abierto.
 - **Si Cynthia entra en un callejón y vuelve**, ese rodeo se borra del camino: el Pokémon no tiene que hacerlo.
 - Al cargar la partida y al cambiar de seguidor sigue esperando a que Cynthia esté quieta y busca sitio detrás, a los lados
-  o más atrás. Ya no se aparta de lado al pararse: nunca llega a meterse donde no cabe.
+  o más atrás. Al pararse ella, solo se aparta si está demasiado cerca (29-12-2026, `pokemon_3d.md`, «Posición y mirada del seguidor»).
 - **Primeros pasos.** El tramo entre donde sale el Pokémon y Cynthia va siempre por la cuadrícula (con una esquina si está
   en diagonal), y el Pokémon mira siempre hacia donde camina. Antes miraba ya hacia donde iba Cynthia y se deslizaba de lado.
 - **Distancia a Cynthia** (26-12-2026): el mismo hueco visible para todos, medido en la malla. `pokemon_3d.md`, «Distancia del seguidor».

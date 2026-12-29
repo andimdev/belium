@@ -36,6 +36,9 @@ public static class PokemonSpeciesCatalog
 		return separator > 0 ? $"{resourceId[..separator]}/{resourceId}" : resourceId;
 	}
 
+	/// <summary>Hay json de esa especie (sin leerlo ni avisar si falta).</summary>
+	public static bool Exists(string speciesId) => !string.IsNullOrEmpty(speciesId) && FileAccess.FileExists(PathFor(speciesId));
+
 	/// <summary>La especie, o null si su json no existe o no se puede leer.</summary>
 	public static PokemonSpecies Get(string speciesId)
 	{
@@ -207,6 +210,7 @@ public static class PokemonSpeciesCatalog
 			Form = Int(root, "form_index"),
 			FormId = String(root, "form_id") ?? String(Child(root, "forms"), "default") ?? "",
 			DisplayName = String(root, "display_name") ?? id,
+			EvolvesFrom = String(species, "evolves_from") ?? "",
 			Types = ReadStrings(Child(species, "types")),
 			BaseStats = new PokemonBaseStats
 			{
@@ -233,8 +237,10 @@ public static class PokemonSpeciesCatalog
 				OverworldGroundOffset = Float(Child(visual, "overworld"), "ground_offset"),
 				OverworldWalkSpeed = Mathf.Max(Float(Child(visual, "overworld"), "walk_speed"), 0f),
 				OverworldRunSpeed = Mathf.Max(Float(Child(visual, "overworld"), "run_speed"), 0f),
+				OverworldFlyHeight = Mathf.Max(Float(Child(visual, "overworld"), "fly_height"), 0f),
 				Light = ReadLight(Child(visual, "light")),
-				Animations = ReadAnimations(resourceId, Child(visual, "animations")),
+				Animations = ReadAnimations(resourceId, "animations", visual),
+				AnimationsFlying = ReadAnimations(resourceId, "animations_flying", visual),
 			},
 		};
 	}
@@ -298,8 +304,9 @@ public static class PokemonSpeciesCatalog
 		return result;
 	}
 
-	private static Dictionary<string, PokemonAnimationRole> ReadAnimations(string id, JsonElement node)
+	private static Dictionary<string, PokemonAnimationRole> ReadAnimations(string id, string block, JsonElement visual)
 	{
+		JsonElement node = Child(visual, block);
 		var result = new Dictionary<string, PokemonAnimationRole>();
 		if (node.ValueKind != JsonValueKind.Object)
 			return result;
@@ -319,7 +326,7 @@ public static class PokemonSpeciesCatalog
 					result[p.Name] = new PokemonAnimationRole(null, null, null, null, false);
 					break;
 				default:
-					GD.PushWarning($"PokemonSpeciesCatalog: {id} visual.animations.{p.Name} debe ser texto, objeto o null.");
+					GD.PushWarning($"PokemonSpeciesCatalog: {id} visual.{block}.{p.Name} debe ser texto, objeto o null.");
 					break;
 			}
 		}

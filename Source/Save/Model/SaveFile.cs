@@ -71,6 +71,11 @@ public sealed class CharacterState
 	/// Si está debilitado deja de seguir, pero el uid se conserva y vuelve a seguir al curarse.
 	/// </summary>
 	public string Follower { get; set; } = "";
+	/// <summary>
+	/// Líneas evolutivas cuyos Pokémon siguen al jugador volando: el id de la primera especie de cada una (<c>pm0396</c>). Las que no
+	/// están caminan. Docs/seguidor_volador.md.
+	/// </summary>
+	public List<string> FlyingLines { get; set; } = new();
 	/// <summary>Siempre <see cref="SaveFile.BoxCount"/>; las que pasan de <see cref="UnlockedBoxes"/> aún no se pueden usar.</summary>
 	public List<PcBox> Boxes { get; set; } = new();
 	public int UnlockedBoxes { get; set; } = SaveFile.InitialBoxes;

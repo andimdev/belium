@@ -275,6 +275,7 @@ func _check_follower() -> void:
 	_check(restarts == 0 and absf(took - length) < 0.25, "el rugido no se reinicia (%.2f s de %.2f)" % [took, length])
 	await create_timer(0.1).timeout
 	_check(_interact() and not _roaring() and bool(_follower.get(&"IsCryBlocked")), "a 100 ms del final: atendido, sin grito")
+	_follower.call(&"AnswerFlightQuestion", false)	# si puede volar, ya ha preguntado
 	await create_timer(0.25).timeout
 	_check(_interact() and _roaring(), "a 350 ms del final: ruge otra vez")
 

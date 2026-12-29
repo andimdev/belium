@@ -156,6 +156,8 @@ func _ensure_in_party(partida: Node) -> void:
 	for i in party.size():
 		if str(party[i].get("uid", "")) == BLASTOISE:
 			slot = i
+	if str(party[slot].get("uid", "")) == str(partida.call(&"GetFollower")):
+		slot = (slot + 1) % party.size()	# no quitar al seguidor
 	var found := false
 	for box in data["character"]["boxes"]:
 		var slots: Array = box["slots"]

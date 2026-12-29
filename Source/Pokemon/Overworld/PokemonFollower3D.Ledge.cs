@@ -68,15 +68,17 @@ public partial class PokemonFollower3D
 	public bool IsLedgeJumping => _ledgeJumping;
 	/// <summary>Espera arriba de un desnivel a que el jugador, que ya saltó, vuelva a andar.</summary>
 	public bool IsWaitingOnLedge => _ledgeWaiting && !IsRidingHidden && !_ledgeJumping && _trail.Count > 0 && NextLedge() >= 0;
-	public bool GrassAirborne => _ledgeJumping;
-	/// <summary>Saltando o terminando de apoyarse: no se cambia de seguidor ni vuelve a la Poké Ball.</summary>
-	private bool IsLedgeBusy => _ledgeJumping || _poseMixer != null;
+	public bool GrassAirborne => _ledgeJumping || IsAirborne;
+	/// <summary>Saltando o terminando de apoyarse, o despegando o bajando de vuelo: no se cambia de seguidor ni vuelve a la Poké Ball.</summary>
+	private bool IsLedgeBusy => _ledgeJumping || _flightChanging || _poseMixer != null;
 
 	// ---------------------------------------------------------------- desniveles del camino
 
 	/// <summary>Primer desnivel que le queda por saltar (índice del punto del borde en el camino) o -1.</summary>
 	private int NextLedge()
 	{
+		if (_flying)
+			return -1;	// los pasa por encima
 		int last = PathPointCount - 2;
 		for (int i = PathSegmentAt(_followDistance); i >= 0 && i <= last; i++)
 		{
@@ -159,12 +161,13 @@ public partial class PokemonFollower3D
 		if (!edge.IsFinite() || !landing.IsFinite())
 			return false;
 		float yaw = YawOf(GridDirection(Flat(landing - edge)));
-		if (!_turning && Mathf.Abs(Mathf.AngleDifference(_yaw, yaw)) > 0.02f)
+		if (Mathf.Abs(Mathf.AngleDifference(_yaw, yaw)) > 0.02f)
 		{
-			_segmentKey = YawKey(yaw);
-			StartTurnIfNeeded(yaw, running);
+			StartTurnClip(GridDirection(Flat(landing - edge)), running);
+			_yaw = Mathf.RotateToward(_yaw, yaw, Mathf.DegToRad(PivotTurnRate) * (float)GetProcessDeltaTime());
+			_pivoting = true;
 		}
-		if (_turning && _turnT < TurnedEnoughToJump)
+		if (Mathf.Abs(Mathf.AngleDifference(_yaw, yaw)) > Mathf.DegToRad(90f * (1f - TurnedEnoughToJump)))
 			return false;
 		if (_sweepDistance < landingDistance - 1e-3 || _summon.IsPlaying || _recalling || !HasRoomBelow(landing, landingDistance, yaw))
 			return false;
@@ -290,7 +293,8 @@ public partial class PokemonFollower3D
 			return;
 		_poseBone = FindBodyBone(_poseSkeleton);
 		// Milotic se lanza como un muelle, casi 2 m: es su salto, y frenarlo lo estropea.
-		if (_poseBone < 0 || ClipLift("jump_up") > OwnLeapHeight)
+		// Al despegar o bajar de vuelo sí: ahí el salto solo acompaña.
+		if (_poseBone < 0 || !_flightChanging && ClipLift("jump_up") > OwnLeapHeight)
 			return;
 		_poseLift = MeasurePoseLift();
 		_poseMixer = _view.Animations;
@@ -305,7 +309,7 @@ public partial class PokemonFollower3D
 			_poseMixer.MixerApplied -= SmoothPoseLift;
 		_poseMixer = null;
 		_poseSkeleton = null;
-		_view.Position = _viewPosition;
+		_view.Position = BodyPosition;
 	}
 
 	private void SmoothPoseLift()
@@ -317,14 +321,15 @@ public partial class PokemonFollower3D
 		}
 		float lift = MeasurePoseLift();
 		_poseLift = Mathf.MoveToward(_poseLift, lift, PoseLiftSpeed * (float)GetProcessDeltaTime());
-		// Bajar el modelo nunca mete el cuerpo bajo el suelo.
-		_poseLift = Mathf.Max(_poseLift, lift - Mathf.Max(MeasureLowestPoint(), 0f));
-		if (!_ledgeJumping && _landingHold <= 0f && Mathf.IsEqualApprox(_poseLift, lift))
+		// Bajar el modelo nunca mete el cuerpo bajo el suelo (al despegar o bajar, como mucho un instante las puntas de los pies).
+		float clearance = MeasureLowestPoint() + (_flightChanging ? FlightHeight + FlightFootSink : 0f);
+		_poseLift = Mathf.Max(_poseLift, lift - Mathf.Max(clearance, 0f));
+		if (!_ledgeJumping && !_flightChanging && _landingHold <= 0f && Mathf.IsEqualApprox(_poseLift, lift))
 		{
 			StopPoseSmoothing();
 			return;
 		}
-		_view.Position = _viewPosition + Vector3.Up * (_poseLift - lift);
+		_view.Position = BodyPosition + Vector3.Up * (_poseLift - lift);
 	}
 
 	/// <summary>Altura (m) de la cintura sobre el origen del modelo, en la pose actual.</summary>

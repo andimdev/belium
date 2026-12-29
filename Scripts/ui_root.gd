@@ -26,6 +26,10 @@ const CONTROL_LOCK_BATTLE := &"battle"
 const PARTY_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_pokemon.tscn"
 ## Submenú de cajas (C#: Source/UI/Boxes/BoxScreen.cs) y precarga de los modelos del equipo mientras el menú está abierto.
 const BOX_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_boxes.tscn"
+## Pregunta del seguidor volador (Docs/seguidor_volador.md): la conversación se crea al momento, con el nombre del Pokémon.
+const FLIGHT_QUESTION_ID := &"follower_flight_question"
+const FLIGHT_QUESTION_FLY := "¿Quieres que %s empiece a seguirte volando?"
+const FLIGHT_QUESTION_WALK := "¿Quieres que %s empiece a seguirte caminando?"
 const PARTY_PRELOADER_SCRIPT := "res://Source/UI/Boxes/PartyModelPreloader.cs"
 
 ## Raíz persistente de la interfaz del mapa. Los elementos que se agreguen a
@@ -78,6 +82,8 @@ var _dialogue_area_index: Resource
 var _active_dialogue_npc_id: StringName
 var _active_dialogue_character_id: StringName
 var _active_dialogue_place_id: StringName
+var _flight_question_follower: Node
+var _flight_question_accepted := false
 var _initial_zone_synced := false
 var _interface_mode := InterfaceMode.OVERWORLD
 var _world_environment_manager: Node
@@ -710,14 +716,59 @@ func _set_map_music_bus_volume(volume_db: float) -> void:
 		AudioServer.set_bus_volume_db(_map_music_bus_index, volume_db)
 
 
-## Pokémon seguidor (C#: PokemonFollower3D, grupo pokemon_follower): si el jugador lo mira, ruge.
+## Pokémon seguidor (C#: PokemonFollower3D, grupo pokemon_follower): si el jugador lo mira, ruge. Los que pueden
+## caminar y volar avisan al terminar el rugido y entonces se pregunta cómo deben seguir.
 func _try_interact_follower() -> bool:
 	if _interface_mode != InterfaceMode.OVERWORLD:
 		return false
 	for follower in get_tree().get_nodes_in_group(&"pokemon_follower"):
-		if follower.has_method(&"TryInteract") and bool(follower.call(&"TryInteract")):
+		if not follower.has_method(&"TryInteract"):
+			continue
+		var on_question := _on_follower_flight_question.bind(follower)
+		if follower.has_signal(&"FlightQuestionRequested") and not follower.is_connected(&"FlightQuestionRequested", on_question):
+			follower.connect(&"FlightQuestionRequested", on_question)
+		if bool(follower.call(&"TryInteract")):
 			return true
 	return false
+
+
+func _on_follower_flight_question(pokemon_name: String, to_fly: bool, follower: Node) -> void:
+	if _interface_mode != InterfaceMode.OVERWORLD or _menu_open or _dialogue_runner.is_active():
+		follower.call(&"AnswerFlightQuestion", false)
+		return
+	# El mote es texto del jugador: sus marcas de formato se muestran tal cual.
+	var shown_name := pokemon_name
+	for mark: String in ["\\", "_", "*", "'"]:
+		shown_name = shown_name.replace(mark, "\\" + mark)
+	var conversation := DialogueConversation.new()
+	conversation.conversation_id = FLIGHT_QUESTION_ID
+	conversation.entry_node_id = &"question"
+	conversation.nodes = [{
+		"node_id": "question",
+		"speaker_id": "",
+		"text": (FLIGHT_QUESTION_FLY if to_fly else FLIGHT_QUESTION_WALK) % shown_name,
+		"choices": [
+			{"text": "Sí", "effects": [{"type": "accept_flight_question"}]},
+			{"text": "No"},
+		],
+	}]
+	_flight_question_follower = follower
+	_flight_question_accepted = false
+	_set_player_control_locked(CONTROL_LOCK_DIALOGUE, true)
+	if not _dialogue_runner.start(conversation):
+		_answer_flight_question()
+		_release_dialogue_characters()
+		return
+	_interface_mode = InterfaceMode.DIALOGUE
+	dialogue_visibility_changed.emit(true)
+
+
+## El seguidor bloquea al jugador por su cuenta mientras despega o baja: contestarle antes de soltar el diálogo.
+func _answer_flight_question() -> void:
+	if is_instance_valid(_flight_question_follower):
+		_flight_question_follower.call(&"AnswerFlightQuestion", _flight_question_accepted)
+	_flight_question_follower = null
+	_flight_question_accepted = false
 
 
 func _try_start_dialogue() -> bool:
@@ -900,6 +951,8 @@ func _on_conversation_finished(
 	if completed and not _active_dialogue_npc_id.is_empty() and is_instance_valid(_save_manager):
 		if _save_manager.has_method("record_dialogue_completed"):
 			_save_manager.call("record_dialogue_completed", conversation_id)
+	if conversation_id == FLIGHT_QUESTION_ID:
+		_answer_flight_question()
 	_release_dialogue_characters()
 	if _interface_mode == InterfaceMode.DIALOGUE:
 		_interface_mode = InterfaceMode.OVERWORLD
@@ -910,6 +963,9 @@ func _on_dialogue_effects_requested(
 	effects: Array,
 	conversation_id: StringName
 ) -> void:
+	if conversation_id == FLIGHT_QUESTION_ID:
+		_flight_question_accepted = true
+		return
 	if not is_instance_valid(_save_manager):
 		return
 	if _save_manager.has_method("apply_dialogue_effects"):

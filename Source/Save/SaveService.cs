@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
+using Belium.Pokemon.Species;
 using Belium.Save.Model;
 using Belium.World.Movement;
 using Godot;
@@ -118,6 +119,7 @@ public partial class SaveService : Node
 	{
 		string before = _current?.PlayerCharacter;
 		string status = LoadOrCreateCore();
+		UpdateFlyingLines();
 		NotifyPlayerCharacterIfChanged(before);
 		return status;
 	}
@@ -459,6 +461,37 @@ public partial class SaveService : Node
 		}
 		_current.Character.Follower = uid;
 		return true;
+	}
+
+	/// <summary>Esa especie sigue al jugador volando: lo eligió con ella o con otra de su línea evolutiva (Docs/seguidor_volador.md).</summary>
+	public bool IsSpeciesFlying(string speciesId) =>
+		_current != null && _current.Character.FlyingLines.Contains(PokemonEvolutionLine.FirstOf(speciesId));
+
+	/// <summary>
+	/// Toda la línea evolutiva de esa especie pasa a seguir al jugador volando o caminando (en memoria hasta Guardar). False si no
+	/// hay partida o la especie está vacía.
+	/// </summary>
+	public bool SetSpeciesFlying(string speciesId, bool flying)
+	{
+		string line = PokemonEvolutionLine.FirstOf(speciesId);
+		if (_current == null || line.Length == 0)
+			return false;
+		_current.Character.FlyingLines.Remove(line);
+		if (flying)
+			_current.Character.FlyingLines.Add(line);
+		return true;
+	}
+
+	/// <summary>Primeras especies de las líneas que vuelan (pruebas).</summary>
+	public string[] GetFlyingLines() => _current?.Character.FlyingLines.ToArray() ?? Array.Empty<string>();
+
+	/// <summary>
+	/// Al cargar: la primera especie de una línea puede haber cambiado desde que se guardó, si se añadió la ficha de una anterior.
+	/// </summary>
+	private void UpdateFlyingLines()
+	{
+		if (_current != null)
+			_current.Character.FlyingLines = _current.Character.FlyingLines.Select(PokemonEvolutionLine.FirstOf).Distinct().ToList();
 	}
 
 	/// <summary>

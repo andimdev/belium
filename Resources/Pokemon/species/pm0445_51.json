@@ -93,7 +93,17 @@
       "charge":           "charge01_loop",
       "mega_appeal":      "megaappeal01"
     },
-    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 1.6, "run_speed": 7.0 },
+    "animations_flying": {
+      "wait":            "20001_battlewait01_loop",
+      "idle_1":          null,
+      "idle_2":          null,
+      "turn_left":       "20024_turn_l090",
+      "turn_right":      "20021_turn_r090",
+      "walk":            "20030_walk01_loop",
+      "run":             "20100_run01_loop",
+      "roar":            "20300_roar01"
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 1.6, "run_speed": 7.0, "fly_height": 0.85 },
     "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
     "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
   }
