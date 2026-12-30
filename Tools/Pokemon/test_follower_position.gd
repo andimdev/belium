@@ -10,7 +10,7 @@ extends SceneTree
 const Party := preload("res://Tools/Pokemon/flight_party.gd")
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const MAP := "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn"
-const KEYS := ["pm0398_51_flying", "pm0398_flying", "pm0006_flying", "pm0006_51_flying", "pm0006_52_flying", "pm0445_flying", "pm0387", "pm0398_51", "pm0006_52", "pm0445", "pm0376_flying", "pm0350", "pm0445_52"]
+const KEYS := ["pm0398_51_flying", "pm0398_flying", "pm0006_flying", "pm0006_51_flying", "pm0006_52_flying", "pm0445_flying", "pm0387", "pm0398_51", "pm0006_52", "pm0445", "pm0376_flying", "pm0350", "pm0445_52", "pm0399", "pm0400", "pm0403", "pm0404", "pm0405", "pm0147", "pm0148", "pm0149", "pm0149_flying"]
 const MOVES := [&"move_right", &"move_left", &"move_up", &"move_down"]
 const DELTA := 1.0 / 60.0
 const LOOK_LIMIT := 30.0	# grados entre la mirada y el desplazamiento

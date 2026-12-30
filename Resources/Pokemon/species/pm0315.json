@@ -34,9 +34,22 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": false,
+    "can_cut_bush": false,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": false,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Espina",
     "description": "Si goza de mejor salud, el aroma de sus flores será más agradable. Es un aroma que relaja a la gente.",
+    "model_differences": "La hoja central es más larga en las hembras.",
     "height_m": 0.3,
     "weight_kg": 2,
     "habitat": "pradera"

@@ -36,6 +36,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": true,
+    "can_surf": false,
+    "can_break_rock": false,
+    "can_cut_bush": false,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": false,
+    "can_clear_fog": true,
+    "can_use_flash": true
+  },
+
   "pokedex": {
     "category": "Pokémon Festejo",
     "description": "Congenia muy bien con las personas que respetan los derechos de los demás y evitan riñas innecesarias.",

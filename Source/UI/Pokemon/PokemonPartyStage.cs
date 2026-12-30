@@ -22,6 +22,8 @@ public partial class PokemonPartyStage : SubViewportContainer
 	private const float HeightFill = 0.9f;
 	/// <summary>Parte del ancho del escenario que puede ocupar como máximo.</summary>
 	private const float WidthFill = 0.98f;
+	/// <summary>Parte de medio alto que queda libre, como mínimo, por arriba y por abajo.</summary>
+	private const float EdgeMargin = 0.012f;
 
 	/// <summary>Con alto fijo, ancho máximo del modelo respecto al escenario (lo que sobra se recorta).</summary>
 	private const float MaxOverflowWidth = 1.5f;
@@ -257,10 +259,43 @@ public partial class PokemonPartyStage : SubViewportContainer
 		float byWidth = width / (2f * tanHalf * aspect * WidthFill);
 		float distance = Mathf.Max(byHeight, byWidth) + width * 0.2f;
 
+		distance = FitVertically(height, distance, tanHalf);
 		_camera.Position = new Vector3(0, height * 0.56f, distance);
 		_camera.LookAt(new Vector3(0, height * 0.5f, 0), Vector3.Up);
 		_camera.Near = Mathf.Max(0.01f, distance * 0.02f);
 		_camera.Far = distance * 6f + 10f;
+	}
+
+	/// <summary>
+	/// Aleja la cámara lo justo para que nada se corte por arriba ni por abajo en el giro inicial: unos pies muy adelantados
+	/// (Dragonite, por su cola larga) quedan más cerca de la cámara y se ven más abajo. A los que ya caben no los cambia.
+	/// </summary>
+	private float FitVertically(float height, float distance, float tanHalf)
+	{
+		List<Vector3> points = PosedVertices(_turntable.GlobalTransform.AffineInverse());
+		var yaw = new Basis(Vector3.Up, Mathf.DegToRad(_initialYaw));
+		for (int i = 0; i < points.Count; i++)
+			points[i] = yaw * points[i];
+		float limit = tanHalf * (1f - EdgeMargin);
+		for (int step = 0; step < 40; step++)
+		{
+			var camera = new Vector3(0, height * 0.56f, distance);
+			Transform3D toCamera = new Transform3D(Basis.Identity, camera).LookingAt(new Vector3(0, height * 0.5f, 0), Vector3.Up).AffineInverse();
+			bool fits = true;
+			foreach (Vector3 point in points)
+			{
+				Vector3 p = toCamera * point;
+				if (Mathf.Abs(p.Y) > -p.Z * limit)
+				{
+					fits = false;
+					break;
+				}
+			}
+			if (fits)
+				break;
+			distance *= 1.01f;
+		}
+		return distance;
 	}
 
 	/// <summary>

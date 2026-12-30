@@ -14,7 +14,7 @@ public sealed class PokemonLightData
 	/// <summary>Hasta dónde llega, en metros desde el Pokémon (<c>area_m</c>, radio).</summary>
 	public float AreaMeters { get; init; }
 
-	/// <summary>Intensidad (<c>strength</c>): <c>low</c>, <c>mid-low</c>, <c>medium</c>, <c>mid-high</c> o <c>high</c>.</summary>
+	/// <summary>Intensidad (<c>strength</c>): <c>low</c>, <c>mid-low</c>, <c>medium</c>, <c>mid-high</c> o <c>high</c> (también <c>medium-low</c> y <c>medium-high</c>).</summary>
 	public string Strength { get; init; } = "";
 
 	/// <summary>Colores (<c>colors</c>), el principal primero: nombres en inglés o <c>#rrggbb</c>.</summary>

@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="PokemonPalette" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0403/textures/shiny/pm0403_body_a_00_shiny.png" id="tex_body_a_00"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0403/textures/shiny/pm0403_body_a_01_shiny.png" id="tex_body_a_01"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0403/textures/shiny/pm0403_body_b_00_shiny.png" id="tex_body_b_00"]
+[ext_resource type="Texture2D" path="res://Resources/Pokemon/3D/pm0403/textures/shiny/pm0403_body_b_01_shiny.png" id="tex_body_b_01"]
+
+[sub_resource type="Resource" id="colors_0"]
+script = ExtResource("2_colors")
+MaterialName = "l_eye"
+Layer1 = Color(0.7141, 0.7195, 0.7147, 1)
+Layer2 = Color(0.6948, 0.3783, 0.1820, 1)
+Layer3 = Color(0.5600, 0.2550, 0.0900, 1)
+Layer4 = Color(0.5600, 0.2550, 0.0900, 1)
+
+[sub_resource type="Resource" id="colors_1"]
+script = ExtResource("2_colors")
+MaterialName = "r_eye"
+Layer1 = Color(0.7141, 0.7195, 0.7147, 1)
+Layer2 = Color(0.6948, 0.3783, 0.1820, 1)
+Layer3 = Color(0.5600, 0.2550, 0.0900, 1)
+Layer4 = Color(0.5600, 0.2550, 0.0900, 1)
+
+[sub_resource type="Resource" id="colors_2"]
+script = ExtResource("2_colors")
+MaterialName = "l_eye.001"
+Layer1 = Color(0.7141, 0.7195, 0.7147, 1)
+Layer2 = Color(0.6948, 0.3783, 0.1820, 1)
+Layer3 = Color(0.5600, 0.2550, 0.0900, 1)
+Layer4 = Color(0.5600, 0.2550, 0.0900, 1)
+
+[sub_resource type="Resource" id="colors_3"]
+script = ExtResource("2_colors")
+MaterialName = "r_eye.001"
+Layer1 = Color(0.7141, 0.7195, 0.7147, 1)
+Layer2 = Color(0.6948, 0.3783, 0.1820, 1)
+Layer3 = Color(0.5600, 0.2550, 0.0900, 1)
+Layer4 = Color(0.5600, 0.2550, 0.0900, 1)
+
+[sub_resource type="Resource" id="colors_body_a_00"]
+script = ExtResource("2_colors")
+MaterialName = "body_a_00"
+Layer1 = Color(1, 1, 1, 1)
+Layer2 = Color(1, 1, 1, 1)
+Layer3 = Color(1, 1, 1, 1)
+Layer4 = Color(1, 1, 1, 1)
+AlbedoOverride = ExtResource("tex_body_a_00")
+
+[sub_resource type="Resource" id="colors_body_a_01"]
+script = ExtResource("2_colors")
+MaterialName = "body_a_01"
+Layer1 = Color(1, 1, 1, 1)
+Layer2 = Color(1, 1, 1, 1)
+Layer3 = Color(1, 1, 1, 1)
+Layer4 = Color(1, 1, 1, 1)
+AlbedoOverride = ExtResource("tex_body_a_01")
+
+[sub_resource type="Resource" id="colors_body_b_00"]
+script = ExtResource("2_colors")
+MaterialName = "body_b_00"
+Layer1 = Color(1, 1, 1, 1)
+Layer2 = Color(1, 1, 1, 1)
+Layer3 = Color(1, 1, 1, 1)
+Layer4 = Color(1, 1, 1, 1)
+AlbedoOverride = ExtResource("tex_body_b_00")
+
+[sub_resource type="Resource" id="colors_body_b_00_001"]
+script = ExtResource("2_colors")
+MaterialName = "body_b_00.001"
+Layer1 = Color(1, 1, 1, 1)
+Layer2 = Color(1, 1, 1, 1)
+Layer3 = Color(1, 1, 1, 1)
+Layer4 = Color(1, 1, 1, 1)
+AlbedoOverride = ExtResource("tex_body_b_00")
+
+[sub_resource type="Resource" id="colors_body_b_01"]
+script = ExtResource("2_colors")
+MaterialName = "body_b_01"
+Layer1 = Color(1, 1, 1, 1)
+Layer2 = Color(1, 1, 1, 1)
+Layer3 = Color(1, 1, 1, 1)
+Layer4 = Color(1, 1, 1, 1)
+AlbedoOverride = ExtResource("tex_body_b_01")
+
+[resource]
+script = ExtResource("1_palette")
+PaletteName = "shiny"
+Materials = Array[Resource]([SubResource("colors_body_a_00"), SubResource("colors_body_a_01"), SubResource("colors_body_b_00"), SubResource("colors_body_b_00_001"), SubResource("colors_body_b_01"), SubResource("colors_0"), SubResource("colors_1"), SubResource("colors_2"), SubResource("colors_3")])

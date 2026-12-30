@@ -30,9 +30,22 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": true,
+    "can_cut_bush": true,
+    "can_hike": true,
+    "can_use_cascade": false,
+    "can_use_strength": true,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Semilla",
     "description": "Después de un día de lluvia, la flor de su lomo tiene un aroma más potente y atrae a otros Pokémon.",
+    "model_differences": "Las hembras tienen un pequeño bulbo o punta en la flor que llevan en el lomo.",
     "height_m": 2,
     "weight_kg": 100,
     "habitat": "pradera"

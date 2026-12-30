@@ -82,7 +82,8 @@ func _test_species(id: String, cam: Camera3D) -> void:
 		if tex != null:
 			textures += 1
 	# Las megas llevan el shiny oficial solo en los colores de capa (materiales _rare del .blend), sin texturas.
-	var by_layers := "_" in id
+	# Bidoof igual: su textura es blanca y todo el color sale de las capas (layer_colors_shiny en import_hints.json).
+	var by_layers := "_" in id or "layer_colors_shiny" in FileAccess.get_file_as_string(_folder(id) + "/import_hints.json")
 	_check(textures > 0 or by_layers, "%s: la paleta trae texturas shiny (%d)" % [id, textures])
 
 	var view := (load(VIEW_SCRIPT) as Script).new() as Node3D

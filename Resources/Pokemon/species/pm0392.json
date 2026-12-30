@@ -30,6 +30,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": true,
+    "can_cut_bush": true,
+    "can_hike": true,
+    "can_use_cascade": false,
+    "can_use_strength": true,
+    "can_clear_fog": false,
+    "can_use_flash": true
+  },
+
   "pokedex": {
     "category": "Pokémon Llama",
     "description": "Utiliza movimientos en combate únicos con fuego en manos y pies. Se enfrenta a cualquier enemigo.",
@@ -44,7 +56,7 @@
     "light": {
       "emits_light": true,
       "area_m": 7.5,
-      "strength": "low",
+      "strength": "high",
       "colors": ["orange", "white"],
       "is_uniform": false
     },

@@ -56,6 +56,20 @@ func _frames(n: int) -> void:
 		await process_frame
 
 
+## La luz va por encima de la cabeza, también en un Pokémon alto con un área pequeña: a la altura de los ojos, la cara salía negra de noche.
+func _check_above_head() -> void:
+	for species: String in ["pm0004", "pm0006", "pm0148", "pm0405"]:
+		var view := _view(species)
+		await _frames(12)
+		var omni := _light(view).get_child(0) as OmniLight3D
+		var skeleton := view.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var bone := maxi(skeleton.find_bone("head"), skeleton.find_bone("Head"))
+		var head := (skeleton.global_transform * skeleton.get_bone_global_pose(bone)).origin.y
+		_check(bone >= 0 and omni.global_position.y > head + 0.55, "%s: la luz va por encima de la cabeza (%.2f y %.2f m)" % [species, omni.global_position.y, head])
+		view.queue_free()
+		await process_frame
+
+
 ## Energía mínima, máxima y luz del mapa durante unos segundos.
 func _sample(light: Node3D, seconds: float) -> Vector2:
 	var range_seen := Vector2(INF, -INF)
@@ -97,6 +111,7 @@ func _steady(light: Node3D, clock: TimeOfDay, before: float, after: float, full:
 
 
 func _run() -> void:
+	await _check_above_head()
 	# Sin mapa: también alumbra.
 	var view := _view("pm0004")
 	await _frames(3)

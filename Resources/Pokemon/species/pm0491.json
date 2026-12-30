@@ -30,6 +30,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": true,
+    "can_surf": false,
+    "can_break_rock": false,
+    "can_cut_bush": false,
+    "can_hike": true,
+    "can_use_cascade": false,
+    "can_use_strength": false,
+    "can_clear_fog": true,
+    "can_use_flash": true
+  },
+
   "pokedex": {
     "category": "Pokémon Oscuridad",
     "description": "Para protegerse causa pesadillas a los que le rodean. Pero no lo hace con intención de hacer daño.",

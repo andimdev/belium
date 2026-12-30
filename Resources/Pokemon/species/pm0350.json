@@ -35,9 +35,22 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": true,
+    "can_break_rock": true,
+    "can_cut_bush": false,
+    "can_hike": false,
+    "can_use_cascade": true,
+    "can_use_strength": true,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Tierno",
     "description": "Dicen que vive en el fondo de los grandes lagos. Se le considera el Pokémon más bello que existe y se le ha representado en multitud de pinturas y estatuas.",
+    "model_differences": "Las enormes tiras rojas que brotan de su cara son más largas en las hembras.",
     "height_m": 6.2,
     "weight_kg": 162.0,
     "habitat": "agua_dulce"

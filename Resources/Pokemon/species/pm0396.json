@@ -36,9 +36,22 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": false,
+    "can_cut_bush": false,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": false,
+    "can_clear_fog": true,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Estornino",
     "description": "Son débiles individualmente, por eso forman grupos. Pero, si el grupo crece demasiado, se pelean.",
+    "model_differences": "En los machos el plumaje blanco se extiende más por la frente.",
     "height_m": 0.3,
     "weight_kg": 2,
     "habitat": null

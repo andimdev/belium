@@ -11,10 +11,17 @@ no está integrado hasta tener todos los puntos hechos o marcados como «no apli
    avance del hueso raíz en `walk01_loop` y `run01_loop`.
 2. **Ficha `species/pmXXXX.json`:** cada rol de `visual.animations` apunta a un clip que existe (si no existe, `null`); `walk_speed` y `run_speed`
    son las medidas en el paso 1; ids en inglés; los índices de `forms` no se repiten.
+   Lleva además `hm` (9 interruptores) y `pokedex.model_differences`, que rellena Andi. **NOTA de Andi: ninguna de las dos va en las fichas de las
+   megas** (`pmXXXX_51`, `_52`…). Formato en `Docs/integración_pokemon.md` §29-12-2026.
 3. **Materiales:** `.glb` → importar → extractor → generador → importar (§Herramientas), con `animation/fps=60`. Todos los materiales del cuerpo
    y los ojos deben salir como `ShaderMaterial`; ojos y iris como en HOME.
+   **Máscaras `*_lym.png`:** `process/fix_alpha_border=false` en su `.import` (con `true`, Godot borra las capas junto a la capa 4 y salen píxeles blancos
+   en los bordes) y buscar huecos y motas sueltas; se arreglan con `bleed` en `retouch_normal.py`. Mirar la cara ampliada y una vuelta entera en el submenú.
+   **Ojos por textura:** si ningún hueso mueve los párpados y la textura del ojo trae varios cuadros, `eye_frames` (§Ojos por textura).
 4. **Partes duplicadas** que el juego original ocultaba con visibilidad (alas cerradas y abiertas): mirar un clip de tierra, el salto y uno de vuelo. Si se
    ven las dos, `hide_folded_wings.py` y `test_wing_swap.gd` (§Partes duplicadas). También en la Mega-Staraptor.
+   **Partes a escala 0:** buscar en todos los clips huesos que se quedan a escala 0 (la parte desaparece): `fix_zero_scale.py`. Si es el modelo entero, ese
+   rol va a `null`.
 5. **Fuego visible:** shader de fuego que crepita, con humo ligero, pegado a su sitio en todas las animaciones (§Fuego).
 6. **Luz propia:** `visual.light`, si Andi se la puso (§Luz de los Pokémon). Una sola luz, desde el Pokémon, siempre encendida.
 7. **Shiny:** `make_shiny_textures.py` y, si una zona no coincide con HOME, `retouch_shiny.py` (§Shiny). En las megas de Z-A, los
@@ -28,7 +35,7 @@ no está integrado hasta tener todos los puntos hechos o marcados como «no apli
    `test_follower_position.gd -- --only pmXXXX`. Si trae clips de tierra y de vuelo (`20xxx`), seguir `Docs/seguidor_volador.md` §Añadir un Pokémon: `animations_flying`, `fly_height`, medir también
    volando (fila `_flying`) y `test_follower_flight.gd`.
 10. **Pruebas:** la suya (`test_follower_<nombre>.gd`) y las de shiny, fuego, luz, parpadeo, menú, color y seguidor.
-11. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú, y mapa a las 12, a las 18:30 y a las 22. **Mirar también la espalda y la
+11. **Capturas miradas a ojo:** normal y shiny junto a HOME, submenú (`test_party_stage_fit.gd`: sin pies ni cabeza cortados), y mapa a las 12, a las 18:30 y a las 22. **Mirar también la espalda y la
     cola desde la cámara del mapa, buscando líneas o puntos de otro color** (§Líneas de otro color).
 12. **Cerrar:** notas de la especie en esta guía y en la memoria del proyecto. La partida solo se cambia con el permiso de Andi.
 
@@ -106,6 +113,9 @@ vuelve a copiar pm0003.glb hay que repetirlo** e importar:
 ```
 
 `test_follower_venusaur.gd` falla si falta la corrección.
+
+**Huesos a escala 0 (Bidoof, 2026-12-29):** si el `.blend` deja un hueso a escala 0 durante un clip entero, su parte del modelo desaparece (a Bidoof se le
+iba el hocico en 24 clips por sexo). `Tools/Pokemon/fix_zero_scale.py` los pone a 1 en memoria y sigue con `fix_scaled_chain.py`, con sus mismos argumentos.
 
 ## Partes duplicadas que el juego original ocultaba (alas de Starly, Staravia, Staraptor y Mega-Staraptor, 2026-12-29)
 
@@ -309,7 +319,7 @@ del tipo que sea.
   parecía luz propia. `character_sprite_lit.gdshader` reconoce esta luz por su `LightSpecular` (0,23; `SpriteMark` ↔
   `POKEMON_LIGHT_MARK`) y la reduce con `pokemon_light_gain` y `pokemon_light_softness`. Con las demás luces se ve igual que antes
   (`Tools/Characters/test_sprite_light_match.gd`). No usar 0,23 en ninguna otra luz.
-- `strength`: `low`, `mid-low`, `medium`, `mid-high` o `high`. La energía de cada una está en `Strengths` (`PokemonLight3D.cs`).
+- `strength`: `low`, `mid-low`, `medium`, `mid-high` o `high` (también vale `medium-low` y `medium-high`). La energía de cada una está en `Strengths` (`PokemonLight3D.cs`).
 - `colors`: el primero es el principal; los demás se mezclan con él. `white`, `yellow`, `orange`, `red`, `pink`, `purple`, `blue`,
   `cyan`, `green` o `"#rrggbb"`. Un nombre desconocido avisa en la consola.
 - `is_uniform`: `false` = la luz respira: sube y baja despacio, un 4 % como mucho, y se aviva un poco con los chasquidos (los de su llama
@@ -455,6 +465,7 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 - **Relleno de la máscara, por especie:** `trim` en `SPECIES` de `retouch_normal.py`. Dentro de `box` (píxeles) deja solo lo que usan las mallas de
   `mesh`, con 1 px de margen, y pone el resto de `fill`, el color de alrededor. Parte del PNG de la raíz de la especie y escribe en `textures/`;
   `build_pokemon_assets.py` lo repite solo. Usado en pm0445_52 (dientes).
+- **Costura en el borde de la textura:** `uv_inside` en `import_hints.json` (§Dragonair).
 - **Cómo encontrarlo:** abrir la máscara y buscar manchas grandes de un color pegadas a una isla de otro, sobre todo si la malla que las usa es pequeña
   (dientes, lengua, uñas). Comprobar con la UV del `.glb` que ninguna otra malla usa lo que se recorta, e importar.
 - **Comprobarlo:** `GODOT --path . -s res://Tools/Pokemon/test_color_lines.gd -- --out <carpeta> --only pmXXXX` (con ventana): cada foto va con una referencia
@@ -906,6 +917,154 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 - **Lo que queda:** al frenar, en la mezcla de 0,2 s hasta reposo, las garras bajan un momento: 8,5 cm desde caminar y 19 cm desde correr (Staraptor, 2,4 y 7).
 - **Movimientos:** los de Staraptor; ninguno existe todavía en `utils/moves.json`.
 - Pruebas: `test_follower_mega_staraptor.gd`, `test_wing_swap.gd -- pm0398_51` y `test_follower_flight.gd -- --only pm0398_51`.
+
+## Bidoof (pm0399, 2026-12-29)
+
+- 184 clips a 60 fps, 92 por sexo; materiales `body_a`, `body_b`, `l_eye` y `r_eye` (en la hembra, `l_eye.001` y `r_eye.001`: en el `.blend` no traen
+  texturas y copian las del macho con `material_copies`). Sin fuego ni luz propia.
+- **Macho y hembra:** dos esqueletos (`pm0399_00_00` y `pm0399_01_00`). Él lleva 5 rizos en la cola (la malla `tail_mesh` son los 2 de abajo) y ella 3.
+- **Dos juegos de clips:** `00xxx` a cuatro patas (los del mapa) y `10xxx`, 5 cm más alto y sin apoyar las patas, como si nadara; la ficha no los usa.
+- **Huesos:** `fix_zero_scale.py` cinco veces, en este orden: `jaw head --rest-unkeyed`, `nose head`, `foot hips`, `left_index spine_02` y
+  `right_index spine_02`. El hocico ya no desaparece y lo peor queda a 3,5 mm de Blender (`rushland_end`; casi todos a 0,4 mm o menos).
+  `exported/pm0399.glb` queda sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Sin usar:** `fatigue` y `addition_base` van a `null`; sus clips (`03300` y `03301`) traen todo el modelo a escala 0.
+- **Color:** todo sale de las capas (la textura es blanca): `layer_colors` y `layer_colors_shiny` de `import_hints.json`, y tonos neutros en `color_fit.json`.
+  Para rehacer el shiny: borrar `palettes/pm0399_shiny.tres`, `build_pokemon_assets.py` e importar.
+- **Máscaras:** `retouch_normal.py --species pm0399` después de `build_pokemon_assets.py`. `bleed` rellena lo que no tiene capa (dejaba motas blancas) y quita restos
+  sueltos: eran los dos puntos claros de la frente que vio Andi. `eye_shade` aclara la mitad de abajo del ojo, como en HOME.
+- **Junto a los PNG de Andi:** cuerpo, cara, hocico, patas y nariz a 0,005 de claridad o menos. Dientes: capa 4 de `body_a` (0,86 en `import_hints.json`).
+  Vientre: comparte capa con la cara, pero en HOME es más apagado; `tint` lo pinta en el albedo. En los PNG la hembra es un poco más saturada; el modelo usa la
+  media de los dos. De cerca, el borde de la cara se ve dentado (máscara de 256 px).
+- **`process/fix_alpha_border=false` en sus `*_lym.png.import`:** el alfa de la máscara es la capa 4, no transparencia. Con `true`, Godot borraba las otras capas
+  junto a los dientes y dejaba píxeles blancos en el borde de las orejas y del hocico. Mirarlo en todo Pokémon que use la capa 4.
+- Caminar 0,40 m/s y correr 2,52 m/s. A 1 casilla en reposo y 2 caminando; caja 0,28 × 0,30 × 0,50 m.
+- **Movimientos:** `take_down`, `super_fang`, `crunch` y `headbutt` (por nivel en Diamante Brillante). En `utils/moves.json` solo está `crunch`.
+- **Evolución:** Bibarel (`pm0400`), nivel 15.
+- Pruebas: `test_follower_bidoof.gd` (y con `-- --female`), `test_follower_rest.gd -- --only pm0399` y `test_follower_position.gd -- --only pm0399`.
+
+## Bibarel (pm0400, 2026-12-29)
+
+- 188 clips a 60 fps, 94 por sexo; materiales `body_a`, `body_b`, `l_eye` y `r_eye`, los mismos para los dos sexos. Sin fuego ni luz propia. El `.glb` coincide
+  con Blender (peor vértice, 0,1 mm): no hizo falta corregir huesos.
+- **Macho y hembra:** dos esqueletos (`pm0400_00_00` y `pm0400_01_00`). En él la parte clara de la cara baja por los lados de la nariz.
+- **Dos juegos de clips:** `00xxx` a cuatro patas (los del mapa) y `10xxx`, como si nadara; la ficha no los usa.
+- **Sin usar:** `fatigue` y `addition_base` van a `null`; sus clips (`03300` y `03301`) traen todo el modelo a escala 0.
+- **Color:** todo sale de las capas: `layer_colors` y `layer_colors_shiny` de `import_hints.json`, medidas contra los PNG de Andi, y tonos neutros en
+  `color_fit.json`. `body_a`: cuerpo, patas de atrás, cara y dientes. `body_b`: cuerpo, hocico con cola y manos, vientre con la franja de la cola, y nariz.
+  El interior de la boca no tiene capa a propósito: su rojo está en la textura. Para rehacer el shiny: borrar `palettes/pm0400_shiny.tres`,
+  `build_pokemon_assets.py`, `retouch_normal.py --species pm0400` e importar.
+- **Ojos por textura:** ver el apartado siguiente.
+- Caminar 0,80 m/s y correr 4,20 m/s. A 2 casillas en reposo y 3 caminando; caja 0,59 × 0,40 × 1,53 m.
+- **Movimientos:** `take_down`, `crunch`, `aqua_jet` y `yawn` (por nivel en Diamante Brillante). En `utils/moves.json` solo está `crunch`.
+- Pruebas: `test_follower_bibarel.gd` (y con `-- --female`), `test_follower_rest.gd -- --only pm0400` y `test_follower_position.gd -- --only pm0400`.
+
+### Ojos por textura (`eye_frames`)
+
+Bibarel no tiene párpados: la textura del ojo trae tres cuadros (abierto, medio y cerrado) y el juego original los cambiaba con datos que el `.blend` no trae,
+así que dormía con los ojos abiertos. `eye_frames` de `import_hints.json` dice qué cuadro toca en cada clip y en qué segundo; al importar,
+`pokemon_post_import.gd` lo convierte en una pista de cada animación (parámetro `eye_frame` de `pokemon_layered.gdshader`), y el pestañeo automático la usa sin
+nada más. Los momentos (pestañeo, dormir y debilitarse) los puse a ojo. Si se cambia, reimportar el `.glb`.
+
+## Shinx (pm0403, 2026-12-30)
+
+- 100 clips a 60 fps, 50 por sexo. Da luz (`visual.light`, 2,5 m, `low`); sin fuego. El `.glb` coincide con Blender (peor vértice, 3,5 mm en un dedo de
+  `sleep01_end`; el resto, menos de 0,001 mm).
+- **Macho y hembra:** dos esqueletos (`pm0403_00_00` y `pm0403_01_00`) con sus materiales (`body_a_00`/`body_b_00` y `body_a_01`/`body_b_01`). Ella tiene el
+  flequillo más corto y los pies de atrás del color del cuerpo. Su textura iba enchufada en `BaseColor` y no en `Albedo`, y salía blanca:
+  `build_pokemon_assets.py` ya mira las dos.
+- **Uñas ocultas:** el modelo trae 8 mallas de uñas (4 por sexo) que en HOME no se ven; están en `hidden_meshes` de `import_hints.json`. El `.blend` no dice
+  cuándo las sacaba el juego original, así que no salen nunca, tampoco al atacar. `build_pokemon_assets.py` conserva lo que se añada a mano en esa lista.
+- **Color:** pintado por zonas en la textura (cuerpo, amarillo, negro y nariz): `P403_NORMAL` y `P403_SHINY` en `retouch_shiny.py`. Los ojos, en `layer_colors` y
+  `layer_colors_shiny` de `import_hints.json`; tonos neutros en `color_fit.json`. Cada zona queda a 0,006 o menos de claridad de los PNG de Andi.
+  La máscara del ojo se importa sin compresión (`compress/mode=0`): con BPTC quedaban bloques grises alrededor del iris.
+- **Ojos:** los párpados son huesos; pestañea y duerme con los ojos cerrados sin `eye_frames`.
+- **Cola:** en `rest01_end` una punta de la estrella entra 6 cm en el suelo un momento; viene así de Blender.
+- Caminar 0,50 m/s y correr 3,04 m/s. A 1 casilla en reposo y 2 caminando; caja 0,43 × 0,30 × 0,67 m.
+- **Movimientos:** `bite`, `spark`, `volt_switch` y `thunder_wave` (por nivel en Diamante Brillante). Ninguno está aún en `utils/moves.json`.
+- Pruebas: `test_follower_shinx.gd` (y con `-- --female`), `test_follower_rest.gd -- --only pm0403` y `test_follower_position.gd -- --only pm0403`.
+
+## Luxio (pm0404, 2026-12-30)
+
+- 96 clips a 60 fps, 48 por sexo. Da luz (`visual.light`, 4,5 m, `medium-high`); sin fuego. El `.glb` coincide con Blender (peor vértice, 6 mm en un dedo durante
+  un fotograma de `run01_loop`; el resto, 0,001 mm o menos). No trae `battlewait`: `wait_battle` queda en `null` en la ficha.
+- **Macho y hembra:** dos esqueletos (`pm0404_00_00` y `pm0404_01_00`) con sus materiales (`body_a_00`/`body_b_00` y `body_a_01`/`body_b_01`). Ella tiene la cresta
+  y la melena más cortas y más azul en los pies de atrás.
+- **Garras ocultas:** 8 mallas (4 por sexo) que no se ven en ninguna de las 4 imágenes de Andi; están en `hidden_meshes` de `import_hints.json` y no salen
+  nunca, tampoco al atacar.
+- **Color:** pintado por zonas en la textura (cuerpo, amarillo, negro y nariz): `P404_NORMAL` y `P404_SHINY` en `retouch_shiny.py`. La boca y los colmillos se dejan
+  como en la textura: con la pintura del negro, los colmillos salían grises. Los ojos, en `import_hints.json`; tonos neutros en `color_fit.json`. Cada zona
+  queda a 0,004 o menos de claridad de los PNG.
+- **Ojos:** los párpados son huesos (giran unos 20°); pestañea y duerme con los ojos cerrados sin `eye_frames`.
+- **Cola:** en `rest01_end` la estrella entra hasta 9 cm en el suelo un momento; viene así de Blender.
+- Caminar 0,60 m/s y correr 3,40 m/s. A 1 casilla en reposo y 2 caminando; caja 0,59 × 0,52 × 1,29 m (macho) y 0,56 × 0,48 × 1,29 m (hembra).
+- **Movimientos:** `bite`, `spark`, `volt_switch` y `roar` (por nivel en Diamante Brillante, hasta el 35). Ninguno está aún en `utils/moves.json`.
+- Pruebas: `test_follower_luxio.gd` (y con `-- --female`), `test_follower_rest.gd -- --only pm0404` y `test_follower_position.gd -- --only pm0404`.
+
+## Luxray (pm0405, 2026-12-30)
+
+- 98 clips a 60 fps, 49 por sexo, con espera de combate. Da luz (`visual.light`, 6,5 m, `medium-high`, fija); sin fuego.
+- **Cola:** en el `.glb` exportado la estrella queda entre 5 y 11 cm fuera de sitio en todos los clips (los huesos `tail_*` no heredan la escala). La copia del
+  proyecto está corregida: `fix_scaled_chain.py -- exported/pm0405.glb <salida> tail_ hips`; después coincide con Blender (0,01 mm o menos). El de `exported/` sigue
+  sin corregir: si se vuelve a copiar, hay que repetirlo.
+- **Macho y hembra:** dos esqueletos (`pm0405_00_00` y `pm0405_01_00`), las mismas texturas y materiales con sufijo `.001` en la hembra, que tiene la melena más
+  corta (1,28 m de alto; el macho, 1,39 m).
+- **Garras ocultas:** 8 mallas que no se ven en ninguna de las 4 imágenes de Andi (`hidden_meshes`); no salen nunca.
+- **Color:** pintado por zonas (`P405_NORMAL` y `P405_SHINY` en `retouch_shiny.py`). Las orejas, su interior y las patas de atrás tienen tono propio: con uno solo
+  por color, las orejas salían oscuras y las patas claras. Boca y colmillos, como en la textura. Zonas a 0,005 o menos de claridad de los PNG (la nariz, 0,009). Medir siempre
+  con los tonos neutros ya puestos en `color_fit.json`: cambian el resultado.
+- **Rugosidad:** la textura de origen trae dos manchas brillantes en un solo lado y un mechón de la muñeca se veía casi blanco; `mirror` en `retouch_normal.py` copia
+  el otro lado. Parte de `textures/`, no del PNG que sale del `.glb`, que lleva la rugosidad en el canal verde.
+- **Ojos:** los párpados son huesos (`left_eyelid`, unos 12°); en estas capas el aro es la 1, el iris la 2 y el rojo la 3.
+- Caminar 0,78 m/s y correr 6,02 m/s.
+- **Movimientos:** `bite`, `spark`, `roar` y `volt_switch` (por nivel en Diamante Brillante, hasta el 35).
+- Pruebas: `test_follower_luxray.gd` (y con `-- --female`), `test_follower_rest.gd -- --only pm0405` y `test_follower_position.gd -- --only pm0405`.
+
+## Dratini (pm0147, 2026-12-30)
+
+- 74 clips a 60 fps: 46 de tierra (`00xxx`, los que usan los roles) y 28 `10xxx`, de agua, sin usar. No trae clips de vuelo (`20xxx`) ni de reposo
+  largo (`rest01_*`): `rest` va a `null`. Un solo modelo para los dos sexos. Sin fuego ni luz.
+- **Repta:** en reposo, andando, corriendo y dormido el cuerpo toca el suelo en todo momento (la prueba lo mide). Caminar 0,49 m/s y correr 2,90 m/s, lo que
+  avanza su hueso raíz. A 1 casilla en reposo y 2 caminando. En `attack02` el cuello entra 7 cm en el suelo: viene así en Blender.
+- `eye01` y `mouth01` solo mueven párpados y mandíbula; sueltos dejan el cuerpo recto en vertical. No es un fallo: se mezclan encima de otro clip.
+- **Color:** pintado por zonas (`P147_NORMAL` y `P147_SHINY` en `retouch_shiny.py`). Vientre, hocico, aletas y bola comparten blanco en la textura y tienen
+  tono propio. En HOME la luz da en la cabeza y deja el tronco en sombra: la piel lleva el tono medio de ambos. En la garganta el blanco tira a lila; con un
+  umbral de croma más bajo (0,02) el borde salía dentado.
+- **Ojos:** los párpados son huesos (`left_upper_eyelid_01`); en estas capas la 1 y la 3 son la pupila y la 2 el iris. Mate (`roughness` 1), si no la pupila se ve gris.
+- **Panel de cajas:** la punta de la cola se recorta por la izquierda, por la regla de altura común.
+- **Movimientos:** `agility`, `slam`, `aqua_tail` y `dragon_rush` (por nivel en Diamante Brillante, hasta el 35).
+- Pruebas: `test_follower_dratini.gd`, `test_follower_rest.gd -- --only pm0147`, `test_follower_position.gd -- --only pm0147` y
+  `test_follower_grass.gd -- --only pm0147`.
+
+## Dragonair (pm0148, 2026-12-30)
+
+- 74 clips a 60 fps, como Dratini: 46 de tierra y 28 `10xxx`, que parecen de agua, sin usar. Sin clips de vuelo ni de reposo largo (`rest` a `null`). Un solo
+  modelo para los dos sexos.
+- **Repta** con el cuerpo siempre apoyado. Caminar 0,79 m/s y correr 2,96 m/s. Mide 1,9 m de alto en reposo; andando se estira 1,3 m por delante de su nodo y
+  2,3 m por detrás.
+- **Luz** (`visual.light`): blanca, 3 m, `medium-low`, no uniforme. Su cabeza llega a la altura mínima de la luz (1,5 m) y de noche la cara salía negra: ahora la luz va
+  siempre 0,65 m o más por encima del hueso de la cabeza (`AboveHead` en `PokemonLight3D.cs`). En reposo, las demás especies con luz ya cumplían.
+- **Línea clara en la cintura vista de lejos:** la costura cae en el borde de la textura y, como se repite, los mipmaps cogían el blanco del borde contrario.
+  `uv_inside` en `import_hints.json` lo evita (opción del shader, apagada por defecto; solo vale si toda la UV está entre 0 y 1). También en Dratini.
+- **Color:** `pm0148_paint` en `retouch_shiny.py`: cuerpo, vientre, alas de la cabeza y cuerno en `body_a`; las tres esferas en `body_b`, con un solo tono y más
+  brillo (`roughness` 0,3). Como en Dratini, la piel lleva el tono medio entre la cabeza iluminada y el tronco en sombra de HOME.
+- **Panel de cajas:** cabe entero en reposo.
+- **Movimientos:** `dragon_tail`, `agility`, `slam` y `aqua_tail` (por nivel en Diamante Brillante, hasta el 35).
+- Pruebas: `test_follower_dragonair.gd`, `test_follower_rest.gd -- --only pm0148` y `test_follower_position.gd -- --only pm0148`, esta última con `--fixed-fps 60`.
+
+## Dragonite (pm0149, 2026-12-30)
+
+- 62 clips a 60 fps: 28 de tierra (`00xxx`) y 34 de vuelo (`20xxx` y `28xxx`). Los de combate y el segundo reposo solo existen volando, así que `idle_2` de tierra va a
+  `null`. Un solo modelo para los dos sexos y un solo par de alas.
+- **Puede elegir** entre volar y caminar (`Docs/seguidor_volador.md`); `fly_height` 0,30 m. Dratini y Dragonair no tienen clips de vuelo: van siempre por tierra y no
+  preguntan, aunque la línea esté apuntada como voladora; al evolucionar, Dragonite ya sale volando.
+- Caminar 1,19 m/s y correr 3,9 m/s, medido en los clips. Sentado (descanso y sueño) la cola baja 10 cm del suelo, igual que en Blender.
+- **Color:** `pm0149_paint` en `retouch_shiny.py`: cuerpo, vientre, interior de las alas, garras y antenas. El cuerpo lleva el tono medio entre la cabeza iluminada y el
+  tronco en sombra de HOME. Sin luz propia.
+- **Submenú Pokémon:** el pie adelantado salía cortado por abajo. `FitVertically` (`PokemonPartyStage.cs`) aleja la cámara lo justo; también arregla Charmander, Charmeleon,
+  Staravia, Mega-Garchomp y Lucario. Prueba para cada Pokémon nuevo: `test_party_stage_fit.gd` (con ventana).
+- **Panel de cajas:** cabe entero en reposo.
+- **Movimientos:** `dragon_tail`, `agility`, `slam` y `aqua_tail` (por nivel en Diamante Brillante, hasta el 35).
+- Pruebas: `test_follower_dragonite.gd`, `test_follower_flight.gd`, `test_flying_lines.gd`, `test_follower_rest.gd` y `test_follower_position.gd` con `--only pm0149`.
 
 ## Reglas para todo Pokémon nuevo (Andi, 15-12-2026)
 

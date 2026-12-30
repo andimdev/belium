@@ -46,6 +46,9 @@ func _run(args: PackedStringArray) -> void:
 	var clock := current_scene.get_node(^"Sky/TimeOfDay") as TimeOfDay
 	clock.system_sync = false
 	clock.game_time_enabled = false
+	var clima := root.get_node_or_null(^"Clima")	# si no, vuelve a poner su hora en cada fotograma
+	if clima != null:
+		clima.process_mode = Node.PROCESS_MODE_DISABLED
 	clock.current_time = 22.0
 	var at := _arg(args, "--at", "58,88").split_floats(",")
 	var p := player.global_position
@@ -98,7 +101,7 @@ func _run(args: PackedStringArray) -> void:
 	print("controladores de luces del mapa: ", controllers.size())
 	light.set(&"_uniform", true)	# para comparar sin parpadeo
 	await _frames(2)
-	own = float(light.get(&"CurrentEnergy"))
+	own = _level(light)
 	await _cross(clock, light, controllers, own, 6.99, 7.0, false)
 	await _cross(clock, light, controllers, own, 17.99, 18.0, true)
 
@@ -108,7 +111,7 @@ func _run(args: PackedStringArray) -> void:
 	for i in hours.size():
 		clock.current_time = hours[i]
 		await create_timer(2.0).timeout
-		_check(bool(light.get(&"IsLit")) and is_equal_approx(float(light.get(&"CurrentEnergy")), own), "a las %.1f alumbra igual" % hours[i])
+		_check(bool(light.get(&"IsLit")) and absf(_level(light) / own - 1.0) < 0.001, "a las %.1f alumbra igual" % hours[i])
 		sheet.blit_rect(await _photo(follower), Rect2i(Vector2i.ZERO, CROP), Vector2i(i * CROP.x, CROP.y))
 		light.process_mode = Node.PROCESS_MODE_DISABLED	# parado, para poder apagarla a mano
 		omni.visible = false
@@ -119,6 +122,11 @@ func _run(args: PackedStringArray) -> void:
 	sheet.save_png(OUT + "/horas.png")
 	print("Luz en el mapa: %d correctas, %d fallos" % [_ok, _fail])
 	quit(0 if _fail == 0 else 1)
+
+
+## Intensidad sin contar la altura: la luz sigue a la cabeza (Dragonair), que se mece al respirar.
+func _level(light: Node3D) -> float:
+	return float(light.get(&"CurrentEnergy")) / sqrt(float(light.get(&"_height")))
 
 
 func _frames(n: int) -> void:
@@ -135,7 +143,7 @@ func _cross(clock: TimeOfDay, light: Node3D, controllers: Array, full: float, be
 	var start := Time.get_ticks_usec()
 	while Time.get_ticks_usec() - start < 1600000:
 		await process_frame
-		worst = maxf(worst, absf((float(light.get(&"CurrentEnergy")) if bool(light.get(&"IsLit")) else 0.0) / full - 1.0))
+		worst = maxf(worst, absf((_level(light) if bool(light.get(&"IsLit")) else 0.0) / full - 1.0))
 	print("  %.2f → %.2f: cambio máximo de la luz del Pokémon %.4f" % [before, after, worst])
 	_check(bool(controllers[0].call(&"is_layer_enabled", "night_lights")) == on, "las luces del mapa cambian a las %.2f" % after)
 	_check(worst < 0.001, "la del Pokémon no cambia a las %.2f" % after)

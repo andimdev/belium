@@ -4,7 +4,7 @@ extends SceneTree
 ## Por especie: si tiene pestañeo (pistas de párpados que se mueven), que cierre los párpados encima de la animación
 ## de reposo (comparado con una copia sin pestañeo), que salga solo y que no pestañee durante idle.
 
-const SPECIES := ["pm0001", "pm0002", "pm0003", "pm0004", "pm0005", "pm0006", "pm0007", "pm0008", "pm0009", "pm0350", "pm0376", "pm0407", "pm0442", "pm0443", "pm0444", "pm0445", "pm0448", "pm0468", "pm0175", "pm0176", "pm0406", "pm0315", "pm0349", "pm0487", "pm0003_51", "pm0006_51", "pm0006_52", "pm0009_51"]
+const SPECIES := ["pm0001", "pm0002", "pm0003", "pm0004", "pm0005", "pm0006", "pm0007", "pm0008", "pm0009", "pm0147", "pm0148", "pm0149", "pm0350", "pm0376", "pm0407", "pm0442", "pm0443", "pm0444", "pm0445", "pm0448", "pm0468", "pm0175", "pm0176", "pm0403", "pm0404", "pm0405", "pm0406", "pm0315", "pm0349", "pm0487", "pm0003_51", "pm0006_51", "pm0006_52", "pm0009_51"]
 var _ok := 0
 var _fail := 0
 

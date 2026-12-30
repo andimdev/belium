@@ -93,7 +93,10 @@ func _jobs() -> Array:
 	for name in DirAccess.get_files_at("res://Resources/Pokemon/species"):
 		if not name.ends_with(".json") or name.begins_with("_"):
 			continue
-		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://Resources/Pokemon/species/" + name))
+		var text := FileAccess.get_file_as_string("res://Resources/Pokemon/species/" + name)
+		if text.strip_edges().is_empty():	# ficha creada y aún sin rellenar
+			continue
+		var data: Variant = JSON.parse_string(text)
 		if not data is Dictionary or not (data as Dictionary).has("visual"):
 			continue
 		var id := name.get_basename()

@@ -1,0 +1,101 @@
+{
+  "format_version": 1,
+  "species_id": "pm0399",
+  "national_dex": 399,
+  "regional_dex": null,
+  "display_name": "Bidoof",
+
+  "species": {
+    "types": ["normal"],
+    "base_stats": { "hp": 59, "attack": 45, "defense": 40, "special_attack": 35, "special_defense": 40, "speed": 31 },
+    "abilities": { "normal": ["simple", "unaware"], "hidden": "moody" },
+    "growth_rate": "medium",
+    "base_exp_yield": 50,
+    "ev_yield": { "hp": 1 },
+    "catch_rate": 255,
+    "base_friendship": 70,
+    "gender_ratio_female": 0.5,
+    "egg_groups": ["field", "water_1"],
+    "egg_cycles": 16,
+    "wild_held_items": [],
+    "evolves_from": null,
+    "evolutions": [
+      { "species_id": "pm0400", "method": "level", "when": { "level": 15 } }
+    ]
+  },
+
+  "learnset": {
+    "evolution": null,
+    "level_up": [],
+    "tm": [],
+    "egg": [],
+    "tutor": []
+  },
+
+  "hm": {
+    "can_fly": false,
+    "can_surf": true,
+    "can_break_rock": true,
+    "can_cut_bush": true,
+    "can_hike": true,
+    "can_use_cascade": false,
+    "can_use_strength": true,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
+  "pokedex": {
+    "category": "Pokémon Gran Ratón",
+    "description": "Un estudio comparativo reveló que los incisivos de Bidoof crecen a la misma velocidad que los de Rattata.",
+    "model_differences": "Las hembras cuentan con 3 rizos en su parte trasera, los machos cuentan con 5.",
+    "height_m": 0.5,
+    "weight_kg": 20,
+    "habitat": null
+  },
+
+  "visual": {
+    "gender_differences": true,
+    "model_variants": { "male": 0, "female": 1 },
+    "animations": {
+      "wait":             "defaultwait01_loop",
+      "wait_battle":      null,
+      "idle_1":           null,
+      "idle_2":           null,
+      "turn_left":        "turn_l090",
+      "turn_right":       "turn_r090",
+      "walk":             "walk01_loop",
+      "run":              "run01_loop",
+      "strafe":           "strife_r180_loop",
+      "step_out":         { "start": "stepout01_start", "loop": "stepout01_loop", "end": "stepout01_end" },
+      "jump_up":          { "start": "jumpup01_start", "loop": "jumpup01_loop" },
+      "jump_down":        { "start": "jumpdown01_start", "loop": "jumpdown01_loop", "end": "land02" },
+      "sleep":            { "start": "sleep01_start", "loop": "sleep01_loop", "end": "sleep01_end" },
+      "eat":              { "start": "eat01_start", "loop": "eat01_loop", "end": "eat01_end" },
+      "rest":             null,
+      "fatigue":          null,
+      "roar":             "roar01",
+      "refresh":          null,
+      "attack_1":         "attack01",
+      "attack_2":         "attack02",
+      "range_attack":     { "start": "rangeattack01_start", "loop": "rangeattack01_loop", "end": "rangeattack01_end" },
+      "range_charge":     { "start": "rangeattack02_start", "loop": "rangeattack02_loop", "end": "rangeattack02_end" },
+      "rush_charge":      { "start": "rushcharge_start", "loop": "rushcharge_loop" },
+      "rush":             { "start": "rush_start", "loop": "rush_loop" },
+      "rush_land":        { "start": "rushland_start", "loop": "rushland_loop", "end": "rushland_end" },
+      "damage":           { "start": "damage01_start", "loop": "damage01_loop", "end": "damage01_end" },
+      "damage_effective": null,
+      "stun":             { "start": "stun01_start", "loop": "stun01_loop", "end": "stun01_end" },
+      "faint":            { "start": "down01_start", "loop": "down01_loop", "end": "down01_end" },
+      "glad":             "glad01",
+      "notice":           "notice01",
+      "hate":             null,
+      "eye":              "eye01",
+      "iris":             "iris01",
+      "mouth":            "mouth01",
+      "addition_base":    null
+    },
+    "overworld": { "scale": 1.0, "follow": true, "movement": "ground", "ground_offset": 0.0, "walk_speed": 0.40, "run_speed": 2.52 },
+    "battle":    { "scale": 1.0, "enemy_max_height_px": 220, "player_max_height_px": 260, "position": [0, 0, 0] },
+    "menu":      { "camera_distance": 3.0, "camera_height": 1.2, "rotation_y": 20 }
+  }
+}

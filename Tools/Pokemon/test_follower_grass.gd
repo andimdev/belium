@@ -1,10 +1,14 @@
 extends SceneTree
 ## Prueba: el Pokémon seguidor pisa la hierba alta (GrassInteraction3D + IGrassActor) en un mundo vacío.
-##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_grass.gd
-## La hierba se pone a mano (AddGrassTuft), sin Terrain3D. Usa el seguidor de la partida real sin escribir nada.
+##   GODOT --headless --path . -s res://Tools/Pokemon/test_follower_grass.gd [-- --only pm0147]
+## La hierba se pone a mano (AddGrassTuft), sin Terrain3D. Usa el seguidor de la partida real sin escribir nada, siempre andando
+## (volando no deja pisadas), o la especie de --only en una copia.
 
+const Party := preload("res://Tools/Pokemon/flight_party.gd")
+const COPY := "user://_test_grass"
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const GRASS_SCRIPT := "res://Source/World/Vegetation/GrassInteraction3D.cs"
+var _real_dir := ""
 var _ok := 0
 var _fail := 0
 
@@ -25,6 +29,15 @@ func _check(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
+	var partida := root.get_node(^"Partida")
+	var args := OS.get_cmdline_user_args()
+	if "--only" in args:
+		_real_dir = str(partida.call(&"GetSaveDirectory"))
+		var error := Party.make(partida, COPY, [args[args.find("--only") + 1]])
+		_check(error.is_empty() and bool(partida.call(&"SetFollower", "test0000")), "copia de la partida (%s)" % error)
+	for p: Dictionary in partida.call(&"GetPartySummary"):
+		if str(p["uid"]) == str(partida.call(&"GetFollower")):
+			partida.call(&"SetSpeciesFlying", str(p["species"]), false)	# solo en memoria: no se guarda
 	var world := Node3D.new()
 	root.add_child(world)
 	var camera := Camera3D.new()
@@ -89,5 +102,7 @@ func _run() -> void:
 
 
 func _finish() -> void:
+	if not _real_dir.is_empty():
+		Party.restore(root.get_node(^"Partida"), COPY, _real_dir)
 	print("Hierba del seguidor: %d correctas, %d fallos" % [_ok, _fail])
 	quit(0 if _fail == 0 else 1)

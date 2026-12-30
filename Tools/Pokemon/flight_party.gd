@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Los que pueden elegir: especie, con _forma o _female.
 const FLYERS := ["pm0396", "pm0396_female", "pm0397", "pm0397_female", "pm0398", "pm0398_female", "pm0398_51", "pm0006", "pm0006_51", "pm0006_52",
-	"pm0445", "pm0445_female", "pm0445_51", "pm0376", "pm0487"]
+	"pm0445", "pm0445_female", "pm0445_51", "pm0376", "pm0487", "pm0149"]
 
 
 static func species_of(key: String) -> String:
@@ -34,6 +34,7 @@ static func make(partida: Node, folder: String, keys: Array, changes := {}) -> S
 		party.append(pokemon)
 	data["character"]["party"] = party
 	data["character"]["follower"] = "test0000"
+	data["character"]["flying_lines"] = []	# lo que el jugador haya elegido en su partida no cuenta: se empieza en tierra
 	(data["character"] as Dictionary).merge(changes, true)
 	return write(partida, folder, data)
 

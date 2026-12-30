@@ -32,6 +32,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": true,
+    "can_break_rock": true,
+    "can_cut_bush": true,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": true,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Pingüino",
     "description": "Como cada uno se considera el más importante, jamás podrán formar un grupo.",

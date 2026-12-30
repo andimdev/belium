@@ -32,6 +32,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": false,
+    "can_cut_bush": true,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": false,
+    "can_clear_fog": false,
+    "can_use_flash": true
+  },
+
   "pokedex": {
     "category": "Pokémon Lagartija",
     "description": "La llama de la punta de su cola indica su salud. Si Charmander está sano, arderá con más fuerza.",

@@ -9,7 +9,7 @@ const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const MAP := "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn"
 const Contact := preload("res://Tools/Pokemon/test_follower_contact.gd")
 ## Especie → [tiene idle, tiene sleep]
-const CASES := {"pm0390": [true, true], "pm0396": [true, true], "pm0397": [true, true], "pm0398": [true, true], "pm0442": [true, true], "pm0350": [true, true], "pm0407": [false, true], "pm0009_51": [false, false]}
+const CASES := {"pm0390": [true, true], "pm0396": [true, true], "pm0397": [true, true], "pm0398": [true, true], "pm0399": [false, true], "pm0400": [false, true], "pm0403": [true, true], "pm0404": [true, true], "pm0405": [true, true], "pm0147": [true, true], "pm0148": [true, true], "pm0149": [true, true], "pm0442": [true, true], "pm0350": [true, true], "pm0407": [false, true], "pm0009_51": [false, false]}
 
 var _ok := 0
 var _fail := 0

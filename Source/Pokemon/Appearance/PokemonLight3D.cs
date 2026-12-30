@@ -35,6 +35,12 @@ public partial class PokemonLight3D : Node3D
 	private const float HeightOfArea = 0.35f;
 	private const float MinHeight = 1.5f;
 	private const float MaxHeight = 3.2f;
+	/// <summary>
+	/// Lo mínimo por encima del hueso de la cabeza: en un Pokémon alto con un área pequeña (Dragonair) la luz quedaba a la altura
+	/// de los ojos y la cara salía negra de noche.
+	/// </summary>
+	private const float AboveHead = 0.65f;
+	private const float HeightSmoothSeconds = 0.35f;	// la cabeza se balancea; la luz no
 
 	/// <summary>
 	/// Marca de esta luz para <c>character_sprite_lit.gdshader</c> (POKEMON_LIGHT_MARK = 2 × este valor), que así aclara menos al
@@ -72,6 +78,9 @@ public partial class PokemonLight3D : Node3D
 	private readonly List<MeshInstance3D> _meshes = new();
 	private IReadOnlyList<PokemonFlame3D> _fires;
 	private Node3D _model;
+	private Skeleton3D _skeleton;
+	private int _head = -1;
+	private float _height;	// de la luz sobre el suelo; 0 = aún sin poner
 	private OmniLight3D _light;
 	private float _energy;
 	private float _area;
@@ -111,7 +120,9 @@ public partial class PokemonLight3D : Node3D
 		_fires = fires;
 		_area = data.AreaMeters;
 		_uniform = data.IsUniform;
-		if (!Strengths.TryGetValue(data.Strength, out _energy))
+		// "medium-low" y "medium-high" son otra forma de escribir "mid-low" y "mid-high".
+		string strength = (data.Strength ?? "").Replace("medium-", "mid-");
+		if (!Strengths.TryGetValue(strength, out _energy))
 		{
 			_energy = Strengths["medium"];
 			GD.PushWarning($"PokemonLight3D: visual.light.strength «{data.Strength}» no existe ({string.Join(", ", Strengths.Keys)}); se usa medium.");
@@ -129,6 +140,17 @@ public partial class PokemonLight3D : Node3D
 		}
 		foreach (Node node in model.FindChildren("*", "MeshInstance3D", true, false))
 			_meshes.Add((MeshInstance3D)node);
+		foreach (Node node in model.FindChildren("*", "Skeleton3D", true, false))
+		{
+			var skeleton = (Skeleton3D)node;
+			int head = skeleton.FindBone("head");
+			if (head < 0)
+				head = skeleton.FindBone("Head");
+			if (head < 0 || (_head >= 0 && !skeleton.Visible))
+				continue;
+			_skeleton = skeleton;
+			_head = head;
+		}
 		_time = GD.Randf() * 200f;
 		_light = new OmniLight3D
 		{
@@ -182,6 +204,7 @@ public partial class PokemonLight3D : Node3D
 		if (!_light.Visible)
 			return;
 
+		UpdateHeight((float)delta);
 		float reach = PlaceLight();
 		float flicker = 1f;
 		float mix = 0.3f;
@@ -193,9 +216,9 @@ public partial class PokemonLight3D : Node3D
 		}
 		float energy = _energy * flicker * _shown;
 		// Más alta alumbra menos el suelo que tiene debajo: con esto, el mismo strength brilla igual con 2 m que con 12 m.
-		_light.LightEnergy = energy * Mathf.Sqrt(AreaHeight);
+		_light.LightEnergy = energy * Mathf.Sqrt(_height);
 		// El radio se mide en el suelo: la luz está en alto y su esfera tiene que ser algo mayor.
-		_light.OmniRange = new Vector2(reach, AreaHeight).Length() * Mathf.Lerp(1f, flicker, 0.25f);
+		_light.OmniRange = new Vector2(reach, _height).Length() * Mathf.Lerp(1f, flicker, 0.25f);
 		_light.LightColor = _mainColor.Lerp(_secondColor, mix);
 	}
 
@@ -212,6 +235,18 @@ public partial class PokemonLight3D : Node3D
 
 	private float AreaHeight => Mathf.Clamp(_area * HeightOfArea, MinHeight, MaxHeight);
 
+	/// <summary>La altura de su área o, si la cabeza llega cerca, algo por encima de ella.</summary>
+	private void UpdateHeight(float delta)
+	{
+		float goal = AreaHeight;
+		if (_head >= 0 && IsInstanceValid(_skeleton))
+		{
+			float head = (_skeleton.GlobalTransform * _skeleton.GetBoneGlobalPose(_head).Origin).Y - _model.GlobalPosition.Y;
+			goal = Mathf.Clamp(head + AboveHead, AreaHeight, MaxHeight);
+		}
+		_height = _height <= 0f ? goal : Mathf.Lerp(_height, goal, 1f - Mathf.Exp(-delta / HeightSmoothSeconds));
+	}
+
 	/// <summary>Pone el foco encima del Pokémon y devuelve hasta dónde alumbra el suelo, en metros.</summary>
 	private float PlaceLight()
 	{
@@ -224,7 +259,7 @@ public partial class PokemonLight3D : Node3D
 			float distance = new Vector2(ahead.X, ahead.Z).Length();
 			reach += Mathf.Min(distance * ReachShare, _area * MaxExtraOfArea);
 		}
-		_light.GlobalPosition = ground + Vector3.Up * AreaHeight;
+		_light.GlobalPosition = ground + Vector3.Up * _height;
 		return reach;
 	}
 

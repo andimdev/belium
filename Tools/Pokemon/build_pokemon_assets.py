@@ -87,6 +87,8 @@ def write_material(pid, mat_name, group, path, mirrored=False):
                      ("specular_texture", "SpecularMaskMap")):
         p = img(ins, key)
         if p: tex[uni] = p
+    if "albedo_texture" not in tex and img(ins, "BaseColor"):  # la textura enchufada en BaseColor y Albedo en blanco (hembra de pm0403)
+        tex = {"albedo_texture": img(ins, "BaseColor"), **tex}
     ext = [f'[ext_resource type="Shader" path="{SHADER}" id="1_shader"]']
     params = []
     for i, (uni, png) in enumerate(tex.items()):
@@ -114,6 +116,8 @@ def write_material(pid, mat_name, group, path, mirrored=False):
     params.append(f"shader_parameter/roughness = {1.0 if isinstance(rough, dict) else float(rough):.4f}")
     params.append(f"shader_parameter/metallic = {1.0 if isinstance(metal, dict) else float(metal):.4f}")
     if "specular_texture" in tex: params.append(f"shader_parameter/specular = {float(read_hints(pid).get('specular', {}).get(mat_name, 1.0))}")  # la máscara es el valor entero; "specular" de import_hints.json lo baja
+    if mat_name in read_hints(pid).get("uv_inside", []):  # la textura no se repite en su borde (pm0148)
+        params.append("shader_parameter/uv_inside = true")
     params += kept_params(path)
     body = (f'[gd_resource type="ShaderMaterial" load_steps={len(ext) + 1} format=3]\n\n' + "\n".join(ext) +
             f'\n\n[resource]\nresource_name = "{mat_name}"\nrender_priority = 0\nshader = ExtResource("1_shader")\n' +
@@ -265,7 +269,7 @@ for pid, glb in find_glbs().items():
                                          groups[0].get("half_mirrored") or mirrored_color(info))
         mapping[name] = res
         if has_layers: layered.append((name, ins))
-    hidden = data.get("hidden_meshes", [])
+    hidden = list(dict.fromkeys(data.get("hidden_meshes", []) + read_hints(pid).get("hidden_meshes", [])))  # y las ocultas a mano (látigos de pm0001, uñas de pm0403)
     hints = {**read_hints(pid), "hidden_meshes": hidden}  # conserva "layer_colors"
     with open(os.path.join(pdir, "import_hints.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(hints, f, indent=1)

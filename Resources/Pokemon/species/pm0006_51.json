@@ -51,7 +51,7 @@
       "area_m": 5.5,
       "strength": "high",
       "colors": ["blue", "white"],
-      "is_uniform": false
+      "is_uniform": true
     },
     "animations": {
       "wait":             "battlewait01_loop",

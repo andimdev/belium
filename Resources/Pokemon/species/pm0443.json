@@ -34,9 +34,22 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": true,
+    "can_cut_bush": false,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": true,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Terrascualo",
     "description": "Ataca usando su enorme boca y, con lo torpe que es, también se suele dañar con sus potentes ataques.",
+    "model_differences": "El macho tiene un corte triangular en la aleta dorsal.",
     "height_m": 0.7,
     "weight_kg": 20.5,
     "habitat": "caverna_profunda"

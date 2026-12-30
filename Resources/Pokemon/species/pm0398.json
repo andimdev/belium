@@ -30,9 +30,22 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": true,
+    "can_surf": false,
+    "can_break_rock": true,
+    "can_cut_bush": true,
+    "can_hike": true,
+    "can_use_cascade": false,
+    "can_use_strength": true,
+    "can_clear_fog": true,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Depredador",
     "description": "Jamás deja de atacar, aunque le hayan herido. Le preocupa mucho la forma de su cresta.",
+    "model_differences": "En los machos el plumaje color gris se extiende más por la frente.",
     "height_m": 1.2,
     "weight_kg": 24.9,
     "habitat": null

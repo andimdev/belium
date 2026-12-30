@@ -30,6 +30,7 @@ Clips de los `.glb` del proyecto, leídos el 2026-12-29. Los de vuelo empiezan p
 | Gible | Garchomp, Mega-Garchomp | Gible, Gabite |
 | Metagross | Metagross | (Beldum y Metang aún no están en el juego) |
 | Giratina | Forma Modificada | |
+| Dratini | Dragonite | Dratini, Dragonair |
 
 - **Solo tienen clips de vuelo, sin ninguno en tierra:** Togekiss, Darkrai, Mega-Darkrai, Mega-Garchomp Z y Giratina Forma Origen. No se les aplica: flotan siempre.
 - **Togetic** es de tipo volador, pero su modelo no trae un juego de vuelo aparte.
@@ -75,7 +76,7 @@ elegir (`PokemonVisualData.CanFly`), sea del tipo que sea. Lo que no trae (salto
 | Staraptor | 0,90 | | Mega-Garchomp | 0,85 |
 | Charizard | 0,25 | | Metagross | 0,50 |
 | Mega-Charizard X | 0,50 | | Giratina (Modificada) | 0,45 |
-| Mega-Staraptor | 1,45 | | | |
+| Mega-Staraptor | 1,45 | | Dragonite | 0,30 |
 
 La de cada uno sale de lo que bajan sus alas, manos y cola en los clips de vuelo. Mucho más alto, desde la cámara del mapa empieza a tapar a Cynthia cuando ella
 camina hacia arriba. Giratina ya la tapa en parte, también en tierra, por su tamaño.
@@ -114,7 +115,7 @@ modelo, y con él su sombra, luz, llama, humo y reflejo.
 
 | Prueba | Qué mira |
 |---|---|
-| `Tools/Pokemon/test_follower_flight.gd` (`--headless --fixed-fps 60`, `-- --part 0/5`) | Los 11, macho y hembra si difieren: pregunta, «No», «Sí», despegar, andar, girar, correr, parar, rugir, desnivel, dormir, bajar. Y 6 que no deben preguntar |
+| `Tools/Pokemon/test_follower_flight.gd` (`--headless --fixed-fps 60`, `-- --part 0/5`) | Los 12, macho y hembra si difieren: pregunta, «No», «Sí», despegar, andar, girar, correr, parar, rugir, desnivel, dormir, bajar. Y los que no deben preguntar, también con su línea apuntada como voladora (Dratini, Dragonair) |
 | `Tools/Pokemon/test_follower_contact.gd -- --only pmXXXX_flying` (`--fixed-fps 60`) | Volando no toca a Cynthia |
 | `Tools/Pokemon/test_follower_position.gd -- --only pmXXXX_flying` (`--fixed-fps 60`) | Se aparta, espera la media vuelta y mira hacia donde va |
 | `Tools/Pokemon/test_flight_ui.gd` | En el mapa, con Enter y F: textos, opciones, mote, menú |

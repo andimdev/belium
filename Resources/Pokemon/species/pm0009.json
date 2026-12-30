@@ -30,6 +30,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": true,
+    "can_break_rock": true,
+    "can_cut_bush": false,
+    "can_hike": true,
+    "can_use_cascade": true,
+    "can_use_strength": true,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Armazón",
     "description": "Los chorros de agua que lanza por los tubos de su caparazón pueden atravesar el acero.",

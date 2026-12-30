@@ -32,6 +32,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": false,
+    "can_cut_bush": false,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": false,
+    "can_clear_fog": false,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Hojita",
     "description": "La concha de su espalda es de tierra. Si está sano, la concha de Turtwig debería estar húmeda.",

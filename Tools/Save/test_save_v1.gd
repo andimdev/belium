@@ -148,7 +148,7 @@ func _check_seed_boxes(data: Dictionary, seed: Dictionary) -> void:
 			if p != null:
 				found.append(p.uid)
 				own = own and p.original_trainer.secret_trainer_id == data.character.secret_trainer_id
-	_check(found == expected and found.size() == 45, "los %d Pokémon de las cajas de la semilla, en orden" % found.size())
+	_check(found == expected and found.size() == 53, "los %d Pokémon de las cajas de la semilla, en orden" % found.size())
 	_check(own, "todos con el entrenador de la partida nueva")
 	var uids := {}
 	for uid: String in found + [data.character.party[0].uid]:

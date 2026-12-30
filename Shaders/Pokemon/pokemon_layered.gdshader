@@ -62,6 +62,10 @@ uniform bool uv_mirror_wrap = false;
 /// brillo la usan y el resto lee la UV directa (cuerpos con «mirrorTexture» en albedo/lym, p. ej. pm0315).
 uniform bool uv_remap_surface_maps = true;
 
+/// La textura no se repite: cerca de su borde, los mipmaps no mezclan el color del borde contrario (línea blanca en la cintura de pm0148).
+/// Solo para mallas con toda la UV entre 0 y 1. Se pone en import_hints.json, «uv_inside».
+uniform bool uv_inside = false;
+
 group_uniforms layers;
 /// true en el cuerpo (capa = albedo × color), false en los ojos (capa = color).
 uniform bool multiply_layers = true;
@@ -106,6 +110,8 @@ instance uniform vec4 scene_ambient = vec4(0.0, 0.0, 0.0, 1.0);
 instance uniform vec4 fit_1 = vec4(0.0);
 instance uniform vec4 fit_2 = vec4(0.0);
 instance uniform vec4 fit_3 = vec4(0.0);
+/// Cuadro del ojo en su atlas (abierto, medio, cerrado), en UV de Blender. Lo mueven las animaciones: import_hints.json, "eye_frames".
+instance uniform vec2 eye_frame = vec2(0.0);
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 varying flat vec3 ambient_gain;	// corrección del ambiente, por canal
@@ -192,7 +198,7 @@ vec2 remap_uv(vec2 uv) {
 		float edge = clamp(max(0.5 / float(textureSize(albedo_texture, 0).x), fwidth(uv.x * uv_scale.x)), 0.0, 0.05);
 		b.x = clamp(b.x, edge, 1.0 - edge);
 	}
-	b += uv_offset;
+	b += uv_offset + eye_frame;
 	if (uv_mirror_wrap) {
 		b = abs(b - 2.0 * round(b * 0.5));
 	}
@@ -226,6 +232,10 @@ void fragment() {
 	vec2 dx = dFdx(uv);
 	vec2 dy = dFdy(uv);
 	limit_stretch(vec2(textureSize(layer_mask, 0)), dx, dy);
+	if (uv_inside) {
+		vec2 margin = min(abs(dx) + abs(dy), vec2(0.25));
+		uv = clamp(uv, margin, 1.0 - margin);
+	}
 	vec2 suv = uv_remap_surface_maps ? uv : UV;
 	vec3 base = textureGrad(albedo_texture, uv, dx, dy).rgb * base_tint.rgb;
 	vec4 layers = clamp(textureGrad(layer_mask, uv, dx, dy) * layer_mask_gain, 0.0, 1.0);

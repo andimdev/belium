@@ -32,9 +32,22 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": false,
+    "can_surf": false,
+    "can_break_rock": false,
+    "can_cut_bush": true,
+    "can_hike": false,
+    "can_use_cascade": false,
+    "can_use_strength": false,
+    "can_clear_fog": true,
+    "can_use_flash": false
+  },
+
   "pokedex": {
     "category": "Pokémon Estornino",
     "description": "Son conscientes de su debilidad, así que siempre viven en grupo. Si se encuentran solos, lloran a gritos.",
+    "model_differences": "En los machos el plumaje color gris se extiende más por la frente.",
     "height_m": 0.6,
     "weight_kg": 15.5,
     "habitat": null

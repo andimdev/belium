@@ -90,7 +90,9 @@ func _first_steps(action: StringName) -> void:
 	var streak := 0.0
 	var worst := 0.0
 	var travelled := 0.0
-	while Time.get_ticks_msec() - begin < 3200:
+	# A la izquierda el jugador da media vuelta y el Pokémon espera un segundo antes de seguirlo.
+	var span := 4200 if action == &"move_left" else 3200
+	while Time.get_ticks_msec() - begin < span:
 		await process_frame
 		var now := Time.get_ticks_msec()
 		var moved := _follower.global_position - last

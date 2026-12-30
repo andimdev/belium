@@ -13,6 +13,9 @@ POÉKDEX NACIONAL
 - 0008 Wartortle
 - 0009 Blastoise
 - 0009_51 Mega-Blastoise
+- 0147 Dratini
+- 0148 Dragonair
+- 0149 Dragonite
 - 0175 Togepi
 - 0176 Togetic
 - 0315 Roselia
@@ -33,6 +36,11 @@ POÉKDEX NACIONAL
 - 0397 Staravia
 - 0398 Staraptor
 - 0398_51 Mega-Staraptor
+- 0399 Bidoof
+- 0400 Bibarel
+- 0403 Shinx
+- 0404 Luxio
+- 0405 Luxray
 - 0406 Budew
 - 0407 Roserade
 - 0442 Spiritomb

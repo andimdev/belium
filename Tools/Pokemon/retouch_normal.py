@@ -23,17 +23,22 @@
 #   trim      Relleno de la máscara *_lym.png recortado: dentro de `box` (px: x0, y0, x1, y1) solo se queda lo que usan las mallas de `mesh`, con
 #             1 px de margen; el resto pasa a `fill` (el color de alrededor). De lejos, los mipmaps mezclan el relleno con las islas UV vecinas y
 #             salen líneas de otro color. Lee la UV del .glb.
+#   mirror    Rugosidad: quita las manchas brillantes que solo están en un lado de una textura simétrica, copiando el otro.
 #   zones     Cada zona de color de la textura pintada con su color de HOME ya corregido por la luz, con la misma función que el shiny
 #             (`paint` y `colors`, en retouch_shiny.py). Para texturas con más zonas que los 3 tonos de color_fit.json.
 #             `source`: parte de otro PNG del .glb cuando el .blend no trae esa textura (la cara de la hembra de pm0396).
 #   pad       Normal del .glb: rellena hacia fuera el margen de las islas UV de un material con lo de dentro. Si el margen trae un bisel de otra
 #             cara, se filtra por el borde y un metal pulido lo convierte en una línea de puntos blancos.
 #   roughen   Rugosidad mínima de un material donde su mapa de metal (`metal`) es blanco: sin filos quemados. Lo no metálico no cambia.
+#   bleed     Máscara *_lym.png: lo que no tiene capa (salvo el interior de lo que la malla usa así, como los dientes) toma el color más cercano. Si queda en negro (sin capa) y el albedo es
+#             blanco, los mipmaps y la compresión dejan motas y líneas blancas en las juntas. Lee la UV del .glb.
+#   eye_shade Ojo de un solo color con la mitad de abajo más clara, como en HOME: canal `iris` de la máscara de 0 a 1 entre las filas `rows` (0-1).
+#   tint      Pinta el albedo de `color` donde la máscara lleva la capa `layer`, solo entre las filas `rows` (0-1). Para albedos blancos: multiplica la capa.
 # Necesita numpy y Pillow.
 import argparse, json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from retouch_shiny import ROOT, to_ok, from_ok, step, pm0388_paint, P388_NORMAL, pm0389_paint, P389_NORMAL, pm0390_paint, P390_NORMAL, pm0391_paint, P391_NORMAL, pm0392_paint, P392_NORMAL, pm0393_paint, P393_NORMAL, pm0394_paint, P394_NORMAL, pm0395_paint, P395_NORMAL, pm0396_paint, P396_NORMAL, pm0397_paint, P397_NORMAL, pm0398_paint, P398_NORMAL
+from retouch_shiny import ROOT, to_ok, from_ok, step, pm0388_paint, P388_NORMAL, pm0389_paint, P389_NORMAL, pm0390_paint, P390_NORMAL, pm0391_paint, P391_NORMAL, pm0392_paint, P392_NORMAL, pm0393_paint, P393_NORMAL, pm0394_paint, P394_NORMAL, pm0395_paint, P395_NORMAL, pm0396_paint, P396_NORMAL, pm0397_paint, P397_NORMAL, pm0398_paint, P398_NORMAL, pm0403_paint, P403_NORMAL, pm0404_paint, P404_NORMAL, pm0405_paint, P405_NORMAL, pm0147_paint, P147_NORMAL, pm0148_paint, P148_NORMAL, pm0149_paint, P149_NORMAL
 
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")  # «→» no existe en cp1252
 
@@ -137,6 +142,43 @@ SPECIES = {
     },
     "pm0397": {
         "zones": [{"texture": f"pm0397_{t}_alb.png", "paint": pm0397_paint, "colors": P397_NORMAL} for t in ("00_00_body_a", "01_00_body_a", "00_00_body_b")],
+    },
+    "pm0403": {
+        "zones": [{"texture": f"pm0403_{t}_alb.png", "paint": (lambda lab, colors, head=t[-1] == "a": pm0403_paint(lab, colors, head)), "colors": P403_NORMAL}
+                  for t in ("00_00_body_a", "01_00_body_a", "00_00_body_b", "01_00_body_b")],
+        "smooth": {"texture": "pm0403_00_00_eye_lym.png", "scale": 2},
+    },
+    "pm0149": {
+        "zones": [{"texture": f"pm0149_00_00_body_{t}_alb.png", "paint": (lambda lab, colors, head=t == "b": pm0149_paint(lab, colors, head)), "colors": P149_NORMAL}
+                  for t in "ab"],
+    },
+    "pm0148": {
+        "zones": [{"texture": "pm0148_00_00_body_a_alb.png", "paint": pm0148_paint, "colors": P148_NORMAL},
+                  {"texture": "pm0148_00_00_body_b_alb.png", "paint": lambda lab, colors: pm0148_paint(lab, colors, True), "colors": P148_NORMAL}],
+    },
+    "pm0147": {
+        "zones": [{"texture": "pm0147_00_00_body_alb.png", "paint": pm0147_paint, "colors": P147_NORMAL}],
+    },
+    "pm0405": {
+        "zones": [{"texture": f"pm0405_00_00_body_{t}_alb.png", "paint": (lambda lab, colors, head=t == "b": pm0405_paint(lab, colors, head)), "colors": P405_NORMAL}
+                  for t in "ab"],
+        "smooth": {"texture": "pm0405_00_00_eye_lym.png", "scale": 2},
+        # Dos manchas brillantes en un solo lado: en el menú, un mechón de la muñeca se veía casi blanco.
+        "mirror": {"texture": "pm0405_00_00_body_a_rgn.png", "source": "textures/pm0405_00_00_body_a_rgn.png", "dark": 130, "light": 160},
+    },
+    "pm0404": {
+        "zones": [{"texture": f"pm0404_{t}_alb.png", "paint": (lambda lab, colors, head=t[-1] == "b": pm0404_paint(lab, colors, head)), "colors": P404_NORMAL}
+                  for t in ("00_00_body_a", "01_00_body_a", "00_00_body_b", "01_00_body_b")],
+        "smooth": {"texture": "pm0404_00_00_eye_lym.png", "scale": 2},
+    },
+    "pm0400": {
+        "bleed": [{"texture": f"pm0400_00_00_body_{m}_lym.png", "mesh": "mesh", "material": f"body_{m}"} for m in "ab"],
+    },
+    "pm0399": {
+        "bleed": [{"texture": f"pm0399_00_00_body_{m}_lym.png", "mesh": "mesh", "material": f"body_{m}"} for m in "ab"],
+        "eye_shade": {"texture": "pm0399_00_00_eye_lym.png", "rows": (0.5, 0.72)},
+        # Vientre: usa la capa crema de la cara, pero en HOME es más apagado. El albedo multiplica la capa.
+        "tint": {"texture": "pm0399_00_00_body_a_alb.png", "source": "textures/pm0399_00_00_body_a_alb.png", "mask": "pm0399_00_00_body_a_lym.png", "layer": 1, "rows": (0.0, 0.62), "color": (0.80, 0.745, 0.91)},
     },
     "pm0398": {
         "zones": [{"texture": f"pm0398_{t}_alb.png", "paint": (lambda lab, colors, wing=t[-1] == "b": pm0398_paint(lab, colors, wing)), "colors": P398_NORMAL}
@@ -288,6 +330,16 @@ def blacken(px, light, dark):
     return out
 
 
+def mirror(px, dark, light):
+    """Rugosidad de una textura simétrica: una mancha brillante (menos de `dark`) que no está al otro lado (más de `light`) toma el valor de allí."""
+    other = px[:, ::-1]
+    bad = (px[..., 0] < dark) & (other[..., 0] > light)
+    for step in ((0, 1), (0, -1), (1, 1), (1, -1)):  # y su borde
+        bad = bad | np.roll(bad, step[1], step[0])
+    print(f"  {bad.sum()} píxeles copiados del otro lado")
+    return np.where(bad[..., None], other, px)
+
+
 def zones(px, paint, colors):
     out = px.copy()
     out[..., :3] = np.round(from_ok(paint(to_ok(px[..., :3]), colors)))
@@ -365,6 +417,54 @@ def pad(px, used, others, edge, steps):
     return out
 
 
+def bleed(px, used):
+    total = px.astype(int).sum(-1)
+    blank = used & (total == 0)  # dientes: malla sin capa a propósito; el borde de 1 px puede ser solo la junta de otra isla
+    inner = blank & np.logical_and.reduce([np.roll(blank, s, (0, 1)) for s in ((0, 1), (0, -1), (1, 0), (-1, 0))])
+    out, good = px.copy(), (total >= 250) | inner
+    while not good.all():
+        old = good.copy()
+        for axis, step_ in ((1, 1), (1, -1), (0, 1), (0, -1)):
+            edge = [slice(None)] * 2
+            edge[axis] = 0 if step_ == 1 else -1  # sin dar la vuelta por el otro lado de la textura
+            source = np.roll(old, step_, axis)
+            source[tuple(edge)] = False
+            new = source & ~good
+            out[new] = np.roll(out, step_, axis)[new]
+            good |= new
+    print("  relleno: %d px" % (out != px).any(-1).sum())
+    # Restos muy débiles de otra capa, sueltos y lejos de su zona: el shader dobla la máscara y se ven como manchas (los dos puntos de la frente de pm0399).
+    for c in range(4):
+        near = np.asarray(Image.fromarray(out[..., c]).filter(ImageFilter.MaxFilter(3)))
+        stray = (out[..., c] > 0) & (near <= 25)
+        main = np.argmax(out, -1)
+        rows, cols = np.nonzero(stray)
+        out[rows, cols, main[rows, cols]] = 255
+        out[rows, cols, c] = 0
+        if len(rows):
+            print("  motas, capa %d: %s" % (c + 1, sorted(zip(cols.tolist(), rows.tolist()))[:12]), len(rows))
+    return out
+
+
+def eye_shade(px, rows, iris=1):
+    y = (np.arange(px.shape[0]) + 0.5)[:, None] / px.shape[0]
+    out = px.copy()
+    out[..., iris] = np.round(127 * step(y, *rows))  # el shader dobla la máscara
+    return out
+
+
+def tint(px, mask, layer, rows, color):
+    h, w = px.shape[:2]
+    weight = np.asarray(Image.fromarray(mask[..., layer]).resize((w, h), Image.BILINEAR)) / 127.5
+    weight = np.minimum(weight, 1)  # el shader dobla la máscara
+    y = (np.arange(h) + 0.5)[:, None] / h
+    inside = np.broadcast_to((y >= rows[0]) & (y < rows[1]), weight.shape)[..., None]  # todo el tramo, para poder repetirlo
+    weight = weight[..., None]
+    out = px.copy()
+    out[..., :3] = np.round(np.where(inside, 255 * (1 - weight + weight * np.array(color)), px[..., :3]))
+    return out
+
+
 def roughen(px, used, others, metal, floor, steps):
     shiny = np.asarray(Image.fromarray(metal).resize(px.shape[1::-1], Image.NEAREST)) > 127
     area = grow(used & shiny, steps) & ~others & ~(used & ~shiny)
@@ -404,10 +504,18 @@ def run(pid):
             px = smooth(px, **conf)
         elif kind == "blacken":
             px = blacken(px, **conf)
+        elif kind == "mirror":
+            px = mirror(px, **conf)
         elif kind == "zones":
             px = zones(px, **conf)
         elif kind == "trim":
             px = trim(px, uv_triangles(os.path.join(base, pid + ".glb"), conf.pop("mesh"), conf.pop("material")), **conf)
+        elif kind == "tint":
+            px = tint(px, np.asarray(Image.open(os.path.join(base, "textures", conf.pop("mask"))).convert("RGBA")), **conf)
+        elif kind == "bleed":
+            px = bleed(px, covered(uv_triangles(os.path.join(base, pid + ".glb"), conf.pop("mesh"), conf.pop("material"), False), px.shape[:2]))
+        elif kind == "eye_shade":
+            px = eye_shade(px, **conf)
         elif kind in ("pad", "roughen"):
             glb, mesh = os.path.join(base, pid + ".glb"), conf.pop("mesh")
             used, others = [covered(uv_triangles(glb, mesh, conf.pop(k), False), px.shape[:2]) for k in ("material", "other")]

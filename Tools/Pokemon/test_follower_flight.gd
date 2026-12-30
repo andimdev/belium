@@ -10,7 +10,8 @@ const Party := preload("res://Tools/Pokemon/flight_party.gd")
 const Measure := preload("res://Tools/Pokemon/measure_follower_reach.gd")
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const EDGE := 46.0	# última casilla de arriba del desnivel (test_ledge_jump.gd)
-const NEVER_ASK := ["pm0004", "pm0468", "pm0491", "pm0487_1", "pm0445_52", "pm0448"]
+const NEVER_ASK := ["pm0004", "pm0468", "pm0491", "pm0487_1", "pm0445_52", "pm0448", "pm0147", "pm0148"]
+const LINE_FLIES := {"pm0147": "pm0149", "pm0148": "pm0149"}	# no vuelan, pero quien juega eligió volar con otro de su línea
 const SLEEPERS := ["pm0398_female", "pm0006"]	# duermen 2 minutos simulados: con dos basta
 const SINK := -0.12	# m que puede meterse en el suelo una punta de ala o de cola, en algún fotograma
 
@@ -71,12 +72,19 @@ func _run(args: PackedStringArray) -> void:
 	await _open_world()
 	for i in mine.size():
 		_label = mine[i]
+		if mine[i] in LINE_FLIES:
+			partida.call(&"SetSpeciesFlying", LINE_FLIES[mine[i]], true)
+			_check(bool(partida.call(&"IsSpeciesFlying", mine[i])), "su línea está apuntada como voladora")
 		partida.call(&"SetFollower", "test%04d" % i)
 		await _wait_out("test%04d" % i)
 		_check(bool(_follower.get(&"IsActive")), "sale de la Poké Ball")
 		_find_body()
 		if mine[i] in NEVER_ASK:
 			await _test_never_asks()
+			if mine[i] in LINE_FLIES:
+				await _go(&"move_up", 90)
+				_check(_action() == "walk" and not bool(_follower.get(&"IsFlying")) and not "_20" in str(_clip()), "sigue por tierra (%s)" % _clip())
+				partida.call(&"SetSpeciesFlying", LINE_FLIES[mine[i]], false)
 		else:
 			await _test_flyer(partida, mine[i], "test%04d" % i)
 	Party.restore(partida, folder, real_dir)

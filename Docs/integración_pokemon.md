@@ -344,6 +344,55 @@ Pendiente al programarlo: C# todavía no lee `evolutions` ni `triggers`, y los c
 nuevo en el guardado. Sin intercambios reales, cada evolución por `trade` necesita una segunda entrada (p. ej.
 `{ "method": "item", "when": { "item": "linking_cord" } }`).
 
+### 29-12-2026: movimientos fuera de batalla (`hm`) y diferencias entre macho y hembra (`pokedex.model_differences`)
+
+Dos propiedades de Andi para las fichas `species/pmXXXX.json`. **Los valores los pone Andi.**
+
+> **NOTA de Andi: ninguna de las dos se agrega a las fichas de las megas** (`pmXXXX_51.json`, `pmXXXX_52.json`…).
+
+**`hm`**, en la raíz de la ficha, entre `learnset` y `pokedex`: qué máquinas ocultas puede usar ese Pokémon. En este juego son movimientos que se
+usan **fuera de batalla sin necesidad de aprender nada**: no ocupan ninguno de los cuatro movimientos ni van en `learnset`. Lleva siempre los nueve
+interruptores, `true` o `false`, en este orden (ejemplo real, Bidoof):
+
+```json
+"hm": {
+  "can_fly": false,
+  "can_surf": true,
+  "can_break_rock": true,
+  "can_cut_bush": true,
+  "can_hike": true,
+  "can_use_cascade": false,
+  "can_use_strength": true,
+  "can_clear_fog": false,
+  "can_use_flash": false
+},
+```
+
+| Interruptor | Movimiento | Qué permite en los juegos originales |
+|---|---|---|
+| `can_fly` | Vuelo | viajar volando a un lugar ya visitado |
+| `can_surf` | Surf | moverse sobre el agua |
+| `can_break_rock` | Golpe Roca | romper rocas agrietadas |
+| `can_cut_bush` | Corte | cortar arbustos que cierran el paso |
+| `can_hike` | Treparrocas | subir y bajar paredes de roca |
+| `can_use_cascade` | Cascada | subir y bajar cascadas |
+| `can_use_strength` | Fuerza | empujar rocas grandes |
+| `can_clear_fog` | Despejar | quitar la niebla |
+| `can_use_flash` | Destello | iluminar cuevas oscuras |
+
+**`pokedex.model_differences`**, entre `description` y `height_m`: texto en español con las diferencias a la vista entre macho y hembra; `null` si no hay.
+
+```json
+"model_differences": "Las hembras cuentan con 3 rizos en su parte trasera, los machos cuentan con 5.",
+```
+
+No confundirla con `visual.gender_differences` (`true`/`false`), que es la que lee el juego para elegir el modelo de cada sexo.
+
+**Estado: hoy ningún código lee estas dos propiedades.** Al programar `hm`:
+
+- La mega usará el `hm` de su especie base. `PokemonSpeciesCatalog.ApplyFormFile` todavía no lo hereda: solo completa los `null` de `species`.
+- Para que una forma sin ficha propia pueda cambiarlo en `overrides`, hay que añadir `hm` a la lista de bloques de `ApplyForm`.
+
 ### 25-12-2026: caja de colisión del seguidor y primeros pasos
 
 Pedido de Andi: que el Pokémon no se meta en edificios ni árboles y que los primeros pasos tras cargar la partida se vean

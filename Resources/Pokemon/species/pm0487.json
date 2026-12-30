@@ -34,6 +34,18 @@
     "tutor": []
   },
 
+  "hm": {
+    "can_fly": true,
+    "can_surf": true,
+    "can_break_rock": true,
+    "can_cut_bush": true,
+    "can_hike": true,
+    "can_use_cascade": true,
+    "can_use_strength": true,
+    "can_clear_fog": true,
+    "can_use_flash": true
+  },
+
   "pokedex": {
     "category": "Pokémon Renegado",
     "description": "Vive en el Mundo Distorsión, un mundo opuesto al nuestro y cuyas leyes desafían el sentido común.",

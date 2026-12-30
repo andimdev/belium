@@ -26,7 +26,10 @@ func _run() -> void:
 			continue
 		var id := file.get_basename()
 		with_data.append(id.get_slice("_", 0))
-		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("%s/%s" % [SPECIES, file]))
+		var text := FileAccess.get_file_as_string("%s/%s" % [SPECIES, file])
+		if text.strip_edges().is_empty():	# ficha creada y aún sin rellenar
+			continue
+		var data: Dictionary = JSON.parse_string(text)
 		var visual: Dictionary = data.get("visual", {})
 		var menu: Variant = visual.get("menu")
 		var entry := {
