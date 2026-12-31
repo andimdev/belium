@@ -64,7 +64,7 @@
         "id": "mega-x",
         "display_name": "Mega-Charizard X",
         "triggers": [
-          { "method": "mega", "when": { "held_item": "charizardite_x" } }
+          { "method": "mega", "when": { "held_item": "charizardite-x" } }
         ],
         "overrides": {
           "species": { "species_id": "pm0006_51" }
@@ -75,7 +75,7 @@
         "id": "mega-y",
         "display_name": "Mega-Charizard Y",
         "triggers": [
-          { "method": "mega", "when": { "held_item": "charizardite_y" } }
+          { "method": "mega", "when": { "held_item": "charizardite-y" } }
         ],
         "overrides": {
           "species": { "species_id": "pm0006_52" }

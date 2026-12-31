@@ -128,6 +128,7 @@ func _run() -> void:
 			in_party = true
 	_check(in_party, "Charizard (%s) está en el equipo" % CHARIZARD)
 	print("  seguidor guardado: ", original)
+	partida.call(&"SetSpeciesFlying", "pm0006", false)	# por tierra, elija lo que elija la partida (solo en memoria)
 	_check(bool(partida.call(&"SetFollower", CHARIZARD)), "Charizard puede ser seguidor")
 
 	var world := Node3D.new()

@@ -50,6 +50,29 @@
     "habitat": "agua_dulce"
   },
 
+  "forms": {
+    "default": "normal",
+    "list": [
+      {
+        "index": 0,
+        "id": "normal",
+        "display_name": "Dragonite",
+        "triggers": []
+      },
+      {
+        "index": 51,
+        "id": "mega",
+        "display_name": "Mega-Dragonite",
+        "triggers": [
+          { "method": "mega", "when": { "held_item": "dragoninite" } }
+        ],
+        "overrides": {
+          "species": { "species_id": "pm0149_51" }
+        }
+      }
+    ]
+  },
+
   "visual": {
     "gender_differences": false,
     "model_variants": null,

@@ -31,8 +31,10 @@ Clips de los `.glb` del proyecto, leídos el 2026-12-29. Los de vuelo empiezan p
 | Metagross | Metagross | (Beldum y Metang aún no están en el juego) |
 | Giratina | Forma Modificada | |
 | Dratini | Dragonite | Dratini, Dragonair |
+| Mewtwo | Mewtwo, Mega-Mewtwo X | (Mega-Mewtwo Y flota siempre) |
+| Kricketot | Kricketune | Kricketot |
 
-- **Solo tienen clips de vuelo, sin ninguno en tierra:** Togekiss, Darkrai, Mega-Darkrai, Mega-Garchomp Z y Giratina Forma Origen. No se les aplica: flotan siempre.
+- **Solo tienen clips de vuelo, sin ninguno en tierra:** Togekiss, Darkrai, Mega-Darkrai, Mega-Garchomp Z, Mega-Dragonite, Mega-Mewtwo Y y Giratina Forma Origen. No se les aplica: flotan siempre.
 - **Togetic** es de tipo volador, pero su modelo no trae un juego de vuelo aparte.
 - Con cada Pokémon nuevo que traiga clips `20xxx`, añadirlo a esta tabla.
 
@@ -77,6 +79,8 @@ elegir (`PokemonVisualData.CanFly`), sea del tipo que sea. Lo que no trae (salto
 | Charizard | 0,25 | | Metagross | 0,50 |
 | Mega-Charizard X | 0,50 | | Giratina (Modificada) | 0,45 |
 | Mega-Staraptor | 1,45 | | Dragonite | 0,30 |
+| Mewtwo | 0,30 | | Kricketune | 0,30 |
+| Mega-Mewtwo X | 0,42 | | | |
 
 La de cada uno sale de lo que bajan sus alas, manos y cola en los clips de vuelo. Mucho más alto, desde la cámara del mapa empieza a tapar a Cynthia cuando ella
 camina hacia arriba. Giratina ya la tapa en parte, también en tierra, por su tamaño.
@@ -98,6 +102,8 @@ camina hacia arriba. Giratina ya la tapa en parte, también en tierra, por su ta
 modelo, y con él su sombra, luz, llama, humo y reflejo.
 
 - Al despegar y al bajar no cambia de casilla. Si al terminar está demasiado cerca para su modo nuevo, se aparta al segundo. Tiempos: `TakeOffSeconds` (0,9 s) y `DescentSeconds` (0,8 s, más el aterrizaje).
+- **Despegue sin tirón:** si el impulso (`start` de `jump_up`) sube el cuerpo de golpe y la suavización no puede retrasarlo sin enterrar la cola, ese clip va más
+  despacio. Se mide solo al cargar (`MeasureTakeOffSpeed`). Hoy solo le pasa a Mewtwo: va a 0,3 y sube 9 cm por fotograma como mucho, en vez de 35.
 - Tiene su propia caja de colisión, que cuenta el aleteo entero, y su propia distancia: filas `pmXXXX_flying` de `follower_reach.json`. Si no cabe, vuelve a la Poké Ball.
 - Se aparta, espera la media vuelta y mira hacia donde va igual que en tierra: `Docs/pokemon_3d.md`, «Posición y mirada del seguidor».
 - Pasa los desniveles por encima, sin saltar, y sigue las alturas del suelo con suavidad.
@@ -115,7 +121,7 @@ modelo, y con él su sombra, luz, llama, humo y reflejo.
 
 | Prueba | Qué mira |
 |---|---|
-| `Tools/Pokemon/test_follower_flight.gd` (`--headless --fixed-fps 60`, `-- --part 0/5`) | Los 12, macho y hembra si difieren: pregunta, «No», «Sí», despegar, andar, girar, correr, parar, rugir, desnivel, dormir, bajar. Y los que no deben preguntar, también con su línea apuntada como voladora (Dratini, Dragonair) |
+| `Tools/Pokemon/test_follower_flight.gd` (`--headless --fixed-fps 60`, `-- --part 0/6`) | Los 20, macho y hembra si difieren: pregunta, «No», «Sí», despegar, andar, girar, correr, parar, rugir, desnivel, dormir, bajar. Y los que no deben preguntar, también con su línea apuntada como voladora (Dratini, Dragonair, Kricketot) |
 | `Tools/Pokemon/test_follower_contact.gd -- --only pmXXXX_flying` (`--fixed-fps 60`) | Volando no toca a Cynthia |
 | `Tools/Pokemon/test_follower_position.gd -- --only pmXXXX_flying` (`--fixed-fps 60`) | Se aparta, espera la media vuelta y mira hacia donde va |
 | `Tools/Pokemon/test_flight_ui.gd` | En el mapa, con Enter y F: textos, opciones, mote, menú |

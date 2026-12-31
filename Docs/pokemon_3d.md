@@ -354,8 +354,8 @@ Pokémon tengan esta proporción sin chocar con Cynthia?»
   correr se recoge un poco antes de pararse (`_settlesEarly`).
 - **Pokémon nuevo:** `GODOT --headless --path . -s res://Tools/Pokemon/measure_follower_reach.gd` (unos 10 s; `-- --check` solo compara) y
   después `test_follower_contact.gd`. Sin su entrada, se mide por los huesos y avisa en la consola.
-- **Casillas (reposo/andar):** línea de Squirtle 1/2, 1/2, 2/3 y 2/3 (sin cambios); Mega-Charizard X y Y, Mega-Garchomp y Mega-Garchomp Z 2/3; Mega-Venusaur y
-  Milotic 2/3,5; Metagross 2/3,5; Mega-Staraptor 3/4; Giratina 4/5.
+- **Casillas (reposo/andar):** línea de Squirtle 1/2, 1/2, 2/3 y 2/3 (sin cambios); Mega-Charizard X y Y, Mega-Garchomp, Mega-Garchomp Z y Mega-Mewtwo X 2/3; Mega-Venusaur y
+  Milotic 2/3,5; Metagross 2/3,5; Mega-Staraptor y Mega-Dragonite 3/4; Giratina 4/5.
 - **Lo que queda:** al pararse justo en una esquina, Metagross y Spiritomb la rozan 12 y 5 fotogramas. Si Cynthia da la vuelta con la tecla
   mantenida, pasa a través del Pokémon, que la espera quieto (§Posición y mirada del seguidor).
 
@@ -385,7 +385,7 @@ Código: `Source/Pokemon/Overworld/PokemonFollower3D.Position.cs`. Por validar p
   cuenta de cero y, si está demasiado cerca para su modo nuevo, se aparta al segundo.
 - **El fallo que vio Andi:** al doblar dos esquinas seguidas, el segundo giro se daba por hecho si casi miraba ya hacia allí, pero el primero seguía en marcha y
   lo dejaba mirando de lado hasta la esquina siguiente. Además, cada giro duraba 0,45 s con el Pokémon ya avanzando por el tramo nuevo.
-- **Prueba:** `GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_position.gd` (`-- --only pm0445_flying`; por partes, `--part 0/4`; `--zones` cruza de Hojaverde a Ruta 201 en el mapa).
+- **Prueba:** `GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_position.gd` (`-- --only pm0445_flying`; por partes, `--part 0/8`, que en cuartos roza el tope de 3600 s simulados; `--zones` cruza de Hojaverde a Ruta 201 en el mapa).
   Compara en cada fotograma la mirada con el desplazamiento real. Al darse la vuelta pegado a una pared, su caja puede rozarla lo que dura el giro (0,4 s).
 
 ## Descanso y sueño del seguidor (2026-12-28)
@@ -500,7 +500,7 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 - Caminar 0,81 m/s y correr 5,0 m/s. A 2 casillas en reposo y 3 caminando; caja 2,20 × 1,32 × 2,59 m. No cabe entre el laboratorio y el Centro
   Pokémon: vuelve a su Poké Ball.
 - Pruebas: `test_follower_mega_charizard_x.gd`. Capturas: `Tools/Pokemon/_shots/megax/`.
-- `charizardite_x` está en la ficha y en la partida, pero `utils/items.json` está vacío: el objeto aún no existe como tal.
+- `charizardite-x` está en la ficha y en la partida, y también en `utils/items.json`.
 
 ## Mega-Charizard Y (pm0006_52, 2026-12-26)
 
@@ -510,7 +510,7 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 - Color: la barriga comparte tono con la piel y salía beige; lleva un tercer tono a mano, igual que la piel del shiny. Diferencias que quedan:
   barriga algo menos saturada que en HOME; en el shiny, piel algo más clara e iris algo más rosado.
 - Pruebas: `test_follower_mega_charizard_y.gd`. Capturas: `Tools/Pokemon/_shots/megay/`.
-- `charizardite_y` está en la ficha y en la partida, pero `utils/items.json` está vacío: el objeto aún no existe como tal.
+- `charizardite-y` está en la ficha y en la partida, y también en `utils/items.json`.
 
 ## Squirtle (pm0007, 2026-12-26)
 
@@ -590,7 +590,7 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
   cabe en el paso junto al Centro Pokémon: vuelve a la Poké Ball y sale después.
 - Encías y lengua del shiny: salían naranjas entre los dientes; ahora son rosas como el resto (`albedo_shiny`, 2026-12-26).
 - Pruebas: `test_follower_mega_garchomp.gd`. Capturas: `Tools/Pokemon/_shots/megagarchomp/`.
-- `garchompite` está en la ficha y en la partida, pero `utils/items.json` está vacío: el objeto aún no existe como tal.
+- `garchompite` está en la ficha y en la partida, y también en `utils/items.json`.
 
 ## Mega-Garchomp Z (pm0445_52, 2026-12-26)
 
@@ -963,7 +963,44 @@ casi de canto la máscara se leía sin filtro anisótropo y mezclaba todavía m�
 Bibarel no tiene párpados: la textura del ojo trae tres cuadros (abierto, medio y cerrado) y el juego original los cambiaba con datos que el `.blend` no trae,
 así que dormía con los ojos abiertos. `eye_frames` de `import_hints.json` dice qué cuadro toca en cada clip y en qué segundo; al importar,
 `pokemon_post_import.gd` lo convierte en una pista de cada animación (parámetro `eye_frame` de `pokemon_layered.gdshader`), y el pestañeo automático la usa sin
-nada más. Los momentos (pestañeo, dormir y debilitarse) los puse a ojo. Si se cambia, reimportar el `.glb`.
+nada más. Los momentos (pestañeo, dormir y debilitarse) los puse a ojo. Si se cambia, reimportar el `.glb`. Solo mueve los materiales de ojo
+(`multiply_layers` en `false`): en Kricketune van en la misma malla que el cuerpo.
+
+## Kricketot (pm0401, 2026-12-30)
+
+- 96 clips a 60 fps, 48 por sexo, todos de tierra: no pregunta si volar. Sin fuego ni luz propia. El `.glb` coincide con Blender (peor vértice, 1 cm en el
+  dedo de un pie en `rest01_start`; no se aprecia).
+- **Macho y hembra:** dos esqueletos (`pm0401_00_00` y `pm0401_01_00`) con las mismas texturas. Solo cambia la malla del collar: 20 cm de ancho en él y 22 cm en ella.
+- **Color:** pintado por zonas en la textura (collar, vientre, cara, cuerpo, nariz con gorro, faja y gris): `P401_NORMAL` y `P401_SHINY` en `retouch_shiny.py`; tonos
+  neutros en `color_fit.json`. Cada zona queda a 0,006 o menos de los PNG de Andi. La nariz y el gorro casi comparten tono con la piel: se separan por su sitio en la textura.
+  El costado va repartido entre `body_a` y `body_b`: las dos usan la misma luminosidad de referencia para que no se vea la costura.
+- **Ojos:** negros con brillo blanco (`eye_msk`), mates (`roughness` 1). Los párpados son huesos; pestañea y duerme con los ojos cerrados. No tiene boca: `mouth` va a `null`.
+- Caminar 0,52 m/s y correr 2,80 m/s, medidos en los pies. A 1 casilla en reposo y 2 caminando. Mide 0,30 m: en el mapa se ve muy pequeño, a su tamaño real.
+- **Movimientos:** `bug_bite`, `struggle_bug`, `pound` y `growl`, los cuatro únicos que aprende por nivel en Diamante Brillante.
+- Pruebas: `test_follower_kricketot.gd` (y con `-- --female`), `test_follower_rest.gd -- --only pm0401` y `test_follower_position.gd -- --only pm0401` (y `pm0401_female`).
+
+## Kricketune (pm0402, 2026-12-30)
+
+- 152 clips a 60 fps, 76 por sexo: 48 de tierra (`00xxx`) y 28 de vuelo (`20xxx`). Coincide con Blender (0,1 mm). Sin fuego ni luz propia. Evoluciona de Kricketot al nivel 10.
+- **Macho y hembra:** dos esqueletos con las mismas texturas; solo cambia el bigote: 43 cm de ancho en él y 38 cm en ella.
+- **Puede elegir** entre volar y caminar (`Docs/seguidor_volador.md`), `fly_height` 0,30 m. Kricketot no tiene clips de vuelo: va siempre por tierra y no pregunta. En el
+  aire solo hay un reposo (`idle_2` a `null`).
+- **Alas traseras** (`body_b_01`, claras y con celdillas): van plegadas bajo las tapas oscuras y se abren al volar y al girar. El `.blend` no dice cuándo se ven y son de una sola
+  cara. `rear_wings.py` les da dos caras y las esconde plegadas, porque de frente tapaban el reverso oscuro que enseñan los PNG de Andi. Es el último paso antes de importar;
+  `exported/pm0402.glb` queda sin él: si se vuelve a copiar, hay que repetirlo. El `.glb.import` lleva `animation/remove_immutable_tracks=false`.
+
+```
+python Tools/Pokemon/rear_wings.py C:/Users/Beltz/Desktop/repos/blender/exported/pm0402.glb Resources/Pokemon/3D/pm0402/pm0402.glb "body_b_01" "(left|right)_wing_[ab]" 00000_defaultwait01_loop
+```
+
+- **Color:** `pm0402_paint` en `retouch_shiny.py` (cuerpo, nariz, faja, raya del pecho, vientre, manchas, bigote y las dos caras de las tapas). Cada zona queda a 0,011 o menos de los
+  PNG de Andi. Las alas traseras quedan como en la textura, también en el shiny: los PNG no las enseñan.
+- **Tapas mates:** `body_b` y `body_b_01` llevan `roughness` 2 en `import_hints.json` (más de 1 = más mate que su mapa). Con el mapa solo, brillaban como metal al girar en el submenú.
+- **Ojos por textura**, sin párpados: `eye_frames`. Cerrados conservan el brillo blanco, que el modelo trae también en ese cuadro. No tiene boca: `mouth` va a `null`.
+- Caminar 0,66 m/s y correr 2,96 m/s, medidos en los pies.
+- **Movimientos:** `x_scissor`, `slash`, `sing` y `screech` (por nivel en Diamante Brillante, hasta el 35).
+- Pruebas: `test_follower_kricketune.gd` (y con `-- --female`), `test_follower_flight.gd -- --only pm0402,pm0402_female`, `test_follower_rest.gd -- --only pm0402` y
+  `test_follower_position.gd` con `pm0402`, `pm0402_female` y `pm0402_flying`.
 
 ## Shinx (pm0403, 2026-12-30)
 
@@ -1065,6 +1102,67 @@ nada más. Los momentos (pestañeo, dormir y debilitarse) los puse a ojo. Si se 
 - **Panel de cajas:** cabe entero en reposo.
 - **Movimientos:** `dragon_tail`, `agility`, `slam` y `aqua_tail` (por nivel en Diamante Brillante, hasta el 35).
 - Pruebas: `test_follower_dragonite.gd`, `test_follower_flight.gd`, `test_flying_lines.gd`, `test_follower_rest.gd` y `test_follower_position.gd` con `--only pm0149`.
+
+## Mega-Dragonite (pm0149_51, 2026-12-30)
+
+- 43 clips a 60 fps, todos de vuelo (`20xxx`, más `28000_eye01`), 4 mallas y 6 materiales (`body_a_00`, `body_a_01`, `body_b`, `body_c`, `l_eye`, `r_eye`). Sin fuego
+  ni luz propia. No trae `sleep`, `eat`, `rest` ni `idle`: en reposo usa `battlewait01_loop`.
+- **Va siempre por el aire y no pregunta** (`Docs/seguidor_volador.md`), como Mega-Garchomp Z: flota con `ground_offset` 0,42 m, que compensa lo que baja al rugir (0,40 m).
+- **Huesos con «Inherit Scale: None»** en las alas de la cabeza: `fix_scaled_chain.py`, en este orden: `_wing_ head --rest-unkeyed`, `_cloth_ head` y `_skirt_ head`.
+  Antes se desviaban hasta 48 cm de Blender; después, menos de 0,01 mm en los 43 clips. Un solo par de alas en la cabeza y otro en la espalda, sin duplicados.
+  `exported/pm0149_51.glb` queda sin corregir: si se vuelve a copiar, hay que repetir las tres pasadas.
+- **Color:** todo sale de las capas: `layer_colors` y `layer_colors_shiny` de `import_hints.json`, medidas contra los PNG de Andi, y tonos neutros en `color_fit.json`.
+  Cada zona queda a 0,012 o menos de claridad, salvo el interior de las alas de la espalda del shiny (0,045 más oscuro: por detrás, a pleno sol, se ponía rosa claro).
+- **Esfera de la cola:** cian arriba y morada abajo, con `rim_color` en `import_hints.json` (opción nueva de `pokemon_layered.gdshader`, apagada por defecto): `[r, g, b, cuánto]`
+  por material. El brillo nacarado del borde del cuerpo es la luz de HOME y no se reproduce.
+- **Seguidor:** caminar 4,0 m/s y correr 8,5 m/s, medido en los clips. A 3 casillas en reposo y 4 al andar.
+- **Movimientos:** los de Dragonite. La piedra `dragoninite` ya está en `items.json`, igual que las demás megapiedras.
+- Pruebas: `test_follower_mega_dragonite.gd` y, con `--only pm0149_51`, `test_follower_flight.gd`, `test_follower_position.gd`, `test_follower_contact.gd`, `test_follower_rest.gd`
+  y `test_party_stage_fit.gd`.
+
+## Mewtwo (pm0150, 2026-12-30)
+
+- 71 clips a 60 fps: 43 de tierra (`00xxx`, más `08000_eye01` y `08100_mouth01`) y 28 de vuelo (`20xxx`). No trae `eat02` ni `rest01`: `eat_2` y `rest` van a
+  `null`. Un solo modelo, sin sexo, sin fuego ni luz propia. Exportado, coincide con Blender (0,2 mm como mucho).
+- **Puede elegir** entre volar y caminar (`Docs/seguidor_volador.md`); `fly_height` 0,30 m. Su línea es solo él.
+- Caminar 1,24 m/s y correr 10,24 m/s, lo que avanza su hueso raíz: corre a saltos largos. **Duerme flotando**, encogido y con la cola en alto, a 20-27 cm del suelo.
+  Al empezar a caer, la punta de la cola baja 18 cm bajo el suelo, igual que en Blender. Al despegar, el impulso va más lento para que no dé un tirón
+  (`Docs/seguidor_volador.md`); al saltar un desnivel conserva el suyo, como Giratina y Mega-Charizard Y.
+- **Color:** `pm0150_paint` en `retouch_shiny.py`: blanco en `body_a`; blanco, vientre y cola en `body_b`; la boca queda como venía. Ajustado el 30-12-2026 a los PNG
+  nuevos de Andi (`Resources/Pokemon/Img/pm0150/`, de las 19:05). El blanco va un paso más claro que el medido con luz de estudio, porque de día la cámara del mapa ve el
+  lado en sombra y salía gris. Vientre y cola llevan el mismo tono, repartido: la cola, a plena luz, queda algo más clara que el PNG y el vientre algo más oscuro.
+- **Ojos:** iris violeta (verde en el shiny), pupila negra y blanco limpio. Los párpados son huesos (`left_upper_eyelid_c`…); en estas capas la 1 es el iris, la 2 la pupila,
+  la 3 el borde y la 4 el blanco. Mate (`roughness` 1).
+- **Seguidor:** a 1 casilla en reposo y 2 al andar, también volando. La cola mide unos 2,5 m y puede atravesar un muro si se para pegado a él, de espaldas.
+- **Movimientos:** `ancient_power`, `psycho_cut`, `safeguard` y `amnesia` (por nivel en Diamante Brillante, hasta el 35).
+- Pruebas: `test_follower_mewtwo.gd` y, con `--only pm0150` (y `pm0150_flying` en las dos últimas), `test_follower_flight.gd`, `test_follower_rest.gd`,
+  `test_follower_position.gd` y `test_follower_contact.gd`.
+
+## Mega-Mewtwo X (pm0150_51, 2026-12-30)
+
+- 77 clips a 60 fps: 38 de tierra (`00xxx`), `08000_eye01` y 38 de vuelo (`20xxx`); 2 mallas y 4 materiales (`body_a`, `body_b`, `l_eye`, `r_eye`). No trae `sleep`,
+  `eat`, `rest` ni `idle`: en reposo usa `battlewait01_loop`. Sin fuego ni luz propia.
+- **Puede elegir** entre volar y caminar y comparte la elección con Mewtwo, que es la misma especie (`Docs/seguidor_volador.md`); `fly_height` 0,42 m. Al despegar la cintura
+  sube 9 cm por fotograma como mucho.
+- **Huesos con «Inherit Scale: None»:** exportado tal cual se desviaba hasta 33 cm de Blender (la mano en `attack01`, los pies al correr). Corregido con
+  `blender -b pm0150_51_00.blend --python Tools/Pokemon/fix_scaled_chain.py -- <exportado>.glb <proyecto>/pm0150_51.glb "*" waist`: queda a menos de 0,01 mm en los 77 clips.
+  `exported/pm0150_51.glb` está **sin corregir**: si se vuelve a copiar, hay que repetirlo. El brazo enorme de `attack01` y `attack03` es del propio movimiento.
+- **Color:** de las capas, con `layer_colors` y `layer_colors_shiny` de `import_hints.json`, medidas contra los PNG de Andi. Cada zona queda a 0,011 o menos de claridad.
+- **Ojos:** los párpados son huesos (`left_upper_eyelid_a_01`…; el `c_01` no gira). Debilitado en tierra solo los entorna; volando los cierra, igual que en Blender.
+- **Seguidor:** caminar 1,55 m/s y correr 13,5 m/s, lo que avanza su hueso raíz. A 2 casillas en reposo y 3 al andar.
+- **Movimientos:** los de Mewtwo. Su piedra es `mewtwonite-x`, con guion, como todas las piedras con variante (igual que su imagen en `mega_stones`). Ya está en `items.json`.
+- Pruebas: `test_follower_mega_mewtwo_x.gd` y, con `--only pm0150_51` (y `pm0150_51_flying` en posición y contacto), `test_follower_flight.gd`, `test_follower_position.gd`,
+  `test_follower_contact.gd` y `test_follower_rest.gd`.
+
+## Mega-Mewtwo Y (pm0150_52, 2026-12-30)
+
+- 40 clips a 60 fps, todos de vuelo (`20xxx`, más `28000_eye01`); 2 mallas y los mismos 4 materiales. No trae `sleep`, `eat`, `rest` ni `idle`. Sin fuego ni luz propia.
+  Exportado, coincide con Blender (0,008 mm como mucho), sin corregir nada.
+- **Va siempre por el aire y no pregunta** (`Docs/seguidor_volador.md`), aunque se haya elegido caminar con Mewtwo: flota con `ground_offset` 0,42 m.
+- **Color:** como Mega-Mewtwo X; en `body_a` y `body_b` la capa 1 es el blanco y la 2 el lila. Cada zona queda a 0,006 o menos de claridad, y el iris del shiny a 0,022.
+- **Seguidor:** caminar 1,5 m/s y correr 4,2 m/s, medido en los clips. A 1 casilla en reposo y 2 al andar.
+- **Movimientos:** los de Mewtwo. Su piedra es `mewtwonite-y`, con guion. Trae `attack02`, pero `attack_2` usa `attack03`, como en las demás megas.
+- Pruebas: `test_follower_mega_mewtwo_y.gd` y las mismas que Mega-Mewtwo X con `--only pm0150_52`.
 
 ## Reglas para todo Pokémon nuevo (Andi, 15-12-2026)
 

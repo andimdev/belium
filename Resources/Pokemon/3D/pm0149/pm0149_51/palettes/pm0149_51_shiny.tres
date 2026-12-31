@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="PokemonPalette" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonPalette.cs" id="1_palette"]
+[ext_resource type="Script" path="res://Source/Pokemon/Appearance/PokemonMaterialColors.cs" id="2_colors"]
+
+[sub_resource type="Resource" id="colors_0"]
+script = ExtResource("2_colors")
+MaterialName = "body_a_00"
+Layer1 = Color(0.416800, 0.557600, 0.832600, 1)
+Layer2 = Color(0.885600, 0.835700, 0.633900, 1)
+Layer3 = Color(0.735000, 0.305000, 0.655000, 1)
+Layer4 = Color(0.797600, 0.797600, 0.805500, 1)
+
+[sub_resource type="Resource" id="colors_1"]
+script = ExtResource("2_colors")
+MaterialName = "body_a_01"
+Layer1 = Color(0.416800, 0.557600, 0.832600, 1)
+Layer2 = Color(0.885600, 0.835700, 0.633900, 1)
+Layer3 = Color(0.735000, 0.305000, 0.655000, 1)
+Layer4 = Color(0.797600, 0.797600, 0.805500, 1)
+
+[sub_resource type="Resource" id="colors_2"]
+script = ExtResource("2_colors")
+MaterialName = "body_b"
+Layer1 = Color(0.850700, 0.815700, 0.626400, 1)
+Layer2 = Color(0.875000, 0.857200, 0.856000, 1)
+Layer3 = Color(0.872700, 0.869000, 0.879900, 1)
+Layer4 = Color(0.000000, 0.000000, 0.000000, 1)
+
+[sub_resource type="Resource" id="colors_3"]
+script = ExtResource("2_colors")
+MaterialName = "l_eye"
+Layer1 = Color(0.854306, 0.854306, 0.854306, 1)
+Layer2 = Color(0.403875, 0.077670, 0.423450, 1)
+Layer3 = Color(0.550000, 0.130000, 0.500000, 1)
+Layer4 = Color(0.363807, 0.095241, 0.381092, 1)
+
+[sub_resource type="Resource" id="colors_4"]
+script = ExtResource("2_colors")
+MaterialName = "r_eye"
+Layer1 = Color(0.854306, 0.854306, 0.854306, 1)
+Layer2 = Color(0.403875, 0.077670, 0.423450, 1)
+Layer3 = Color(0.550000, 0.130000, 0.500000, 1)
+Layer4 = Color(0.363807, 0.095241, 0.381092, 1)
+
+[resource]
+script = ExtResource("1_palette")
+PaletteName = "shiny"
+Materials = Array[Resource]([SubResource("colors_0"), SubResource("colors_1"), SubResource("colors_2"), SubResource("colors_3"), SubResource("colors_4")])

@@ -257,6 +257,7 @@ func _run() -> void:
 			_check(int(p["hp"]) == MAX_HP and int(p["level"]) == 35, "nivel 35 con %d PS (%s)" % [MAX_HP, p["hp"]])
 			_check(Array(p["moves"]) == ["close_combat", "aerial_ace", "take_down", "quick_attack"], "sus movimientos (%s)" % [p["moves"]])
 	print("  seguidor guardado: ", original)
+	partida.call(&"SetSpeciesFlying", "pm0398", false)	# por tierra, elija lo que elija la partida (solo en memoria)
 	_check(bool(partida.call(&"SetFollower", STARAPTOR)), "Staraptor puede ser seguidor")
 
 	var world := Node3D.new()

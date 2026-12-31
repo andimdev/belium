@@ -4,7 +4,7 @@ extends RefCounted
 
 ## Los que pueden elegir: especie, con _forma o _female.
 const FLYERS := ["pm0396", "pm0396_female", "pm0397", "pm0397_female", "pm0398", "pm0398_female", "pm0398_51", "pm0006", "pm0006_51", "pm0006_52",
-	"pm0445", "pm0445_female", "pm0445_51", "pm0376", "pm0487", "pm0149"]
+	"pm0445", "pm0445_female", "pm0445_51", "pm0376", "pm0487", "pm0149", "pm0150", "pm0150_51", "pm0402", "pm0402_female"]
 
 
 static func species_of(key: String) -> String:

@@ -80,7 +80,7 @@
         "id": "mega-z",
         "display_name": "Mega-Garchomp Z",
         "triggers": [
-          { "method": "mega", "when": { "held_item": "garchompite_z" } }
+          { "method": "mega", "when": { "held_item": "garchompite-z" } }
         ],
         "overrides": {
           "species": { "species_id": "pm0445_52" }

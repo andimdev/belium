@@ -165,7 +165,7 @@ func _ensure_in_party(partida: Node) -> void:
 				found = true
 	if not found:
 		var mega: Dictionary = (party[slot] as Dictionary).duplicate(true)
-		mega.merge({"uid": MEGA, "species": "pm0445", "form": 52, "gender": "m", "shiny": false, "level": 35, "exp": 53593, "hp": _max_hp(), "ability": "levitate", "held_item": "garchompite_z", "nature": "timid", "nickname": "", "status": "",
+		mega.merge({"uid": MEGA, "species": "pm0445", "form": 52, "gender": "m", "shiny": false, "level": 35, "exp": 53593, "hp": _max_hp(), "ability": "levitate", "held_item": "garchompite-z", "nature": "timid", "nickname": "", "status": "",
 			"moves": [{"id": "dragon_breath", "pp": 20, "pp_ups": 0}, {"id": "crunch", "pp": 15, "pp_ups": 0}, {"id": "bulldoze", "pp": 20, "pp_ups": 0}, {"id": "slash", "pp": 20, "pp_ups": 0}]}, true)
 		party[slot] = mega
 	# JSON.parse_string da decimales a los enteros (35.0) y la partida los exige enteros.

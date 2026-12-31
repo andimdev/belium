@@ -16,6 +16,10 @@ POÉKDEX NACIONAL
 - 0147 Dratini
 - 0148 Dragonair
 - 0149 Dragonite
+- 0149_51 Mega-Dragonite
+- 0150 Mewtwo
+- 0150_51 Mega-Mewtwo X
+- 0150_52 Mega-Mewtwo Y
 - 0175 Togepi
 - 0176 Togetic
 - 0315 Roselia
@@ -38,6 +42,8 @@ POÉKDEX NACIONAL
 - 0398_51 Mega-Staraptor
 - 0399 Bidoof
 - 0400 Bibarel
+- 0401 Kricketot
+- 0402 Kricketune
 - 0403 Shinx
 - 0404 Luxio
 - 0405 Luxray

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Prueba de la posición y la mirada del seguidor (Docs/pokemon_3d.md, «Posición y mirada del seguidor»; reglas de Andi, 29-12-2026):
-##   GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_position.gd [-- --part 0/4] [--only pm0445_flying] [--trace]
+##   GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_position.gd [-- --part 0/8] [--only pm0445_flying] [--trace]
 ## 1. Si Cynthia queda cerca o encima y pasa 1 s quieta, se aparta a su distancia. 2. Si ella da media vuelta, espera 1 s y luego la sigue por la
 ## ruta nueva. 3. En cada fotograma en que se mueve, mira hacia donde se mueve: compara su giro con su desplazamiento real.
 ## 4. Los que pueden volar, además: lo mismo al despegar y al posarse, y echando a andar en ese instante o al salir de la Poké Ball.
@@ -10,7 +10,7 @@ extends SceneTree
 const Party := preload("res://Tools/Pokemon/flight_party.gd")
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const MAP := "res://Maps/Map_001_leaftown_201_verity_sandgemtown_202.tscn"
-const KEYS := ["pm0398_51_flying", "pm0398_flying", "pm0006_flying", "pm0006_51_flying", "pm0006_52_flying", "pm0445_flying", "pm0387", "pm0398_51", "pm0006_52", "pm0445", "pm0376_flying", "pm0350", "pm0445_52", "pm0399", "pm0400", "pm0403", "pm0404", "pm0405", "pm0147", "pm0148", "pm0149", "pm0149_flying"]
+const KEYS := ["pm0398_51_flying", "pm0398_flying", "pm0006_flying", "pm0006_51_flying", "pm0006_52_flying", "pm0445_flying", "pm0387", "pm0398_51", "pm0006_52", "pm0445", "pm0376_flying", "pm0350", "pm0445_52", "pm0399", "pm0400", "pm0401", "pm0401_female", "pm0402", "pm0402_female", "pm0402_flying", "pm0403", "pm0404", "pm0405", "pm0147", "pm0148", "pm0149", "pm0149_flying", "pm0149_51", "pm0150", "pm0150_flying", "pm0150_51", "pm0150_51_flying", "pm0150_52"]
 const MOVES := [&"move_right", &"move_left", &"move_up", &"move_down"]
 const DELTA := 1.0 / 60.0
 const LOOK_LIMIT := 30.0	# grados entre la mirada y el desplazamiento
@@ -545,7 +545,7 @@ func _test_flight_change() -> void:
 	# Cynthia quieta: desde el reposo, y después de acercarse un paso y hablarle enseguida.
 	for title: String in ["despegar", "posarse", "despegar de cerca", "posarse de cerca"]:
 		var what := title
-		if title.ends_with("cerca"):
+		if title.ends_with("cerca") and _rest() > 1.5:	# el que va a una casilla quedaría debajo de Cynthia, y ahí no se le puede hablar
 			await _steps(_toward(), 1)
 		var before := _rest()
 		await _change_flight(what)

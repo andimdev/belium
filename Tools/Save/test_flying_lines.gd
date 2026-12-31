@@ -71,6 +71,10 @@ func _run() -> void:
 	_check(_lines().count("pm0443") == 1, "Garchomp, una sola vez: %s" % [_lines()])
 	_partida.call(&"SetSpeciesFlying", "pm0149", true)
 	_check(_flies("pm0147") and _flies("pm0148") and _lines()[-1] == "pm0147", "Dragonite: su línea empieza en Dratini: %s" % [_lines()])
+	_partida.call(&"SetSpeciesFlying", "pm0150", true)
+	_check(_flies("pm0150") and _lines()[-1] == "pm0150", "Mewtwo: no evoluciona, su línea es él: %s" % [_lines()])
+	_partida.call(&"SetSpeciesFlying", "pm0402", true)
+	_check(_flies("pm0402") and _lines()[-1] == "pm0401", "Kricketune: su línea empieza en Kricketot: %s" % [_lines()])
 	_check(not bool(_partida.call(&"SetSpeciesFlying", "", true)) and not _flies(""), "especie vacía: nada")
 
 	# Guardar y volver a cargar.

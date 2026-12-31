@@ -1,17 +1,17 @@
 extends SceneTree
 ## Prueba del seguidor que camina o vuela (Docs/seguidor_volador.md), sobre el terreno real de Ruta 201 junto a su desnivel:
-##   GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_flight.gd [-- --part 0/5] [--only pm0398] [--trace]
+##   GODOT --headless --fixed-fps 60 --path . -s res://Tools/Pokemon/test_follower_flight.gd [-- --part 0/6] [--only pm0398] [--trace]
 ## De cada especie que puede elegir, y de la hembra si es distinta: pregunta tras el rugido, «No», «Sí», despegue, andar, correr, girar, parar,
 ## rugido en vuelo, desnivel, sueño, bajada y cancelaciones. Mide la malla para ver que no se hunde ni pega saltos. También que no preguntan los
 ## que solo caminan o solo vuelan. La interfaz se prueba en test_flight_ui.gd y el contacto con Cynthia en test_follower_contact.gd.
-## Con --fixed-fps el tiempo es simulado. Trabaja con una copia de la partida, que borra. Todo seguido tarda unos 3 minutos: lanzar las 5 partes.
+## Con --fixed-fps el tiempo es simulado. Trabaja con una copia de la partida, que borra. Todo seguido tarda unos 3 minutos: lanzar las 6 partes (un equipo admite 6).
 
 const Party := preload("res://Tools/Pokemon/flight_party.gd")
 const Measure := preload("res://Tools/Pokemon/measure_follower_reach.gd")
 const PLAYER_SCENE := "res://Scenes/Character/player_3d.tscn"
 const EDGE := 46.0	# última casilla de arriba del desnivel (test_ledge_jump.gd)
-const NEVER_ASK := ["pm0004", "pm0468", "pm0491", "pm0487_1", "pm0445_52", "pm0448", "pm0147", "pm0148"]
-const LINE_FLIES := {"pm0147": "pm0149", "pm0148": "pm0149"}	# no vuelan, pero quien juega eligió volar con otro de su línea
+const NEVER_ASK := ["pm0004", "pm0468", "pm0491", "pm0487_1", "pm0445_52", "pm0448", "pm0147", "pm0148", "pm0149_51", "pm0150_52", "pm0401"]
+const LINE_FLIES := {"pm0147": "pm0149", "pm0148": "pm0149", "pm0401": "pm0402"}	# no vuelan, pero quien juega eligió volar con otro de su línea
 const SLEEPERS := ["pm0398_female", "pm0006"]	# duermen 2 minutos simulados: con dos basta
 const SINK := -0.12	# m que puede meterse en el suelo una punta de ala o de cola, en algún fotograma
 

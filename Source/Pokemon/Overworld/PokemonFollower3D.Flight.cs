@@ -38,6 +38,10 @@ public partial class PokemonFollower3D
 	private const float TerrainSmoothTime = 0.22f;	// s que tarda en seguir los cambios de altura del suelo
 	private const float TerrainLookAhead = 0.7f;	// m por delante que mira para subir antes de llegar
 	private const int FlyingBoxSamples = 6;
+	private const float TakeOffMaxStep = 0.3f;	// m por fotograma (a 60 fps), sin contar la mezcla con wait: si el impulso sube más de golpe, se reparte
+	private const float TakeOffSmoothStep = 0.12f;	// m por fotograma con los que se reparte
+	private const float SlowestTakeOff = 0.2f;
+	private const int LeapSamplesPerFrame = 10;
 
 	/// <summary>Segundos que tarda en subir hasta su altura de vuelo.</summary>
 	[Export(PropertyHint.Range, "0.2,3,0.05")] public float TakeOffSeconds { get; set; } = 0.9f;
@@ -49,6 +53,7 @@ public partial class PokemonFollower3D
 	private bool _flightTouchedDown;
 	private float _flightTime;
 	private float _crouchSeconds;	// lo que tarda jump_up en despegar los pies
+	private float _takeOffSpeed = 1f;	// velocidad del start de jump_up al despegar (ver MeasureTakeOffSpeed)
 	private float _flyLift;	// metros que sube el modelo: 0 en tierra, la altura de vuelo en el aire
 	private float _terrainLag;	// lo que aún no ha seguido de un cambio de altura del suelo
 	private float _smoothGround = float.NaN;
@@ -146,8 +151,9 @@ public partial class PokemonFollower3D
 		StartPoseSmoothing();
 		_view.Flying = _flying;
 		string start = _view.FindClip(_species.Visual.GetRole(RiseRole)?.Start ?? "");
-		_crouchSeconds = _flying && start.Length > 0 ? (float)_view.Animations.GetAnimation(start).Length * 0.5f : 0f;
-		PlayLedgeRole(_flying ? RiseRole : FallRole, _flying ? TakeOffBlend : DescentBlend);
+		_crouchSeconds = _flying && start.Length > 0 ? (float)_view.Animations.GetAnimation(start).Length * 0.5f / _takeOffSpeed : 0f;
+		if (PlayLedgeRole(_flying ? RiseRole : FallRole, _flying ? TakeOffBlend : DescentBlend) && _flying)
+			_view.AnimationSpeed = _takeOffSpeed;
 	}
 
 	private void AdvanceFlightChange(float delta)
@@ -158,6 +164,8 @@ public partial class PokemonFollower3D
 		if (_flying)
 		{
 			_flyLift = FlyHeight * (1f - (1f - t) * (1f - t));	// sube con el impulso y llega frenando
+			if (_view.CurrentActionPhase != "Start")
+				_view.AnimationSpeed = 1f;
 			if (t >= 1f)
 				FinishFlightChange();
 		}
@@ -270,6 +278,7 @@ public partial class PokemonFollower3D
 	/// </summary>
 	private void MeasureFlight()
 	{
+		_takeOffSpeed = 1f;
 		if (!CanChooseFlight)
 			return;
 		_groundBody = CurrentBody();
@@ -278,9 +287,60 @@ public partial class PokemonFollower3D
 		MeasureClipSpeeds();
 		MeasureSize();
 		_flyingBody = CurrentBody();
+		_takeOffSpeed = MeasureTakeOffSpeed();
 		_view.Flying = _flying;
 		PoseForMeasuring(0.0);
 		UseBody(_flying ? _flyingBody : _groundBody);
+	}
+
+	/// <summary>
+	/// Velocidad del impulso (start de jump_up). Es 1 salvo que ni SmoothPoseLift pueda evitar un tirón: la cola de Mewtwo se queda junto
+	/// al suelo mientras el cuerpo sube 77 cm en dos fotogramas, y retrasar el cuerpo la enterraría. Entonces va más despacio.
+	/// </summary>
+	private float MeasureTakeOffSpeed()
+	{
+		string start = _view.FindClip(_species.Visual.GetRole(RiseRole)?.Start ?? "");
+		Skeleton3D skeleton = VisibleSkeleton();
+		int bone = skeleton == null ? -1 : FindBodyBone(skeleton);
+		if (start.Length == 0 || bone < 0 || !_view.PlayActionBlended(RiseRole, 0) || _view.Animations is not { } animations)
+			return 1f;
+		_poseSkeleton = skeleton;
+		_poseBone = bone;
+		double length = animations.GetAnimation(start).Length;
+		int count = Mathf.CeilToInt(length * 60.0 * LeapSamplesPerFrame) + 1;
+		var lifts = new float[count];
+		var floors = new float[count];	// lo más bajo que puede quedar el cuerpo sin enterrar nada
+		for (int i = 0; i < count; i++)
+		{
+			animations.Seek(Mathf.Min(i / (60.0 * LeapSamplesPerFrame), length), true);
+			lifts[i] = MeasurePoseLift();
+			floors[i] = lifts[i] - Mathf.Max(MeasureLowestPoint() + FlightFootSink, 0f);
+		}
+		_poseSkeleton = null;
+		if (LargestLeapStep(lifts, floors, LeapSamplesPerFrame) <= TakeOffMaxStep)
+			return 1f;
+		for (int stride = LeapSamplesPerFrame - 1; stride > SlowestTakeOff * LeapSamplesPerFrame; stride--)
+		{
+			if (LargestLeapStep(lifts, floors, stride) <= TakeOffSmoothStep)
+				return stride / (float)LeapSamplesPerFrame;
+		}
+		return SlowestTakeOff;
+	}
+
+	/// <summary>Lo que más sube el cuerpo en un fotograma, ya suavizado, si el clip avanza <paramref name="stride"/> muestras en cada uno.</summary>
+	private static float LargestLeapStep(float[] lifts, float[] floors, int stride)
+	{
+		float height = lifts[0];
+		float largest = 0f;
+		int last = lifts.Length - 1;
+		for (int i = 0; i < last;)
+		{
+			i = Mathf.Min(i + stride, last);
+			float next = Mathf.Max(Mathf.MoveToward(height, lifts[i], PoseLiftSpeed / 60f), floors[i]);
+			largest = Mathf.Max(largest, next - height);
+			height = next;
+		}
+		return largest;
 	}
 
 	private void PoseForMeasuring(double share)

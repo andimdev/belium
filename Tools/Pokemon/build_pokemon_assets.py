@@ -118,6 +118,8 @@ def write_material(pid, mat_name, group, path, mirrored=False):
     if "specular_texture" in tex: params.append(f"shader_parameter/specular = {float(read_hints(pid).get('specular', {}).get(mat_name, 1.0))}")  # la máscara es el valor entero; "specular" de import_hints.json lo baja
     if mat_name in read_hints(pid).get("uv_inside", []):  # la textura no se repite en su borde (pm0148)
         params.append("shader_parameter/uv_inside = true")
+    rim = read_hints(pid).get("rim_color", {}).get(mat_name)  # [r, g, b, cuánto]: vira a ese color por abajo y en el borde (pm0149_51)
+    if rim: params.append("shader_parameter/rim_color = Color(%.4f, %.4f, %.4f, %.4f)" % tuple(rim))
     params += kept_params(path)
     body = (f'[gd_resource type="ShaderMaterial" load_steps={len(ext) + 1} format=3]\n\n' + "\n".join(ext) +
             f'\n\n[resource]\nresource_name = "{mat_name}"\nrender_priority = 0\nshader = ExtResource("1_shader")\n' +

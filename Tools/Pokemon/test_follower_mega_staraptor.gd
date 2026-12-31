@@ -162,7 +162,7 @@ func _check_menu() -> void:
 		for prop in node.get_property_list():
 			if prop["type"] == TYPE_OBJECT and node.get(prop["name"]) is Texture2D:
 				art.append((node.get(prop["name"]) as Texture2D).resource_path)
-	_check("res://Resources/Pokemon/Img/pm0398/pm0398_51/pm0398_51.png" in art, "la tarjeta del equipo muestra pm0398_51.png")
+	_check("res://Resources/Pokemon/Img/pm0398/pm0398_51/pm0398_51.png" in art or "res://Resources/Pokemon/Img/pm0398/pm0398_51/pm0398_51_shiny.png" in art, "la tarjeta del equipo muestra pm0398_51.png")
 	screen.queue_free()
 	await process_frame
 
@@ -248,6 +248,7 @@ func _run() -> void:
 			_check(int(p["hp"]) == _max_hp() and int(p["level"]) == 35, "nivel 35 con %d PS (%s)" % [_max_hp(), p["hp"]])
 			_check(Array(p["moves"]) == ["close_combat", "aerial_ace", "take_down", "quick_attack"], "sus movimientos (%s)" % [p["moves"]])
 	print("  seguidor guardado: ", original)
+	partida.call(&"SetSpeciesFlying", "pm0398", false)	# por tierra, elija lo que elija la partida (solo en memoria)
 	_check(bool(partida.call(&"SetFollower", MEGA)), "Mega-Staraptor puede ser seguidor")
 
 	var world := Node3D.new()
@@ -283,6 +284,7 @@ func _run() -> void:
 	var walk_clip := str(view.call(&"FindClip", "walk01_loop"))
 	_check(walk_clip.begins_with("pm0398_51_00_00030"), "camina por el suelo, no volando (%s)" % walk_clip)
 	_check(anims.get_animation(walk_clip).loop_mode != Animation.LOOP_NONE, "walk en bucle")
+	view.set(&"Shiny", false)	# en la partida puede ser shiny; el shiny se mira en _check_form
 	_check_model(view)
 	for role in ["wait", "walk", "run", "roar", "turn_l090", "turn_r090", "jumpup01_start", "land02"]:
 		var clip := str(view.call(&"FindClip", {"wait": "battlewait01_loop", "walk": "walk01_loop", "run": "run01_loop", "roar": "roar01"}.get(role, role)))

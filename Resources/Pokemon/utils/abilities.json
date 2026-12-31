@@ -74,13 +74,46 @@
   },
   "dreamland": {
     "name": "Tierra de los sueños",
-    "description": "Al entrar al campo de batalla, duerme tanto a los Pokémon aliados como a los enemigos."
+    "description": "Al entrar al campo de batalla, duerme tanto a los Pokémon aliados como a los enemigos.",
+    "effects": [
+      { "kind": "status_apply", "method": "enter_battle", "status": "sleep", "target": "all_others" }
+    ]
   },
   "dark_energy": {
     "name": "Energía Maligna",
     "description": "Aumenta la potencia de los ataques de tipo Siniestro si el rival está dormido.",
     "effects": [
       { "kind": "damage_dealt", "multiplier": 1.5, "types": ["dark"], "when": { "target_status": "sleep" } }
+    ]
+  },
+  "psychic_aura": {
+    "name": "Aura Psíquica",
+    "description": "Una poderosa Aura Psíquica inunda el campo de batalla, el usuario no se ve afectado por problemas de estado y bajadas de características.",
+    "effects": [
+      { "kind": "status_immunity", "target": "self" },
+      { "kind": "stat_drop_immunity", "source": "others", "target": "self" }
+    ]
+  },
+  "psychic_pressure": {
+    "name": "Presión Psíquica",
+    "description": "Si es alcanzado por un movimiento con efectos secundarios y problemas de estado, estos son desviados de vuelta al contrincante.",
+    "effects": [
+      { "kind": "secondary_effect_reflect", "target": "attacker" },
+      { "kind": "status_reflect", "target": "attacker" }
+    ]
+  },
+  "psychic_impulse": {
+    "name": "Impulso Psíquico",
+    "description": "Su cuerpo está cubierto de un poder psíquico que impide que le bajen las características.",
+    "effects": [
+      { "kind": "stat_drop_immunity", "source": "any", "target": "self" }
+    ]
+  },
+  "psychic_focus": {
+    "name": "Enfoque Psíquico",
+    "description": "Su poder psíquico le impide perder la concentración del campo de batalla, evitando cualquier problema de estado.",
+    "effects": [
+      { "kind": "status_immunity", "target": "self" }
     ]
   }
 }

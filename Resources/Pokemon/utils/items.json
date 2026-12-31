@@ -1,107 +1,1967 @@
 {
-  "master_ball": {
-    "name": "Master Ball",
-    "source": "item_0001",
-    "category": "item",
-    "sub_category": "standard_balls",
-    "pocket": "balls",
-    "description": "La Poké Ball definitiva. Captura cualquier Pokémon salvaje y no falla nunca.",
-    "props": {
-      "is_countable": true,
-      "is_consumable": true,
-      "is_holdable": true,
-      "is_evolutive_item": false,
-      "price": null,
-      "can_be_bought": false,
-      "can_be_traded": true,
-      "when_usable": "combat"
+  "balls": {
+    "master_ball": {
+      "name": "Master Ball",
+      "source": "balls/item_0001",
+      "category": "item",
+      "sub_category": "standard_ball",
+      "pocket": "balls",
+      "description": "La Poké Ball definitiva. Captura cualquier Pokémon salvaje y no falla nunca.",
+      "props": {
+        "is_countable": true,
+        "is_consumable": true,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "price": null,
+        "can_be_bought": false,
+        "can_be_traded": true,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "catch_rate", "guaranteed": true }
+      ]
     },
-    "effects": [
-      { "kind": "catch_rate", "guaranteed": true }
-    ]
+    "ultra_ball": {
+      "name": "Ultra Ball",
+      "source": "balls/item_0002",
+      "category": "item",
+      "sub_category": "standard_ball",
+      "pocket": "balls",
+      "description": "Poké Ball de rendimiento superior. Tiene índice de captura mayor al de la Super Ball.",
+      "props": {
+        "is_countable": true,
+        "is_consumable": true,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "price": 80,
+        "can_be_bought": true,
+        "can_be_traded": true,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "catch_rate", "multiplier": 2.0 }
+      ]
+    },
+    "great_ball": {
+      "name": "Super Ball",
+      "source": "balls/item_0003",
+      "category": "item",
+      "sub_category": "standard_ball",
+      "pocket": "balls",
+      "description": "Poké Ball de alto rendimiento. Tiene índice de captura mayor al de la Poké Ball.",
+      "props": {
+        "is_countable": true,
+        "is_consumable": true,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "price": 60,
+        "can_be_bought": true,
+        "can_be_traded": true,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "catch_rate", "multiplier": 1.5 }
+      ]
+    },
+    "poke_ball": {
+      "name": "Poké Ball",
+      "source": "balls/item_0004",
+      "category": "item",
+      "sub_category": "standard_ball",
+      "pocket": "balls",
+      "description": "Dispositivo con diseño capsular que captura Pokémon salvajes. Se lanza como una bola contra el blanco.",
+      "props": {
+        "is_countable": true,
+        "is_consumable": true,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "price": 20,
+        "can_be_bought": true,
+        "can_be_traded": true,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "catch_rate", "multiplier": 1.0 }
+      ]
+    },
+    "premier_ball": {
+      "name": "Honor Ball",
+      "source": "balls/item_0005",
+      "category": "item",
+      "sub_category": "standard_ball",
+      "pocket": "balls",
+      "description": "Poké Ball algo singular que se creó para conmemorar algún acontecimiento.",
+      "props": {
+        "is_countable": true,
+        "is_consumable": true,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "price": null,
+        "can_be_bought": false,
+        "can_be_traded": true,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "catch_rate", "multiplier": 1.0 }
+      ]
+    }
   },
-  "ultra_ball": {
-    "name": "Ultra Ball",
-    "source": "item_0002",
-    "category": "item",
-    "sub_category": "standard_balls",
-    "pocket": "balls",
-    "description": "Poké Ball de rendimiento superior. Tiene índice de captura mayor al de la Super Ball.",
-    "props": {
-      "is_countable": true,
-      "is_consumable": true,
-      "is_holdable": true,
-      "is_evolutive_item": false,
-      "price": 80,
-      "can_be_bought": true,
-      "can_be_traded": true,
-      "when_usable": "combat"
+  "mega_stone": {
+    "venusaurite": {
+      "name": "Venusaurita",
+      "source": "mega_stones/venusaurite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Venusaur en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0003", "form": 51 }
+      ]
     },
-    "effects": [
-      { "kind": "catch_rate", "multiplier": 2.0 }
-    ]
-  },
-  "great_ball": {
-    "name": "Super Ball",
-    "source": "item_0003",
-    "category": "item",
-    "sub_category": "standard_balls",
-    "pocket": "balls",
-    "description": "Poké Ball de alto rendimiento. Tiene índice de captura mayor al de la Poké Ball.",
-    "props": {
-      "is_countable": true,
-      "is_consumable": true,
-      "is_holdable": true,
-      "is_evolutive_item": false,
-      "price": 60,
-      "can_be_bought": true,
-      "can_be_traded": true,
-      "when_usable": "combat"
+    "charizardite-x": {
+      "name": "Charizardita X",
+      "source": "mega_stones/charizardite-x",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Charizard en su variante X en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"],
+        "price": {
+          "has_price": false
+        }
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0006", "form": 51 }
+      ]
     },
-    "effects": [
-      { "kind": "catch_rate", "multiplier": 1.5 }
-    ]
-  },
-  "poke_ball": {
-    "name": "Poké Ball",
-    "source": "item_0004",
-    "category": "item",
-    "sub_category": "standard_balls",
-    "pocket": "balls",
-    "description": "Dispositivo con diseño capsular que captura Pokémon salvajes. Se lanza como una bola contra el blanco.",
-    "props": {
-      "is_countable": true,
-      "is_consumable": true,
-      "is_holdable": true,
-      "is_evolutive_item": false,
-      "price": 20,
-      "can_be_bought": true,
-      "can_be_traded": true,
-      "when_usable": "combat"
+    "charizardite-y": {
+      "name": "Charizardita Y",
+      "source": "mega_stones/charizardite-y",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Charizard en su variante Y en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0006", "form": 52 }
+      ]
     },
-    "effects": [
-      { "kind": "catch_rate", "multiplier": 1.0 }
-    ]
-  },
-  "premier_ball": {
-    "name": "Honor Ball",
-    "source": "item_0005",
-    "category": "item",
-    "sub_category": "standard_balls",
-    "pocket": "balls",
-    "description": "Poké Ball algo singular que se creó para conmemorar algún acontecimiento.",
-    "props": {
-      "is_countable": true,
-      "is_consumable": true,
-      "is_holdable": true,
-      "is_evolutive_item": false,
-      "price": null,
-      "can_be_bought": false,
-      "can_be_traded": true,
-      "when_usable": "combat"
+    "blastoisinite": {
+      "name": "Blastoisita",
+      "source": "mega_stones/blastoisinite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Blastoise en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0009", "form": 51 }
+      ]
     },
-    "effects": [
-      { "kind": "catch_rate", "multiplier": 1.0 }
-    ]
+    "beedrillite": {
+      "name": "Beedrillita",
+      "source": "mega_stones/beedrillite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Beedrill en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0015", "form": 51 }
+      ]
+    },
+    "pidgeotite": {
+      "name": "Pidgeotita",
+      "source": "mega_stones/pidgeotite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Pidgeot en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0018", "form": 51 }
+      ]
+    },
+    "raichunite-x": {
+      "name": "Raichunita X",
+      "source": "mega_stones/raichunite-x",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Raichu en su variante X en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0026", "form": 51 }
+      ]
+    },
+    "raichunite-y": {
+      "name": "Raichunita Y",
+      "source": "mega_stones/raichunite-y",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Raichu en su variante Y en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0026", "form": 52 }
+      ]
+    },
+    "clefablite": {
+      "name": "Clefablita",
+      "source": "mega_stones/clefablite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Clefable en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0036", "form": 51 }
+      ]
+    },
+    "alakazite": {
+      "name": "Alakazamita",
+      "source": "mega_stones/alakazite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Alakazam en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0065", "form": 51 }
+      ]
+    },
+    "victreebelite": {
+      "name": "Victreebelita",
+      "source": "mega_stones/victreebelite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Victreebel en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0071", "form": 51 }
+      ]
+    },
+    "slowbronite": {
+      "name": "Slowbronita",
+      "source": "mega_stones/slowbronite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Slowbro en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0080", "form": 51 }
+      ]
+    },
+    "gengarite": {
+      "name": "Gengarita",
+      "source": "mega_stones/gengarite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Gengar en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0094", "form": 51 }
+      ]
+    },
+    "kangaskhanite": {
+      "name": "Kangaskhanita",
+      "source": "mega_stones/kangaskhanite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Kangaskhan en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0115", "form": 51 }
+      ]
+    },
+    "starminite": {
+      "name": "Starmita",
+      "source": "mega_stones/starminite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Starmie en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0121", "form": 51 }
+      ]
+    },
+    "pinsirite": {
+      "name": "Pinsirita",
+      "source": "mega_stones/pinsirite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Pinsir en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0127", "form": 51 }
+      ]
+    },
+    "gyaradosite": {
+      "name": "Gyaradosita",
+      "source": "mega_stones/gyaradosite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Gyarados en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0130", "form": 51 }
+      ]
+    },
+    "aerodactylite": {
+      "name": "Aerodactylita",
+      "source": "mega_stones/aerodactylite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Aerodactyl en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0142", "form": 51 }
+      ]
+    },
+    "dragoninite": {
+      "name": "Dragonitita",
+      "source": "mega_stones/dragoninite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Dragonite en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0149", "form": 51 }
+      ]
+    },
+    "mewtwonite-x": {
+      "name": "Mewtwoita X",
+      "source": "mega_stones/mewtwonite-x",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Mewtwo en su variante X en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0150", "form": 51 }
+      ]
+    },
+    "mewtwonite-y": {
+      "name": "Mewtwoita Y",
+      "source": "mega_stones/mewtwonite-y",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Mewtwo en su variante Y en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0150", "form": 52 }
+      ]
+    },
+    "meganiumite": {
+      "name": "Meganiumita",
+      "source": "mega_stones/meganiumite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Meganium en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0154", "form": 51 }
+      ]
+    },
+    "feraligite": {
+      "name": "Feraligatrita",
+      "source": "mega_stones/feraligite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Feraligatr en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0160", "form": 51 }
+      ]
+    },
+    "ampharosite": {
+      "name": "Ampharosita",
+      "source": "mega_stones/ampharosite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Ampharos en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0181", "form": 51 }
+      ]
+    },
+    "steelixite": {
+      "name": "Steelixita",
+      "source": "mega_stones/steelixite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Steelix en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0208", "form": 51 }
+      ]
+    },
+    "scizorite": {
+      "name": "Scizorita",
+      "source": "mega_stones/scizorite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Scizor en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0212", "form": 51 }
+      ]
+    },
+    "heracronite": {
+      "name": "Heracrossita",
+      "source": "mega_stones/heracronite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Heracross en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0214", "form": 51 }
+      ]
+    },
+    "skarmorite": {
+      "name": "Skarmorita",
+      "source": "mega_stones/skarmorite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Skarmory en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0227", "form": 51 }
+      ]
+    },
+    "houndoominite": {
+      "name": "Houndoomita",
+      "source": "mega_stones/houndoominite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Houndoom en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0229", "form": 51 }
+      ]
+    },
+    "tyranitarite": {
+      "name": "Tyranitarita",
+      "source": "mega_stones/tyranitarite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Tyranitar en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0248", "form": 51 }
+      ]
+    },
+    "sceptilite": {
+      "name": "Sceptilita",
+      "source": "mega_stones/sceptilite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Sceptile en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0254", "form": 51 }
+      ]
+    },
+    "blazikenite": {
+      "name": "Blazikenita",
+      "source": "mega_stones/blazikenite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Blaziken en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0257", "form": 51 }
+      ]
+    },
+    "swampertite": {
+      "name": "Swampertita",
+      "source": "mega_stones/swampertite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Swampert en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0260", "form": 51 }
+      ]
+    },
+    "gardevoirite": {
+      "name": "Gardevoirita",
+      "source": "mega_stones/gardevoirite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Gardevoir en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0282", "form": 51 }
+      ]
+    },
+    "sablenite": {
+      "name": "Sableynita",
+      "source": "mega_stones/sablenite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Sableye en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0302", "form": 51 }
+      ]
+    },
+    "mawilite": {
+      "name": "Mawilita",
+      "source": "mega_stones/mawilite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Mawile en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0303", "form": 51 }
+      ]
+    },
+    "aggronite": {
+      "name": "Aggronita",
+      "source": "mega_stones/aggronite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Aggron en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": true,
+        "can_be_traded": false,
+        "when_usable": ["combat"],
+        "price": {
+          "has_price": true,
+          "coin": {
+            "poke_dollar": {
+              "icon": "$",
+              "value": 10000
+            },
+            "prestige_points": {
+              "icon": "",
+              "value": 300
+            }
+          }
+        }
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0306", "form": 51 }
+      ]
+    },
+    "medichamite": {
+      "name": "Medichamita",
+      "source": "mega_stones/medichamite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Medicham en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0308", "form": 51 }
+      ]
+    },
+    "manectite": {
+      "name": "Manectricita",
+      "source": "mega_stones/manectite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Manectric en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0310", "form": 51 }
+      ]
+    },
+    "sharpedonite": {
+      "name": "Sharpedonita",
+      "source": "mega_stones/sharpedonite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Sharpedo en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0319", "form": 51 }
+      ]
+    },
+    "cameruptite": {
+      "name": "Cameruptita",
+      "source": "mega_stones/cameruptite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Camerupt en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0323", "form": 51 }
+      ]
+    },
+    "altarianite": {
+      "name": "Altarianita",
+      "source": "mega_stones/altarianite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Altaria en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0334", "form": 51 }
+      ]
+    },
+    "banettite": {
+      "name": "Banettita",
+      "source": "mega_stones/banettite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Banette en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0354", "form": 51 }
+      ]
+    },
+    "chimechite": {
+      "name": "Chimechita",
+      "source": "mega_stones/chimechite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Chimecho en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0358", "form": 51 }
+      ]
+    },
+    "absolite": {
+      "name": "Absolita",
+      "source": "mega_stones/absolite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Absol en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0359", "form": 51 }
+      ]
+    },
+    "absolite-z": {
+      "name": "Absolita Z",
+      "source": "mega_stones/absolite-z",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Absol en su variante Z en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0359", "form": 52 }
+      ]
+    },
+    "glalitite": {
+      "name": "Glalita",
+      "source": "mega_stones/glalitite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Glalie en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0362", "form": 51 }
+      ]
+    },
+    "salamencite": {
+      "name": "Salamencita",
+      "source": "mega_stones/salamencite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Salamence en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0373", "form": 51 }
+      ]
+    },
+    "metagrossite": {
+      "name": "Metagrossita",
+      "source": "mega_stones/metagrossite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Metagross en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0376", "form": 51 }
+      ]
+    },
+    "latiasite": {
+      "name": "Latiasita",
+      "source": "mega_stones/latiasite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Latias en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0380", "form": 51 }
+      ]
+    },
+    "latiosite": {
+      "name": "Latiosita",
+      "source": "mega_stones/latiosite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Latios en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0381", "form": 51 }
+      ]
+    },
+    "staraptite": {
+      "name": "Staraptorita",
+      "source": "mega_stones/staraptite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Staraptor en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0398", "form": 51 }
+      ]
+    },
+    "lopunnite": {
+      "name": "Lopunnita",
+      "source": "mega_stones/lopunnite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Lopunny en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0428", "form": 51 }
+      ]
+    },
+    "garchompite": {
+      "name": "Garchompita",
+      "source": "mega_stones/garchompite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Garchomp en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0445", "form": 51 }
+      ]
+    },
+    "garchompite-z": {
+      "name": "Garchompita Z",
+      "source": "mega_stones/garchompite-z",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Garchomp en su variante Z en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0445", "form": 52 }
+      ]
+    },
+    "lucarionite": {
+      "name": "Lucarita",
+      "source": "mega_stones/lucarionite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Lucario en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0448", "form": 51 }
+      ]
+    },
+    "lucarionite-z": {
+      "name": "Lucarita Z",
+      "source": "mega_stones/lucarionite-z",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Lucario en su variante Z en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0448", "form": 52 }
+      ]
+    },
+    "abomasite": {
+      "name": "Abomasnowita",
+      "source": "mega_stones/abomasite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Abomasnow en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0460", "form": 51 }
+      ]
+    },
+    "galladite": {
+      "name": "Galladita",
+      "source": "mega_stones/galladite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Gallade en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0475", "form": 51 }
+      ]
+    },
+    "froslassite": {
+      "name": "Froslassita",
+      "source": "mega_stones/froslassite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Froslass en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0478", "form": 51 }
+      ]
+    },
+    "heatranite": {
+      "name": "Heatranita",
+      "source": "mega_stones/heatranite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Heatran en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0485", "form": 51 }
+      ]
+    },
+    "darkranite": {
+      "name": "Darkrainita",
+      "source": "mega_stones/darkranite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Darkrai en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0491", "form": 51 }
+      ]
+    },
+    "emboarite": {
+      "name": "Emboarita",
+      "source": "mega_stones/emboarite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Emboar en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0500", "form": 51 }
+      ]
+    },
+    "excadrite": {
+      "name": "Excadrillita",
+      "source": "mega_stones/excadrite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Excadrill en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0530", "form": 51 }
+      ]
+    },
+    "audinite": {
+      "name": "Audinita",
+      "source": "mega_stones/audinite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Audino en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0531", "form": 51 }
+      ]
+    },
+    "scolipite": {
+      "name": "Scolipedita",
+      "source": "mega_stones/scolipite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Scolipede en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0545", "form": 51 }
+      ]
+    },
+    "scraftinite": {
+      "name": "Scraftita",
+      "source": "mega_stones/scraftinite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Scrafty en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0560", "form": 51 }
+      ]
+    },
+    "eelektrossite": {
+      "name": "Eelektrossita",
+      "source": "mega_stones/eelektrossite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Eelektross en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0604", "form": 51 }
+      ]
+    },
+    "chandelurite": {
+      "name": "Chandelurita",
+      "source": "mega_stones/chandelurite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Chandelure en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0609", "form": 51 }
+      ]
+    },
+    "golurkite": {
+      "name": "Golurkita",
+      "source": "mega_stones/golurkite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Golurk en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0623", "form": 51 }
+      ]
+    },
+    "chesnaughtite": {
+      "name": "Chesnaughtita",
+      "source": "mega_stones/chesnaughtite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Chesnaught en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0652", "form": 51 }
+      ]
+    },
+    "delphoxite": {
+      "name": "Delphoxita",
+      "source": "mega_stones/delphoxite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Delphox en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0655", "form": 51 }
+      ]
+    },
+    "greninjite": {
+      "name": "Greninjanita",
+      "source": "mega_stones/greninjite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Greninja en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0658", "form": 51 }
+      ]
+    },
+    "pyroarite": {
+      "name": "Pyroarita",
+      "source": "mega_stones/pyroarite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Pyroar en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0668", "form": 51 }
+      ]
+    },
+    "floettite": {
+      "name": "Floettita",
+      "source": "mega_stones/floettite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Floette en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0670", "form": 51 }
+      ]
+    },
+    "meowsticite": {
+      "name": "Meowsticita",
+      "source": "mega_stones/meowsticite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Meowstic en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0678", "form": 51 }
+      ]
+    },
+    "malamarite": {
+      "name": "Malamarita",
+      "source": "mega_stones/malamarite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Malamar en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0687", "form": 51 }
+      ]
+    },
+    "barbaracite": {
+      "name": "Barbaraclita",
+      "source": "mega_stones/barbaracite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Barbaracle en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0689", "form": 51 }
+      ]
+    },
+    "dragalgite": {
+      "name": "Dragalgita",
+      "source": "mega_stones/dragalgite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Dragalge en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0691", "form": 51 }
+      ]
+    },
+    "hawluchanite": {
+      "name": "Hawluchanita",
+      "source": "mega_stones/hawluchanite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Hawlucha en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0701", "form": 51 }
+      ]
+    },
+    "zygardite": {
+      "name": "Zygardita",
+      "source": "mega_stones/zygardite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Zygarde en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0718", "form": 51 }
+      ]
+    },
+    "diancite": {
+      "name": "Diancita",
+      "source": "mega_stones/diancite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Diancie en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0719", "form": 51 }
+      ]
+    },
+    "crabominite": {
+      "name": "Crabominablita",
+      "source": "mega_stones/crabominite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Crabominable en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0740", "form": 51 }
+      ]
+    },
+    "golisopite": {
+      "name": "Golisopodita",
+      "source": "mega_stones/golisopite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Golisopod en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0768", "form": 51 }
+      ]
+    },
+    "drampanite": {
+      "name": "Drampanita",
+      "source": "mega_stones/drampanite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Drampa en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0780", "form": 51 }
+      ]
+    },
+    "magearnite": {
+      "name": "Magearnita",
+      "source": "mega_stones/magearnite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Magearna en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0801", "form": 51 }
+      ]
+    },
+    "zeraorite": {
+      "name": "Zeraoranita",
+      "source": "mega_stones/zeraorite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Zeraora en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0807", "form": 51 }
+      ]
+    },
+    "falinksite": {
+      "name": "Falinksita",
+      "source": "mega_stones/falinksite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Falinks en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0870", "form": 51 }
+      ]
+    },
+    "scovillainite": {
+      "name": "Scovillainita",
+      "source": "mega_stones/scovillainite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Scovillain en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0952", "form": 51 }
+      ]
+    },
+    "glimmoranite": {
+      "name": "Glimmoranita",
+      "source": "mega_stones/glimmoranite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Glimmora en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0970", "form": 51 }
+      ]
+    },
+    "tatsugirinite": {
+      "name": "Tatsugirita",
+      "source": "mega_stones/tatsugirinite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Tatsugiri en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0978", "form": 51 }
+      ]
+    },
+    "baxcalibrite": {
+      "name": "Baxcaliburita",
+      "source": "mega_stones/baxcalibrite",
+      "category": "item",
+      "sub_category": "mega_stone",
+      "pocket": "mega_stones",
+      "description": "Permite megaevolucionar a Baxcalibur en combate.",
+      "props": {
+        "is_countable": false,
+        "is_consumable": false,
+        "is_holdable": true,
+        "is_evolutive_item": false,
+        "can_be_bought": false,
+        "can_be_traded": false,
+        "when_usable": ["combat"]
+      },
+      "effects": [
+        { "kind": "mega_evolution", "species_id": "pm0998", "form": 51 }
+      ]
+    }
   }
 }

@@ -760,13 +760,13 @@ def pm0393_paint(lab, colors, blue_from=0.08, pale_to=0.065):
 
 
 def fill_zones(lab, parts, colors):
-    """`parts`: zona → (máscara, contraste). Cada píxel sin zona toma la de al lado; «boca» queda como en la textura."""
+    """`parts`: zona → (máscara, contraste[, luminosidad de referencia, si no es la mediana de la zona]). Cada píxel sin zona toma la de al lado; «boca» queda como en la textura."""
     h, light = hue(lab)[0], lab[..., 0]
     zone, shade = np.full(h.shape, -1), np.zeros(h.shape)
-    for i, (mask, contrast) in enumerate(parts.values()):
+    for i, (mask, contrast, *base) in enumerate(parts.values()):
         if mask.any():
             zone[mask] = i
-            shade = np.where(mask, contrast * (light - np.median(light[mask])), shade)
+            shade = np.where(mask, contrast * (light - (base[0] if base else np.median(light[mask]))), shade)
     for _ in range(16):
         for axis, way in ((0, 1), (0, -1), (1, 1), (1, -1)):
             near, near_shade = np.roll(zone, way, axis), np.roll(shade, way, axis)
@@ -933,6 +933,53 @@ def pm0398_paint(lab, colors, wing=False):
     return fill_zones(lab, parts, colors)
 
 
+# ---------- pm0401 Kricketot: macho y hembra comparten textura (ella solo tiene el collar más grande). ----------
+P401_NORMAL = {"cuello": (230, 224, 140), "crema": (200, 167, 116), "cara": (195, 75, 49), "cuerpo": (134, 57, 36), "nariz": (95, 41, 16), "faja": (123, 59, 33), "negro": (73, 72, 69)}
+P401_SHINY = {"cuello": (231, 225, 132), "crema": (199, 171, 107), "cara": (212, 133, 50), "cuerpo": (142, 98, 38), "nariz": (103, 41, 0), "faja": (129, 62, 5), "negro": (84, 70, 47)}
+
+
+def pm0401_paint(lab, colors, head=True):
+    """`head`: body_a (collar, cara, nariz, gorro y vientre). La nariz y el gorro tienen casi el tono de la piel: se separan por su sitio en la textura.
+    0.603 es la luminosidad del cuerpo en body_a: la espalda (body_b) usa la misma y no se nota la costura del costado."""
+    h, chroma = hue(lab)
+    red = (h < 60) & (chroma > 0.03)
+    if not head:
+        return fill_zones(lab, {"cuerpo": (red & (h < 42), 0.6, 0.603), "faja": (red & (h > 45), 0.5), "negro": (chroma < 0.02, 0.5)}, colors)
+    row = np.arange(lab.shape[0])[:, None] / lab.shape[0]
+    side = np.abs((np.arange(lab.shape[1])[None, :] + 0.5) / lab.shape[1] - 0.5)  # la textura es simétrica
+    edge = np.interp(side, (0.02, 0.05, 0.094, 0.14, 0.188, 0.211, 0.26, 0.305, 0.328, 0.352, 0.375, 0.445, 0.5),
+                     (0.700, 0.698, 0.682, 0.688, 0.674, 0.662, 0.660, 0.674, 0.653, 0.634, 0.607, 0.580, 0.560))
+    yellow = (h > 68) & (chroma > 0.03)
+    return fill_zones(lab, {"cuello": (yellow & (row < 0.6), 0.5), "crema": (yellow & (row > 0.65), 0.7), "cara": (red & (row > edge) & (side > 0.285), 0.5),
+                            "cuerpo": (red & (row > edge) & (side < 0.285), 0.6), "nariz": (red & (row < edge), 0.6)}, colors)
+
+
+# ---------- pm0402 Kricketune: macho y hembra comparten textura (a él le crece más el bigote). ----------
+P402_NORMAL = {"cuerpo": (183, 75, 49), "nariz": (85, 36, 8), "faja": (115, 58, 32), "raya": (228, 200, 120), "crema": (170, 154, 111), "manchas": (69, 69, 67), "bigote": (67, 67, 65), "alas": (76, 75, 73), "tapas": (67, 67, 65)}
+P402_SHINY = {"cuerpo": (199, 130, 50), "nariz": (97, 38, 0), "faja": (121, 57, 2), "raya": (231, 199, 118), "crema": (172, 155, 111), "manchas": (81, 68, 45), "bigote": (81, 67, 44), "alas": (88, 75, 52), "tapas": (81, 67, 44)}
+
+
+def pm0402_paint(lab, colors, body=True):
+    """`body`: body_a. En body_b, el bigote va en el centro de la textura y las alas en los lados; lo claro de en medio son las alas traseras, que
+    quedan como en la textura (no se ven en los PNG de Andi). `alas` es la cara de dentro de las tapas, la que enseñan los PNG; `tapas`, la de fuera."""
+    h, chroma = hue(lab)
+    row = np.arange(lab.shape[0])[:, None] / lab.shape[0]
+    side = np.abs((np.arange(lab.shape[1])[None, :] + 0.5) / lab.shape[1] - 0.5)  # la textura es simétrica
+    if not body:
+        every = np.ones(h.shape, bool)
+        return fill_zones(lab, {"alas": (every & (side > 0.33) & (row < 0.5), 0.5), "tapas": (every & (side > 0.33) & (row >= 0.5), 0.5), "bigote": (every & (side < 0.142), 0.6), "boca": (every & (side > 0.155) & (side < 0.325), 0)}, colors)
+    yellow = (h > 75) & (h < 125) & (chroma > 0.035)
+    grey = (chroma < 0.03) & (row > 0.57) & (row < 0.73) & (side < 0.14)
+    # la nariz y la faja tienen casi el tono de la piel: sus contornos, medidos en la textura
+    nose = side < np.interp(row, (0.2188, 0.2197, 0.2256, 0.2461, 0.2588, 0.2783, 0.3086, 0.3271, 0.3389, 0.3467, 0.3506, 0.3510), (0, 0.004, 0.0303, 0.038, 0.046, 0.0615, 0.0806, 0.0625, 0.047, 0.0273, 0.004, 0))
+    nose = nose | ((side > 0.325) & (side < 0.415) & (row < 0.13) & (h < 70) & (lab[..., 0] < 0.51))
+    band = (row > 0.6924) & (side < np.interp(row, (0.6924, 0.713), (0.0308, 0.041))) & (row < 0.7285 - 0.0156 * (side / 0.041) ** 2)
+    yellow = (yellow | ((side < 0.004) & (row > 0.352) & (row < 0.61))) & ~nose & ~band  # con la raya fina del pecho
+    red = (h < 60) & (chroma > 0.04)
+    return fill_zones(lab, {"raya": (yellow & (side < 0.05) & (row < 0.64), 0.5), "crema": (yellow & ~((side < 0.05) & (row < 0.64)), 0.6), "manchas": (grey, 0.5),
+                            "nariz": (nose, 0.6), "faja": (band, 0.5), "cuerpo": (red & ~nose & ~band & ~yellow, 0.6)}, colors)
+
+
 # ---------- pm0403 Shinx: como Starly, con sus zonas (la hembra trae sus dos texturas en el .blend). ----------
 P403_NORMAL = {"cuerpo": (103, 161, 186), "amarillo": (210, 148, 27), "negro": (38, 38, 38), "nariz": (131, 44, 39)}
 P403_SHINY = {"cuerpo": (206, 150, 46), "amarillo": (218, 106, 46), "negro": (39, 38, 37), "nariz": (137, 43, 34)}
@@ -1059,6 +1106,18 @@ def pm0149_paint(lab, colors, head=False):
                             "antena": (feeler, 0.5), "garra": (chroma < 0.03, 0.5)}, colors)
 
 
+# ---------- pm0150 Mewtwo: blanco y boca en body_a; vientre, cola y blanco en body_b. ----------
+P150_NORMAL = {"cuerpo": (222, 214, 230), "vientre": (129, 88, 108)}
+P150_SHINY = {"cuerpo": (227, 225, 227), "vientre": (87, 147, 84)}
+
+
+def pm0150_paint(lab, colors):
+    h, chroma = hue(lab)
+    red = ((h <= 45) | (h > 345)) & (chroma > 0.06)
+    belly = (h > 290) & (h < 345) & (chroma > 0.04)
+    return fill_zones(lab, {"cuerpo": (chroma < 0.022, 0.5), "vientre": (belly, 0.5), "boca": (red, 0)}, colors)
+
+
 SPECIES = {
     "pm0001": {"textures": {"body_a": ("pm0001_00_00_body_a_alb.png", pm0001_body_a),
                             "body_b": ("pm0001_00_00_body_b_alb.png", pm0001_body_b)}},
@@ -1084,6 +1143,7 @@ SPECIES = {
     "pm0147": {"textures": {"body": ("../pm0147_pm0147_00_00_body_alb.png", lambda lab: pm0147_paint(lab, P147_SHINY))}},
     "pm0148": {"textures": {f"body_{m}": (f"pm0148_00_00_body_{m}_alb.png", lambda lab, ball=m == "b": pm0148_paint(lab, P148_SHINY, ball)) for m in "ab"}},
     "pm0149": {"textures": {f"body_{m}": (f"pm0149_00_00_body_{m}_alb.png", lambda lab, head=m == "b": pm0149_paint(lab, P149_SHINY, head)) for m in "ab"}},
+    "pm0150": {"textures": {f"body_{m}": (f"../pm0150_pm0150_00_00_body_{m}_alb.png", lambda lab: pm0150_paint(lab, P150_SHINY)) for m in "ab"}},
     "pm0176": {"textures": {"BodyVco00": ("pm0176_00_Body_col.png", pm0176_body)}},
     "pm0349": {"over": {"body_00": ("pm0349_00_00_body_alb.png", pm0349_body)}},
     "pm0350": {"textures": {"body_00": ("pm0350_00_00_body_alb.png", pm0350_body)},
@@ -1123,6 +1183,10 @@ SPECIES = {
     "pm0398": {"textures": {m: (f"../pm0398_pm0398_{t}_alb.png", lambda lab, wing=m == "body_b": pm0398_paint(lab, P398_SHINY, wing))
                             for m, t in (("body_a_00", "00_00_body_a"), ("body_a_00_002", "01_00_body_a"), ("body_b", "00_00_body_b"))},
                "eyes": {m: {2: P398_IRIS, 3: P398_RING} for m in ("l_eye", "r_eye", "l_eye.001", "r_eye.001")}},
+    "pm0401": {"textures": {m: (f"../pm0401_pm0401_00_00_{m[:6]}_alb.png", lambda lab, head=m[5] == "a": pm0401_paint(lab, P401_SHINY, head))
+                            for m in ("body_a", "body_b")}},  # la hembra usa las mismas
+    "pm0402": {"textures": {m: (f"../pm0402_pm0402_00_00_{m}_alb.png", lambda lab, body=m[5] == "a": pm0402_paint(lab, P402_SHINY, body))
+                            for m in ("body_a", "body_b")}},  # la hembra usa las mismas
     "pm0403": {"textures": {m: (f"../pm0403_pm0403_{t}_alb.png", lambda lab, head=m[5] == "a": pm0403_paint(lab, P403_SHINY, head))
                             for m, t in (("body_a_00", "00_00_body_a"), ("body_a_01", "01_00_body_a"), ("body_b_00", "00_00_body_b"), ("body_b_01", "01_00_body_b"))}},
     "pm0404": {"textures": {m: (f"../pm0404_pm0404_{t}_alb.png", lambda lab, head=m[5] == "b": pm0404_paint(lab, P404_SHINY, head))

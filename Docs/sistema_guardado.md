@@ -333,7 +333,7 @@ Para que los amigos de Andi empiecen con su partida, la build lleva `Resources/S
 
 ### Pokémon de la partida nueva (27-12-2026, pedido de Andi)
 
-`partida_inicial.json` lleva a Milotic en el equipo y los otros 53 en las Cajas 1 y 2, por número de Pokédex y con las
+`partida_inicial.json` lleva a Milotic en el equipo y los otros 59 en las Cajas 1 y 2, por número de Pokédex y con las
 megas junto a su especie: copias de los de Andi, más Lucario y la Forma Modificada de Giratina, que no estaban en su
 partida. Al integrar un Pokémon con modelo hay que añadirlo aquí (nueva línea en `boxes`, `uid` propio y
 `original_trainer: {}`) y subir la cuenta de `_check_seed_boxes`.

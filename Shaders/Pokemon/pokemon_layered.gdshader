@@ -77,6 +77,9 @@ uniform vec4 layer2_color : source_color = vec4(1.0);
 uniform vec4 layer3_color : source_color = vec4(1.0);
 uniform vec4 layer4_color : source_color = vec4(1.0);
 uniform vec4 mask_color : source_color = vec4(1.0);
+/// Color hacia el que vira la parte de abajo y el borde (la esfera de la cola de pm0149_51: cian arriba, morada abajo). Alfa = cuánto; 0 = sin efecto.
+/// Se pone en import_hints.json, «rim_color».
+uniform vec4 rim_color : source_color = vec4(0.0);
 
 group_uniforms surface;
 uniform float roughness : hint_range(0.0, 1.0) = 1.0;
@@ -198,7 +201,7 @@ vec2 remap_uv(vec2 uv) {
 		float edge = clamp(max(0.5 / float(textureSize(albedo_texture, 0).x), fwidth(uv.x * uv_scale.x)), 0.0, 0.05);
 		b.x = clamp(b.x, edge, 1.0 - edge);
 	}
-	b += uv_offset + eye_frame;
+	b += uv_offset + (multiply_layers ? vec2(0.0) : eye_frame);	// solo los ojos: en pm0402 el cuerpo va en la misma malla
 	if (uv_mirror_wrap) {
 		b = abs(b - 2.0 * round(b * 0.5));
 	}
@@ -258,10 +261,15 @@ void fragment() {
 	color = mix(color, t4, layers.a);
 	color = mix(color, mask_color.rgb, texture(highlight_mask, uv).r);
 
+	if (rim_color.a > 0.0) {
+		float turn = -NORMAL.y * 0.75 + (1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0)) * 0.45;
+		color = mix(color, rim_color.rgb, rim_color.a * smoothstep(0.1, 0.85, turn));
+	}
+
 	body_color = fit_color(color) * texture(ao_texture, suv).rgb;
 	body_specular = specular * texture(specular_texture, uv).r;
 	ALBEDO = body_color * ambient_gain;	// light() deshace ambient_gain: solo corrige el ambiente
-	ROUGHNESS = roughness * texture(roughness_texture, suv).r;
+	ROUGHNESS = min(roughness * texture(roughness_texture, suv).r, 1.0);	// roughness > 1: más mate que su mapa (pm0402)
 	METALLIC = metallic * texture(metallic_texture, suv).r;
 	SPECULAR = body_specular * sqrt(ambient_shine * sky_reflection);	// el brillo de las luces va en light()
 	AO = texture(occlusion_texture, uv).r;

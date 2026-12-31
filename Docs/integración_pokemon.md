@@ -73,6 +73,21 @@ puestos y elegir seguidor. Los controles y el uso de memoria están en la cabece
 La Poké Ball de cada tarjeta es la del campo `ball` del Pokémon en la partida; nombre e imagen salen de
 `Resources/Pokemon/utils/items.json` (`Source/Inventory/ItemCatalog.cs`).
 
+**Formato de `items.json`:** los objetos van en grupos (`balls`, `mega_stone`…); un grupo nuevo se lee sin tocar el código, y
+también se aceptan objetos sueltos en el primer nivel. Un objeto se reconoce por su `name` o su `source` (imagen dentro de
+`Resources/Materials/items`, sin `.png`). El id es único en todo el archivo: si se repite, avisa en consola y vale el primero.
+Prueba: `Tools/Inventory/test_item_catalog.gd`.
+
+**Megapiedras en `items.json`** (grupo `mega_stone`): el efecto lleva siempre la especie y la forma,
+`{ "kind": "mega_evolution", "species_id": "pm0006", "form": 51 }`. `form` es el `index` de la mega en la ficha del Pokémon:
+51 si es la única o la X, 52 si es la Y o la Z. Sin `form` no se distinguen las dos megas de una misma especie. El id de la
+piedra es el mismo en `items.json`, en la ficha (`held_item`), en la partida y en la imagen de `mega_stones`, con guion
+antes de la variante (`charizardite-x`). Los demás objetos siguen con guion bajo (`ultra_ball`).
+Están las 92 (47 clásicas, 26 de Leyendas: Z-A y 19 de Megadimensión), en orden de Pokédex. Falta el `price` de 90: lo pone Andi.
+
+Límite actual: el efecto solo guarda la forma de destino, no la de partida. Las megas que parten de una forma concreta o cambian
+según ella (Floette flor eterna, Zygarde completo, Tatsugiri, Meowstic y Magearna) se resolverán en sus fichas cuando existan.
+
 Falta: las opciones «Datos», «Cambiar nombre» y «Objeto» del menú de cada tarjeta.
 
 ## 5. Submenú Pokédex (Pokédex Nacional): sin hacer

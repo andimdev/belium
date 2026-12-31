@@ -29,7 +29,7 @@ Source/
 │   ├── Species/          Pokédex de solo lectura: PokemonSpeciesCatalog (species/pmXXXX.json), PokemonSpecies,
 │   │                     PokemonVisualData, PokemonAnimationRole. Docs/integración_pokemon.md §10
 │   └── Playback/         PokemonActionPlayer (roles start/main/loop/end), PokemonClipResolver
-├── Inventory/            ItemCatalog: lee utils/items.json (nombre e imagen de cada objeto)
+├── Inventory/            ItemCatalog: lee utils/items.json, con o sin grupos (nombre e imagen de cada objeto)
 ├── UI/                   Pokemon/ = pantalla del equipo; Boxes/ = submenú de cajas; Overworld/ = CharacterCard, tarjeta del personaje
 │                         (Docs/menu_overworld.md)
 ├── Weather/              WeatherService (autoload «Clima»): coordina reloj, pronóstico y dibujo. Docs/clima_estaciones.md

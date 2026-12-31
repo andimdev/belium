@@ -19,7 +19,7 @@ cuando se programe.
 }
 ```
 
-Cada efecto contesta hasta cuatro preguntas, siempre con las mismas claves:
+Cada efecto contesta hasta cinco preguntas, siempre con las mismas claves:
 
 | Clave | Pregunta | Si falta |
 |---|---|---|
@@ -27,6 +27,7 @@ Cada efecto contesta hasta cuatro preguntas, siempre con las mismas claves:
 | `method` | en qué momento ocurre (§3) | `passive`: vale todo el rato |
 | `when` | qué debe cumplirse, todo a la vez | sin condiciones |
 | `types`, `categories`, `move_flags` | a qué movimientos afecta (solo en `damage_*`) | a todos |
+| `target` | a quién se aplica (lista de abajo) | `self` |
 
 - `method` y `when` significan lo mismo que en las evoluciones y las formas (`Docs/integración_pokemon.md`, 24-12-2026).
 - El momento nunca va dentro de `when`: `when` solo lleva estados que se pueden mirar (clima, PS, lugar…).
@@ -34,6 +35,25 @@ Cada efecto contesta hasta cuatro preguntas, siempre con las mismas claves:
   (`physical`/`special`/`status`), `power`, `accuracy` (`null` = no falla), `pp`, `priority`, `target`, `flags` y, si hay que esperar para
   repetirlos, `cooldown_turns` (por Pokémon; con 3, usado en el turno 1 se puede repetir en el 5).
 - `when.temperature_at_least`: temperatura del combate, en °C (`Docs/clima_estaciones.md` §5.2).
+- `target` en habilidades solo admite estos valores. `field` es de los movimientos: es el estado del campo, no un Pokémon.
+
+| `target` | A quién |
+|---|---|
+| `self` | A quien tiene la habilidad (por defecto) |
+| `attacker` | A quien lanzó el movimiento |
+| `all_others` | A todos los que están en combate, aliados y rivales, menos a quien tiene la habilidad |
+
+- Condiciones que admite `when`:
+
+| `when` | Se cumple si |
+|---|---|
+| `weather` | hace ese clima (`harsh_sun`…) |
+| `hp_at_most` | a quien tiene la habilidad le queda esa fracción de sus PS máximos o menos (`"1/3"`) |
+| `location` | el combate es en ese lugar |
+| `form` | quien tiene la habilidad está en esa forma |
+| `temperature_at_least` | el combate está a esos °C o más |
+| `target_status` | quien recibe el movimiento tiene ese estado (`sleep`…) |
+
 - Con varios filtros de movimiento se cumplen todos; dentro de una lista basta con uno.
 - Si una habilidad hace dos cosas, son dos efectos. Cada uno repite su `when`: no se hereda del anterior.
 - Los ids van en inglés y `snake_case`; `name` y `description`, en español.
@@ -48,10 +68,28 @@ Cada efecto contesta hasta cuatro preguntas, siempre con las mismas claves:
 | `hp_change` | `amount` | Cambia los PS en una fracción de los **máximos**: `"-1/8"` pierde, `"1/16"` recupera. Mínimo 1 PS |
 | `set_weather` | `weather`, `turns` | Cambia el clima durante esos turnos |
 | `stat_stage` | `stages`, `target` | Sube o baja niveles de estadística (§4). Aún no lo usa ninguna |
+| `status_apply` | `status`, `turns`, `target` | Aplica ese estado. Sin `turns`, dura lo normal. Respeta las inmunidades y no sustituye un estado que ya se tenga |
+| `status_immunity` | `statuses`, `target` | Impide **recibir** esos estados. Sin `statuses`, todos: quemadura, congelación, parálisis, envenenamiento, envenenamiento grave, sueño, confusión y enamoramiento. No cura los que ya se tenían |
+| `stat_drop_immunity` | `stats`, `source`, `target` | Impide que **bajen** los niveles (§4) de esas estadísticas. Sin `stats`, todas, con precisión y evasión. `source`: `others` (por defecto) = solo bajadas que causa otro Pokémon; `any` = también las que se causa él mismo |
+| `secondary_effect_reflect` | `target` | Los efectos secundarios de un ataque que recibe se aplican a `target` (reglas abajo) |
+| `status_reflect` | `statuses`, `target` | Los problemas de estado que le causaría un **movimiento de estado** de otro Pokémon (Onda Trueno, Tóxico…) se aplican a `target`. Sin `statuses`, todos los de `status_immunity` |
 | `field_effect` | `id`, `turns`, `if_active`, `effects` | Solo en movimientos. Deja en el campo, para los dos bandos, los `effects` de dentro durante esos turnos, aunque el usuario salga. No se acumula: `"restart"` vuelve a empezar la cuenta |
 | `temperature_change` | `amount`, `harsh_sun_ends_at`, `recovery_per_turn`, `recovers_to` | Solo en movimientos. Cambia los °C del combate, no los del mapa. El sol intenso se va al llegar a `harsh_sun_ends_at` o menos; cada final de turno sube `recovery_per_turn` hasta `recovers_to`, y entonces vuelve |
 
 Multiplicador y suma no se escriben igual: +50 % es `"multiplier": 1.5` en el daño, pero `0.5` en `boosts`.
+
+Reglas de los cinco últimos de habilidad:
+
+- **`status_apply` con `enter_battle`:** actúa una vez al salir, y también si la habilidad aparece por megaevolución en pleno combate. A quien entra
+  después no le afecta.
+- **`stat_drop_immunity`:** el resto del movimiento funciona igual. Con `any`, A Bocajarro (`close_combat`) hace su daño y no baja las defensas de quien lo
+  usa; si un movimiento sube unas y baja otras, las subidas se aplican. Reiniciar o intercambiar niveles no cuenta como bajada.
+- **`secondary_effect_reflect`:** actúa cuando un ataque **con daño** alcanza a quien tiene la habilidad, y solo con los efectos secundarios dirigidos a él
+  (estado, bajada de niveles, retroceso). La probabilidad se tira una sola vez y es la del movimiento. No desvía el daño, ni los movimientos de estado (para eso está
+  `status_reflect`), ni lo que el atacante se aplica a sí mismo. Se respetan las inmunidades del atacante, y un efecto desviado no se vuelve a desviar.
+- **`status_reflect`:** mismas reglas de inmunidad y de no volver a desviar. Los estados que llegan como efecto secundario de un ataque ya los devuelve
+  `secondary_effect_reflect`: no se aplican dos veces. Solo devuelve estados: una bajada de niveles por un movimiento de estado (Gruñido)
+  se aplica con normalidad. No actúa contra habilidades como Tierra de los sueños, porque ahí no hay movimiento ni atacante.
 
 Las fracciones de PS van como texto (`"1/3"`, `"-1/8"`) para calcular con enteros. Con `0.33`, un Pokémon de 99 PS no
 activaría Mar Llamas justo en 33.
@@ -146,6 +184,12 @@ lo mismo que físico: Terremoto es físico y no hace contacto.
 | `solar_power` | Poder Solar | Con sol, At. Esp. ×1,5 y pierde 1/8 de PS al final del turno | Sin sol no pierde PS. Puede debilitarse |
 | `drought` | Sequía | Pone el sol 5 turnos al salir | No reinicia los turnos si ya hace sol |
 | `tough_claws` | Garra Dura | Movimientos de contacto ×1,3 | Depende de `flags` en `moves.json` |
+| `dreamland` | Tierra de los sueños | Al salir, duerme a todos los demás, aliados y rivales | Propia del juego. No duerme a quien la tiene ni a quien es inmune (Aura Psíquica, Enfoque Psíquico) |
+| `dark_energy` | Energía Maligna | Siniestro ×1,5 si el objetivo está dormido | Propia del juego |
+| `psychic_aura` | Aura Psíquica | No recibe estados ni bajadas de niveles causadas por otro | Propia del juego. Solo protege a quien la tiene, no al campo entero (Andi, 30-12-2026). Las bajadas que se causa él mismo sí se aplican; esa es la diferencia con `psychic_impulse` |
+| `psychic_pressure` | Presión Psíquica | Devuelve al atacante los efectos secundarios de sus ataques y los problemas de estado de sus movimientos | Propia del juego. Los estados, aclarado por Andi el 30-12-2026 |
+| `psychic_impulse` | Impulso Psíquico | No le bajan los niveles, tampoco por sus propios movimientos (A Bocajarro) | Propia del juego. Aclarado por Andi el 30-12-2026 |
+| `psychic_focus` | Enfoque Psíquico | No recibe ningún problema de estado | Propia del juego. No cura los que ya tenía |
 
 ## 7. Habilidades que usan las especies y aún no están escritas
 
@@ -175,8 +219,9 @@ lo mismo que físico: Terremoto es físico y no hace contacto.
 | `pressure` | Presión | el rival gasta 1 PP más |
 | `infiltrator` | Allanamiento | ignora barreras y Sustituto |
 | `light_metal` | Metal Liviano | pesa la mitad |
+| `bad_dreams` | Mal Sueño | `hp_change` `-1/8` a los rivales dormidos, `turn_end`; necesita un `target` nuevo (solo rivales) y mirar el estado de cada uno |
 
-Cada `method`, `when` o `kind` nuevo se añade a las tablas de arriba antes de usarlo en el json.
+Cada `method`, `when`, `kind`, `target` o `source` nuevo se añade a las tablas de arriba antes de usarlo en el json.
 
 ## 8. Errores que conviene evitar
 

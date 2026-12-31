@@ -38,7 +38,7 @@
 import argparse, json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from retouch_shiny import ROOT, to_ok, from_ok, step, pm0388_paint, P388_NORMAL, pm0389_paint, P389_NORMAL, pm0390_paint, P390_NORMAL, pm0391_paint, P391_NORMAL, pm0392_paint, P392_NORMAL, pm0393_paint, P393_NORMAL, pm0394_paint, P394_NORMAL, pm0395_paint, P395_NORMAL, pm0396_paint, P396_NORMAL, pm0397_paint, P397_NORMAL, pm0398_paint, P398_NORMAL, pm0403_paint, P403_NORMAL, pm0404_paint, P404_NORMAL, pm0405_paint, P405_NORMAL, pm0147_paint, P147_NORMAL, pm0148_paint, P148_NORMAL, pm0149_paint, P149_NORMAL
+from retouch_shiny import ROOT, to_ok, from_ok, step, pm0388_paint, P388_NORMAL, pm0389_paint, P389_NORMAL, pm0390_paint, P390_NORMAL, pm0391_paint, P391_NORMAL, pm0392_paint, P392_NORMAL, pm0393_paint, P393_NORMAL, pm0394_paint, P394_NORMAL, pm0395_paint, P395_NORMAL, pm0396_paint, P396_NORMAL, pm0397_paint, P397_NORMAL, pm0398_paint, P398_NORMAL, pm0401_paint, P401_NORMAL, pm0402_paint, P402_NORMAL, pm0403_paint, P403_NORMAL, pm0404_paint, P404_NORMAL, pm0405_paint, P405_NORMAL, pm0147_paint, P147_NORMAL, pm0148_paint, P148_NORMAL, pm0149_paint, P149_NORMAL, pm0150_paint, P150_NORMAL
 
 if hasattr(sys.stdout, "reconfigure"): sys.stdout.reconfigure(encoding="utf-8")  # «→» no existe en cp1252
 
@@ -143,10 +143,21 @@ SPECIES = {
     "pm0397": {
         "zones": [{"texture": f"pm0397_{t}_alb.png", "paint": pm0397_paint, "colors": P397_NORMAL} for t in ("00_00_body_a", "01_00_body_a", "00_00_body_b")],
     },
+    "pm0401": {
+        "zones": [{"texture": f"pm0401_00_00_body_{t}_alb.png", "source": f"pm0401_pm0401_00_00_body_{t}_alb.png",
+                   "paint": (lambda lab, colors, head=t == "a": pm0401_paint(lab, colors, head)), "colors": P401_NORMAL} for t in "ab"],
+    },
+    "pm0402": {
+        "zones": [{"texture": f"pm0402_00_00_body_{t}_alb.png", "source": f"pm0402_pm0402_00_00_body_{t}_alb.png",
+                   "paint": (lambda lab, colors, body=t == "a": pm0402_paint(lab, colors, body)), "colors": P402_NORMAL} for t in "ab"],
+    },
     "pm0403": {
         "zones": [{"texture": f"pm0403_{t}_alb.png", "paint": (lambda lab, colors, head=t[-1] == "a": pm0403_paint(lab, colors, head)), "colors": P403_NORMAL}
                   for t in ("00_00_body_a", "01_00_body_a", "00_00_body_b", "01_00_body_b")],
         "smooth": {"texture": "pm0403_00_00_eye_lym.png", "scale": 2},
+    },
+    "pm0150": {
+        "zones": [{"texture": f"pm0150_00_00_body_{t}_alb.png", "paint": pm0150_paint, "colors": P150_NORMAL} for t in "ab"],
     },
     "pm0149": {
         "zones": [{"texture": f"pm0149_00_00_body_{t}_alb.png", "paint": (lambda lab, colors, head=t == "b": pm0149_paint(lab, colors, head)), "colors": P149_NORMAL}

@@ -139,7 +139,7 @@ func _ensure_in_party(partida: Node) -> void:
 				found = true
 	if not found:
 		var mega: Dictionary = (party[slot] as Dictionary).duplicate(true)
-		mega.merge({"uid": MEGA, "species": "pm0006", "form": 52, "gender": "f", "shiny": false, "level": 35, "exp": 36435, "hp": 110, "ability": "drought", "held_item": "charizardite_y", "nature": "timid", "nickname": "", "status": "",
+		mega.merge({"uid": MEGA, "species": "pm0006", "form": 52, "gender": "f", "shiny": false, "level": 35, "exp": 36435, "hp": 110, "ability": "drought", "held_item": "charizardite-y", "nature": "timid", "nickname": "", "status": "",
 			"moves": [{"id": "flamethrower", "pp": 15, "pp_ups": 0}, {"id": "air_slash", "pp": 15, "pp_ups": 0}, {"id": "dragon_pulse", "pp": 10, "pp_ups": 0}, {"id": "solar_beam", "pp": 10, "pp_ups": 0}]}, true)
 		party[slot] = mega
 	# JSON.parse_string da decimales a los enteros (35.0) y la partida los exige enteros.
@@ -188,6 +188,7 @@ func _run() -> void:
 			in_party = true
 	_check(in_party, "Mega-Charizard Y (%s) está en el equipo" % MEGA)
 	print("  seguidor guardado: ", original)
+	partida.call(&"SetSpeciesFlying", "pm0006", false)	# por tierra, elija lo que elija la partida (solo en memoria)
 	_check(bool(partida.call(&"SetFollower", MEGA)), "Mega-Charizard Y puede ser seguidor")
 
 	var world := Node3D.new()
