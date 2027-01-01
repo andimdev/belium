@@ -43,14 +43,15 @@
 
 ## 2. Archivos
 
-Todos en `user://Saved/` (en Windows, `%APPDATA%/Godot/app_userdata/belium/Saved`).
+Todos en `user://Saved/`, salvo los que indican otra cosa (en Windows, `%APPDATA%/Godot/app_userdata/belium/Saved`).
 
 | Archivo | Contenido | Se borra al empezar partida nueva |
 |---|---|---|
 | `partida.dat` | La partida activa: personaje elegido, equipo, cajas, mochila, Pokédex, historia (flags, diálogos y NPC, zonas visitadas), mundo | Sí, tras confirmar |
 | `partida.json` (solo desarrollo) | Espejo legible de `partida.dat` (mismo JSON indentado), para ver la estructura real. Nunca en una build exportada | Sí, con el `.dat` |
 | `perfil.dat` (`perfil.json` en desarrollo) | Lo que hiciste en partidas anteriores: historias, finales, decisiones clave, desbloqueos | No |
-| `ajustes.cfg` | Opciones del juego (autoguardado, volumen…). No es parte de la partida | No |
+| `opciones.cfg` (en `user://`, fuera de `Saved/`) | Opciones del equipo, no de la partida: calidad de gráficos (`graficos/calidad`) y destellos suaves. Aquí irán el volumen y el autoguardado | No |
+| `motor_grafico.cfg` (en `user://`, fuera de `Saved/`) | Solo existe con el renderizador Compatibilidad, y se escribe cuando el juego ya ha funcionado con él; Godot lo lee al arrancar (`Docs/menu_overworld.md`, «Calidad y renderizador») | No |
 
 Durante la escritura se usa un `.tmp` que se renombra al terminar (escritura atómica), para que un corte de luz
 no deje el archivo a medias. No se guarda ningún `.backup`.
@@ -60,8 +61,9 @@ no deje el archivo a medias. No se guarda ningún `.backup`.
 `godot --headless` con ese binario): `OS.HasFeature("editor")`. Cada vez que se escribe el `.dat` (Guardar, partida
 creada o regenerada desde la semilla) se escribe después el `.json` con el mismo contenido; el juego solo **lee** el
 `.dat`. Una build exportada (release o debug) no tiene la característica `editor` y escribe solo `partida.dat`
-(09-12-2026, pedido de Andi). No hay pre-save, identidad de jugador ni `save_slot_1.json`. `perfil.dat` y
-`ajustes.cfg` aún no existen.
+(09-12-2026, pedido de Andi). No hay pre-save, identidad de jugador ni `save_slot_1.json`. `perfil.dat` aún
+no existe. Las opciones gráficas van en `user://opciones.cfg` y `user://motor_grafico.cfg`.
+Cambiar el renderizador guarda la partida entera, tras preguntar, porque reinicia el juego.
 Junto a `Saved/`, Godot escribe por su cuenta `logs/`, `shader_cache/` y `vulkan/` (motor, no partida).
 
 ## 3. La partida (`partida`)
@@ -101,7 +103,18 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
       "consumables": []
     },
     "pokedex": { "seen": ["pm0396"], "caught": ["pm0443"] },
-    "badges": []
+    "medals": [
+      {
+        "id": "coal", "obtained": true, "obtained_at": { "year": 1, "season": "winter", "day": 8, "minute": 980 }, "points": 50,
+        "team": [ { "uid": "c0393001", "species": "pm0393", "form": 0, "nickname": "", "gender": "m", "shiny": false, "level": 15 } ]
+      },
+      { "id": "cobble", "obtained": false, "obtained_at": null, "points": 0, "team": [] }
+    ],
+    "prestige": 120
+  },
+  "options": {
+    "text_speed": "normal", "battle_style": "switch", "send_to_boxes": "manual",
+    "nicknames": "give", "flying_pokemon": "individual", "music_album": "sinnohvation"
   },
   "story": {
     "chapter_id": "cyn_ch1",
@@ -131,6 +144,11 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
   `RandomNumberGenerator`); la semilla no los trae. Solo van en `character` (y en `original_trainer`).
 - `character`: un solo bloque, el del personaje elegido. Los demás personajes aparecen como NPC y su estado lo define la historia.
 - `money`: entero de 0 a 999.999.999 (cabe en un `int` de 32 bits).
+- `options` (31-12-2026, pedido de Andi): las opciones de juego y el álbum del submenú de Opciones (`Docs/menu_overworld.md`). Ids y valores en
+  `Source/Save/GameOptionCatalog.cs`: `text_speed` (`normal`, `slow`, `fast`), `battle_style` (`switch`, `set`), `send_to_boxes` (`manual`, `automatic`),
+  `nicknames` (`give`, `skip`), `flying_pokemon` (`individual`, `always`) y `music_album` (`sinnohvation`, `brilliant_diamond_shining_pearl`, `platinum`). Una
+  partida sin el campo, o con un valor desconocido, toma el primero de cada lista. Se leen y cambian con `Partida.GetOption(id)` y `SetOption(id, valor)` (señal
+  `OptionChanged`). `SaveOptions()` escribe **solo este bloque** sobre la última partida guardada: cambiar una opción no guarda el progreso.
 - `hp`: vida del personaje, de 0 a 100 (`Partida.GetCharacterHp` / `SetCharacterHp`). Una partida sin este campo empieza con 100.
 - `flying_lines`: quién sigue al jugador volando, con el id de la primera especie de cada línea evolutiva (`Docs/seguidor_volador.md`). Los que caminan no
   se guardan. Una partida sin el campo, o con `null`, empieza con la lista vacía; al cargar se quitan repetidos y se recalcula la primera de cada línea.
@@ -141,6 +159,19 @@ lee de la Pokédex, Items e Historia, que son datos del juego de solo lectura.
   (`LastLoadStatus` = `error`) y el archivo no se toca. Una plaza vacía es `null`, así cada Pokémon conserva su posición.
 - `daycare`: Pokémon dejados en la guardería, si hay huevo esperando y el contador de pasos para generarlo.
 - `pokedex`: vacía al crear la partida.
+- Especies capturadas (`Partida.GetCaughtSpeciesCount()`): las de `pokedex.caught` más las de los Pokémon que tiene el jugador
+  (equipo, cajas y guardería), sin repetir. Una mega o una forma cuenta como su especie; un huevo no cuenta.
+- `medals` (31-12-2026, pedido de Andi): siempre las 8 medallas de Sinnoh, en orden: `coal` (Lignito), `forest` (Bosque), `cobble` (Adoquín),
+  `fen` (Ciénaga), `relic` (Reliquia), `mine` (Mina), `icicle` (Carámbano) y `beacon` (Faro). El nombre visible y la imagen de cada una están en
+  `Source/Save/GymMedals.cs`. Cada una guarda:
+  - `obtained`: si ya se tiene.
+  - `obtained_at`: cuándo, en la fecha del juego (`year`, `season`, `day`, `minute`); `null` si no se tiene.
+  - `points`: puntos de Prestigio que dio.
+  - `team`: el equipo que venció al líder, tal como era ese día (copia; no cambia si luego un Pokémon evoluciona o sube de nivel).
+  - Una partida anterior se completa sola al cargarla con las 8 sin obtener. Su lista `badges`, siempre vacía, ya no se usa. El campo es nuevo a
+    propósito: una build exportada antes de este cambio trataría un `badges` con otro formato como partida corrupta y la regeneraría.
+  - Aún no hay código que las entregue: lo hará el combate de gimnasio. Las de Lignito y Bosque de la partida de Andi son datos inventados de prueba.
+- `prestige`: Puntos de Prestigio, 0 o más. Número provisional: Andi definirá cómo se ganan con el sistema de batallas.
 - `story.visited_zones`: los `zone_id` de las CameraZones (`map_zones_3d.gd`).
 - `story.flags`: flags de historia de los diálogos (efecto `set_flag`), `{ "clave": valor }`.
 - `story.dialogues`: progreso de diálogos y NPC (antes `save_slot_1.json` de `SaveManager`):
@@ -247,7 +278,8 @@ Recuerda las partidas anteriores. No se borra al empezar una partida nueva.
 
 ## 7. Guardar, cargar y partida nueva
 
-- **Guardar desde el menú**: lo recomendado. Solo en el mundo abierto, nunca en combate ni en cinemática.
+- **Guardar desde el menú**: lo recomendado. Solo en el mundo abierto, nunca en combate ni en cinemática. La opción «Guardar» abre el submenú de
+  Guardado y no guarda por sí sola (31-12-2026, pedido de Andi); se guarda con «Guardar tu progreso». Guía: `Docs/menu_overworld.md`.
 - **Autoguardado**: opción en ajustes, desactivada por defecto. Si está activa, guarda cada 90 segundos en el mismo archivo, solo durante la exploración. Si a los 90 s hay un combate o una cinemática, espera a que termine y guarda en cuanto se vuelve a explorar. Una partida completa pesa unas decenas de KB, así que guardar tan seguido no afecta al rendimiento si se escribe fuera del hilo principal.
 - **Partida nueva con una existente**: aviso de que el borrado es permanente y confirmación. Se borran `partida` y su `.tmp`; el perfil se conserva.
 - **Cargar**: se comprueba la firma. Si no es válida, la partida se trata como corrupta y solo se ofrece empezar una nueva.
@@ -384,8 +416,9 @@ partida. Al integrar un Pokémon con modelo hay que añadirlo aquí (nueva líne
    - Si el SceneLoader trae `spawn_point` en el payload (puertas, en el futuro), manda ese.
 3. **Pantalla de título** (`Scripts/load_new_play.gd`): «Continuar» aparece si hay partida y muestra su tiempo de
    juego, capítulo, medallas y vistos; abre el mapa guardado. «Partida nueva» crea la partida desde la semilla **solo
-   en memoria** (el `.dat` no se toca hasta guardar; **TODO**: elección de personaje y confirmación de borrado).
-4. **Guardar** (opción Guardar del menú, `Scripts/ui_root.gd`): `Partida.SaveFromMap(mapa)` escribe mapa, zona,
+   en memoria** (el `.dat` no se toca hasta guardar; **TODO**: elección de personaje y confirmación de borrado) y conserva las
+   opciones de juego que hubiera. «Opciones» abre el submenú del mapa (`Docs/menu_overworld.md`).
+4. **Guardar** («Guardar tu progreso» del submenú de Guardado, `Source/UI/Save/SaveScreen.cs`): `Partida.SaveFromMap(mapa)` escribe mapa, zona,
    subzona, casilla (la del final del paso si se guarda andando), orientación y tiempo de juego, y añade la zona a
    `story.visited_zones`. El menú muestra el tiempo de juego de `Partida`.
 5. **Tiempo de juego**: cuenta desde que el jugador aparece en el mapa, también con menús abiertos.

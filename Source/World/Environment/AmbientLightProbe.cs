@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.Graphics;
 using Godot;
 
 namespace Belium.World.Environment;
@@ -6,13 +7,11 @@ namespace Belium.World.Environment;
 /// <summary>
 /// Mide la luz ambiente de un <see cref="Godot.Environment"/>: el color fijo o la que sale del cielo (Sky3D), que un shader
 /// no puede leer. Solo lee: no cambia el entorno. Hay una por entorno y la comparten todos los que preguntan.
-/// El cielo del mapa sale de una tabla por altura del sol (<see cref="TablePath"/>, la genera
-/// <c>Tools/Pokemon/bake_sky_ambient.gd</c>): no toca la GPU. Un cielo sin tabla se lee de la GPU, que para el fotograma (0,7 a 12 ms),
+/// El cielo del mapa sale de una tabla por altura del sol (<see cref="SkyAmbientTable"/>): no toca la GPU. Un cielo sin tabla se lee de la GPU, que para el fotograma (0,7 a 12 ms),
 /// solo cuando el sol se ha movido <see cref="SunStepDegrees"/> o cambia el ambiente.
 /// </summary>
 public sealed class AmbientLightProbe
 {
-	private const string TablePath = "res://Resources/Materials/3D/Shared/sky_ambient.json";
 	private const float SunStepDegrees = 1.25f;
 	private const float AmbientStep = 0.04f;
 	private const double CheckInterval = 0.5;
@@ -25,7 +24,7 @@ public sealed class AmbientLightProbe
 	private readonly Godot.Environment _environment;
 	private readonly List<DirectionalLight3D> _suns = new();
 	private readonly List<Vector3> _sunDirections = new();
-	private readonly Vector3[] _table;	// luz del cielo de sol en el nadir (-1) a sol en el cenit (+1), a pasos iguales
+	private readonly SkyAmbientTable _table;	// null si el cielo de este mapa no tiene tabla
 	private Color _ambientColor;
 	private float _skyShare;
 	private double _nextCheck;
@@ -36,28 +35,7 @@ public sealed class AmbientLightProbe
 	private AmbientLightProbe(Godot.Environment environment)
 	{
 		_environment = environment;
-		_table = LoadTable(environment);
-	}
-
-	/// <summary>Tabla de la escena donde vive el entorno, o null si no tiene.</summary>
-	private static Vector3[] LoadTable(Godot.Environment environment)
-	{
-		string scene = environment.ResourcePath.Split("::")[0];
-		if (scene.Length == 0 || !FileAccess.FileExists(TablePath))
-			return null;
-		Variant parsed = Json.ParseString(FileAccess.GetFileAsString(TablePath));
-		if (parsed.VariantType != Variant.Type.Dictionary || !parsed.AsGodotDictionary().TryGetValue(scene, out Variant rows))
-			return null;
-		Godot.Collections.Array list = rows.AsGodotArray();
-		if (list.Count < 2)
-			return null;
-		var table = new Vector3[list.Count];
-		for (int i = 0; i < table.Length; i++)
-		{
-			Godot.Collections.Array c = list[i].AsGodotArray();
-			table[i] = new Vector3(c[0].AsSingle(), c[1].AsSingle(), c[2].AsSingle());
-		}
-		return table;
+		_table = SkyAmbientTable.Load(environment, RenderingServer.GetCurrentRenderingMethod());
 	}
 
 	/// <summary>Última luz ambiente medida (lineal, puede pasar de 1). Negro = todavía no se sabe.</summary>
@@ -150,9 +128,7 @@ public sealed class AmbientLightProbe
 	/// <summary>La misma mezcla que hace Godot: color fijo y cielo según <c>ambient_light_sky_contribution</c>.</summary>
 	private Vector3 FromTable(float sunHeight)
 	{
-		float at = (Mathf.Clamp(sunHeight, -1f, 1f) + 1f) * 0.5f * (_table.Length - 1);
-		int i = Mathf.Min((int)at, _table.Length - 2);
-		Vector3 sky = _table[i].Lerp(_table[i + 1], at - i) * _environment.BackgroundEnergyMultiplier;
+		Vector3 sky = _table.At(sunHeight) * _environment.BackgroundEnergyMultiplier;
 		Color c = _environment.AmbientLightColor.SrgbToLinear() * _environment.AmbientLightEnergy;
 		return new Vector3(c.R, c.G, c.B).Lerp(sky, _environment.AmbientLightSkyContribution);
 	}
@@ -207,6 +183,8 @@ public sealed class AmbientLightProbe
 			for (int x = 0; x < image.GetWidth(); x++)
 			{
 				Color c = image.GetPixel(x, y);
+				if (OpenGlOutput.IsActive)
+					c = c.SrgbToLinear();	// OpenGL guarda el cielo como se ve en pantalla
 				var light = new Vector3(c.R, c.G, c.B) * weight;
 				if (v < 0.5f) { up += light; upWeight += weight; }
 				else { down += light; downWeight += weight; }

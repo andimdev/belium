@@ -10,7 +10,12 @@ signal new_game_created(save_data: Dictionary)
 
 const DEFAULT_MAP_ID: StringName = &"map_001_leaftown_201_verity_sandgem_town_202"
 const GUI_CLICK_ACTION_GRACE_SECONDS := 0.15
+## El mismo submenú de Opciones del mapa (C#: Source/UI/Options/OptionsScreen.cs).
+const OPTIONS_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_options.tscn"
+const RENDERER_QUESTION_ID := &"renderer_change_question"
+const RENDERER_QUESTION := "Para cambiar el renderizador hay que reiniciar el juego. ¿Quieres hacerlo ahora?"
 
+@onready var menu_center: Control = $MenuCenter
 @onready var continue_button: Button = $MenuCenter/Menu/ContinueButton
 @onready var new_game_button: Button = $MenuCenter/Menu/NewGameButton
 @onready var options_button: Button = $MenuCenter/Menu/OptionsButton
@@ -21,12 +26,15 @@ const GUI_CLICK_ACTION_GRACE_SECONDS := 0.15
 @onready var pokedex_value: Label = $MenuCenter/Menu/ContinueButton/StatsGrid/PokedexValue
 @onready var status_label: Label = $StatusLabel
 @onready var gui_click: AudioStreamPlayer = $GUI_Click
+@onready var dialogue_runner: DialogueRunner = $DialogueRunner
 
 ## Partida (C#, autoload Partida): personaje, equipo, posición y progreso de diálogos/NPC. Docs/sistema_guardado.md.
 var _partida: Node
 var _save_data: Dictionary = {}
 var _menu_buttons: Array[Button] = []
 var _action_in_progress := false
+var _options_screen: Control
+var _restart_accepted := false
 
 
 func _ready() -> void:
@@ -40,7 +48,7 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is not InputEventMouseMotion:
+	if event is not InputEventMouseMotion or _options_screen != null:
 		return
 
 	for button in _menu_buttons:
@@ -55,6 +63,8 @@ func _connect_actions() -> void:
 	new_game_button.pressed.connect(_start_new_game)
 	options_button.pressed.connect(_on_options_pressed)
 	exit_button.pressed.connect(_on_exit_pressed)
+	dialogue_runner.effects_requested.connect(func(_effects: Array, _id: StringName) -> void: _restart_accepted = true)
+	dialogue_runner.conversation_finished.connect(func(_id: StringName, _completed: bool) -> void: _answer_renderer_question())
 
 	for button in [continue_button, new_game_button, options_button, exit_button]:
 		button.mouse_entered.connect(_on_button_mouse_entered.bind(button))
@@ -159,9 +169,51 @@ func _on_continue_pressed() -> void:
 
 
 func _on_options_pressed() -> void:
+	if _action_in_progress or _options_screen != null:
+		return
 	_play_gui_click()
 	options_requested.emit()
-	_show_status("La pantalla de opciones estará disponible próximamente.")
+	status_label.visible = false
+	var scene := load(OPTIONS_SCREEN_SCENE) as PackedScene
+	if scene == null:
+		_show_status("No se pudieron abrir las opciones.")
+		return
+	_options_screen = scene.instantiate() as Control
+	_options_screen.visible = false
+	_options_screen.set(&"SavesGame", false)
+	add_child(_options_screen)
+	# Debajo del panel de diálogo: la pregunta del renderizador sale encima de esta pantalla.
+	move_child(_options_screen, $DialoguePanel.get_index())
+	_options_screen.connect(&"CloseRequested", _on_options_close_requested)
+	_options_screen.connect(&"RendererChangeRequested", _on_renderer_change_requested)
+	_options_screen.call(&"Open")
+	# El menú sigue debajo hasta que esta pantalla ya se ha dibujado.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _options_screen != null:
+		menu_center.visible = false
+
+
+func _on_options_close_requested(saved: bool) -> void:
+	_options_screen.call(&"Close")
+	_options_screen.queue_free()
+	_options_screen = null
+	menu_center.visible = true
+	options_button.grab_focus()
+	if not saved:
+		_show_status("No se pudieron guardar las opciones.")
+
+
+## Con «Sí», la pantalla de Opciones reinicia el juego; con «No», deja el renderizador que había.
+func _on_renderer_change_requested(_renderer_id: String) -> void:
+	_restart_accepted = false
+	if not dialogue_runner.start(DialogueConversation.yes_no(RENDERER_QUESTION_ID, RENDERER_QUESTION)):
+		_answer_renderer_question()
+
+
+func _answer_renderer_question() -> void:
+	if _options_screen != null:
+		_options_screen.call(&"AnswerRendererChange", _restart_accepted, null)
 
 
 func _on_exit_pressed() -> void:

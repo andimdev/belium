@@ -35,8 +35,11 @@ void fragment() {
 	float short_rays = pow(abs(cos(ang * 2.0 + 0.7854)), 140.0) * exp(-r * 4.5) * 0.55;
 	float star = (long_rays + short_rays) * rays;
 	float edge = 1.0 - smoothstep(0.82, 1.0, r);
-	// Distancia a la escena en este píxel frente a la del destello (espacio de vista; Vulkan, z inverso).
+	// Distancia a la escena en este píxel frente a la del destello (espacio de vista).
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY	// OpenGL: la profundidad va de -1 a 1
+	scene_depth = scene_depth * 2.0 - 1.0;
+#endif
 	vec4 scene_view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float scene_dist = -scene_view.z / scene_view.w;
 	float visible = clamp((scene_dist - (-VERTEX.z - occlusion_bias)) / 0.35, 0.0, 1.0);

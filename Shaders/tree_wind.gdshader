@@ -36,3 +36,12 @@ void fragment() {
 	ROUGHNESS = roughness;
 	METALLIC = metallic;
 }
+
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+// En OpenGL el sol se suma sobre el color final (Source/Graphics/OpenGlOutput.cs) y en algo tan claro como las copas quemaría
+// el verde: cuanto más fuerte llega, más se frena. La luna y los faroles quedan igual.
+void light() {
+	float strength = LIGHT_IS_DIRECTIONAL ? max(LIGHT_COLOR.r, max(LIGHT_COLOR.g, LIGHT_COLOR.b)) : 0.0;
+	DIFFUSE_LIGHT += LIGHT_COLOR * ATTENUATION * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) / PI / (1.0 + 0.9 * strength);
+}
+#endif

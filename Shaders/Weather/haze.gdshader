@@ -47,7 +47,12 @@ float dust_layer(vec3 eye, vec3 seen, float height, vec2 moved, out float gusts)
 
 void fragment() {
 	float depth = textureLod(depth_tex, SCREEN_UV, 0.0).r;
-	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, max(depth, 0.00001), 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	depth = depth * 2.0 - 1.0;
+#else
+	depth = max(depth, 0.00001);
+#endif
+	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	vec3 world = (INV_VIEW_MATRIX * vec4(view.xyz / view.w, 1.0)).xyz;
 	float far = distance(world, focus);
 	vec2 ground = world.xz;
@@ -67,4 +72,7 @@ void fragment() {
 		ALBEDO *= mix(1.0, 0.8 + 0.4 * dust, grain);
 	}
 	ALPHA = clamp(cover, 0.0, 1.0);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	ALPHA = pow(ALPHA, 0.6);	// se mezcla con el color final, no con la luz: sin esto la bruma apenas aclara el suelo
+#endif
 }

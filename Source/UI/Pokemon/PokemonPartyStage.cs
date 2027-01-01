@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Belium.Graphics;
 using Belium.Pokemon;
 using Godot;
 
@@ -66,7 +67,7 @@ public partial class PokemonPartyStage : SubViewportContainer
 		{
 			TransparentBg = true,
 			OwnWorld3D = true,
-			Msaa3D = Viewport.Msaa.Msaa4X,
+			Msaa3D = GraphicsQuality.Current.ModelMsaa,
 			HandleInputLocally = false,
 			RenderTargetUpdateMode = SubViewport.UpdateMode.WhenVisible,
 		};

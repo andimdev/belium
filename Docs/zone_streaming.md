@@ -12,6 +12,9 @@ Player3D, Systems, CameraRig, UIRoot, WorldMusic). Cada zona es una subescena en
   Se descarga al pasar de **40 m** (`UnloadDistance`). Los 5 m de margen evitan que entre y salga en el borde.
 - Si Cynthia ya está dentro de una zona que no terminó de cargar, se termina en el acto. Al entrar al mapa,
   todo lo que esté a menos de 35 m se carga antes del primer frame.
+- La zona entra en dos fotogramas: en uno se crean sus nodos y en el siguiente se ponen en el mapa.
+- **En OpenGL no se descarga nada.** Ese motor prepara texturas y shaders mientras dibuja, y volver a cargar una zona daba un tirón cada vez. Las cuatro se
+  cargan en la pantalla «Preparando el mapa...» (`Source/Graphics/Preparation/`) y, al alejarse, la zona se esconde y se para (`ProcessMode` en Disabled).
 - `LogChanges` escribe en la consola `[Zonas] «Leaftown» cargada (12.3 m)`, etc.
 
 ## Qué zonas se transmiten
@@ -36,9 +39,14 @@ Sin CameraZone, la zona se carga al empezar y no se descarga (aviso en la consol
 - Usar grupos. Las luciérnagas leen `firefly_obstacles` (carpetas Collisions), `firefly_water`
   (LeaftownPondWater, LakeVerityWater) y `firefly_glow_receivers` (leaftown_pond, LakeVerityModel), y se
   actualizan solas cuando un nodo de esos grupos entra o sale del árbol.
-- O escuchar las señales `ZoneLoaded(zoneName, root)` / `ZoneUnloaded(zoneName)` del streamer.
+- O escuchar las señales `ZoneLoaded(zoneName, root)` / `ZoneUnloaded(zoneName)` del streamer. En OpenGL, al esconderse o volver sale
+  `ZoneAsleep(zoneName, asleep)`, y los nodos de una zona escondida siguen en sus grupos: comprobar `IsVisibleInTree()` si importa.
 - Desde una zona hacia la raíz (Sky/TimeOfDay, Player3D, Terrain) las rutas relativas sí funcionan.
 - Las luces nocturnas van por zona: cada carpeta Lights tiene su GlbLayerController (`lucas_dawn_house` en
   Leaftown, `prof_rowan_lab` en SandGem, `Lights/NightLightsController` en Route 201 y Lake Verity).
 - `GlbLayerController.set_layer_everywhere` solo llega a las zonas cargadas en ese momento. Si algún día se usa
   para nieve o estaciones globales, la zona que se cargue después tendrá que leer el estado al entrar.
+
+## Prueba
+
+`Tools/World/test_zone_streaming.gd`, sin ventana y una vez por motor (`--rendering-method forward_plus` y `gl_compatibility`).

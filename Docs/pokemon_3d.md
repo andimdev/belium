@@ -423,6 +423,7 @@ azul que de rojo. Además, las texturas de muchas especies son más pálidas que
   Por eso sale de una tabla por altura del sol, `Resources/Materials/3D/Shared/sky_ambient.json` (una entrada por escena), y pasa de un valor a otro
   en 1 s. **Si se cambia el cielo de Sky3D (o se añade clima), hay que rehacerla:** `GODOT --path . -s res://Tools/Pokemon/bake_sky_ambient.gd`
   (con `-- --check` solo la compara; las nubes la apartan un 3-4 % de mediana). Un cielo sin tabla se sigue leyendo de la GPU.
+  OpenGL tiene sus tablas en el mismo archivo: después de rehacer esta, `Tools/Graphics/bake_opengl_sky.gd` (`Docs/menu_overworld.md`).
   Prueba de tirones: `Tools/Pokemon/test_color_hitches.gd` (60 s caminando; `--jump` salta 6 horas).
 - **Pokémon nuevo:** hereda todo. Para su ajuste propio hace falta su PNG en `Tools/Pokemon/_reference/home/`; repetir 3 veces los dos primeros pasos:
   1. `GODOT --path . -s res://Tools/Pokemon/test_pokemon_color.gd -- --out C:/tmp/color --only pmXXXX`

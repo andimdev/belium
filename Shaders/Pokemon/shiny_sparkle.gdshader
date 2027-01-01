@@ -48,6 +48,9 @@ void fragment() {
 	float halo = exp(-r * r * 14.0) * 0.35;
 	float edge = 1.0 - smoothstep(0.9, 1.0, max(ax, ay));
 	float scene_depth = texture(depth_texture, SCREEN_UV).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY	// OpenGL: la profundidad va de -1 a 1
+	scene_depth = scene_depth * 2.0 - 1.0;
+#endif
 	vec4 scene_view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, scene_depth, 1.0);
 	float scene_dist = -scene_view.z / scene_view.w;
 	float visible = clamp((scene_dist - (-VERTEX.z - occlusion_bias)) / 0.35, 0.0, 1.0);

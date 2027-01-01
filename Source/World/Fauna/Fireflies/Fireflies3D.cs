@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.Graphics;
 using Belium.Integration.Sky3D;
 using Belium.Integration.Terrain3D;
 using Belium.Integration.Wind;
@@ -155,6 +156,7 @@ public partial class Fireflies3D : Node3D
 	private FireflySpriteRenderer _sprites;
 	private Node3D _player;
 	private bool _needsRebuild = true;
+	private GraphicsQuality _quality;	// con la que se construyó: decide el brillo en el suelo y las luces
 	private bool _needsTextures = true;
 	private bool _worldDirty;
 	private float _hour;
@@ -231,6 +233,8 @@ public partial class Fireflies3D : Node3D
 				yield return n;
 	}
 
+	private bool HasGroundGlow => _groundGlowEnabled && GraphicsQuality.Current.FireflyGroundGlow;
+
 	private bool IsActive() => _enabled && (!Engine.IsEditorHint() || _previewInEditor);
 
 	private void ApplyVisibility()
@@ -238,7 +242,7 @@ public partial class Fireflies3D : Node3D
 		bool on = IsActive();
 		if (_sprites != null)
 			_sprites.Instance.Visible = on;
-		_groundGlow.SetVisible(on && _groundGlowEnabled);
+		_groundGlow.SetVisible(on && HasGroundGlow);
 		_lights.SetVisible(on);
 		SetProcess(true);
 	}
@@ -265,6 +269,7 @@ public partial class Fireflies3D : Node3D
 	private void Rebuild()
 	{
 		_needsRebuild = false;
+		_quality = GraphicsQuality.Current;
 		foreach (var c in GetChildren(true))
 		{
 			if (c.Name.ToString().StartsWith("_Firefl"))
@@ -284,9 +289,9 @@ public partial class Fireflies3D : Node3D
 		_sprites.Instance.GlobalTransform = Transform3D.Identity;
 
 		MakeTextures();
-		if (_groundGlowEnabled)
+		if (HasGroundGlow)
 			_groundGlow.Create(this, n, GroundGlowLayers);
-		_lights.Create(this, _realLightCount, _glowColor);
+		_lights.Create(this, _quality.FireflyLights ? _realLightCount : 0, _glowColor);
 
 		_swarm = new FireflySwarm(_settings, _probe, _rng);
 		_swarm.Allocate(n, Center());
@@ -388,7 +393,7 @@ public partial class Fireflies3D : Node3D
 
 	public override void _Process(double delta)
 	{
-		if (_needsRebuild || _sprites == null)
+		if (_needsRebuild || _sprites == null || _quality != GraphicsQuality.Current)
 			Rebuild();
 		if (_needsTextures)
 			MakeTextures();
@@ -424,13 +429,13 @@ public partial class Fireflies3D : Node3D
 			ref readonly var f = ref flies[i];
 			if (f.Presence <= 0f)
 			{
-				if (_groundGlowEnabled)
+				if (HasGroundGlow)
 					_groundGlow.Hide(i);
 				continue;
 			}
 			active++;
 			_sprites.Add(f.Pos, f.Brightness, (i % 97) / 97f, SpriteSize * (0.85f + 0.3f * f.Personality.Z), f.Personality.Z);
-			if (_groundGlowEnabled)
+			if (HasGroundGlow)
 				_groundGlow.Update(i, f.Pos, f.Ground, f.Brightness);
 		}
 		_sprites.End();

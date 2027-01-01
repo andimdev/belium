@@ -18,6 +18,24 @@ extends Resource
 @export var nodes: Array[Dictionary] = []
 
 
+## Pregunta suelta de «Sí» o «No», sin hablante. Solo «Sí» pide un efecto (accept_question): quien pregunta lo recibe en
+## DialogueRunner.effects_requested y actúa en conversation_finished.
+static func yes_no(question_id: StringName, text: String) -> DialogueConversation:
+	var conversation := DialogueConversation.new()
+	conversation.conversation_id = question_id
+	conversation.entry_node_id = &"question"
+	conversation.nodes = [{
+		"node_id": "question",
+		"speaker_id": "",
+		"text": text,
+		"choices": [
+			{"text": "Sí", "effects": [{"type": "accept_question"}]},
+			{"text": "No"},
+		],
+	}]
+	return conversation
+
+
 func get_node_data(node_id: StringName) -> Dictionary:
 	for node_data in nodes:
 		if StringName(str(node_data.get("node_id", ""))) == node_id:

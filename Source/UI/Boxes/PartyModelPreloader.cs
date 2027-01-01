@@ -66,7 +66,7 @@ public partial class PartyModelPreloader : Node
 		_active = false;
 		BoxIconCache.Trim();
 		SetProcess(!IsReady);
-		ReleaseUnused();
+		ReleaseUnused(Follower());
 		ReleasedModelSweeper.Sweep(GetTree());
 	}
 
@@ -82,8 +82,20 @@ public partial class PartyModelPreloader : Node
 		}
 		BoxIconCache.Pump();
 		if (!_active)
-			ReleaseUnused();
+			ReleaseUnused(Follower());
 		SetProcess(!IsReady);
+	}
+
+	/// <summary>
+	/// El modelo del seguidor elegido. Se retiene hasta la próxima vez que se abra el menú: si acaba de cambiar con «Seguir», sale de
+	/// su Poké Ball al cerrarlo, y soltarlo aquí obligaba a leerlo otra vez del disco.
+	/// </summary>
+	private HashSet<string> Follower()
+	{
+		SaveFile save = GetNodeOrNull<SaveService>("/root/Partida")?.Current;
+		PokemonInstance follower = save?.Character.Party.Find(p => p != null && p.Uid == save.Character.Follower);
+		string path = follower == null ? null : PokemonSpeciesCatalog.GetForm(follower.Species, follower.Form)?.Visual.ModelPath;
+		return string.IsNullOrEmpty(path) ? null : new HashSet<string> { path };
 	}
 
 	public override void _ExitTree()

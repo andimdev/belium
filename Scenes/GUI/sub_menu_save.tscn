@@ -1,0 +1,350 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Source/UI/Save/SaveScreen.cs" id="1_screen"]
+[ext_resource type="Script" path="res://Source/UI/Save/SaveBackground.cs" id="2_bg"]
+[ext_resource type="FontFile" uid="uid://bfrm17shhfj72" path="res://Resources/Font/SmoochSans-Regular.ttf" id="3_font"]
+[ext_resource type="Script" path="res://Source/UI/Pokemon/PartyKeyChip.cs" id="4_chip"]
+[ext_resource type="AudioStream" uid="uid://13bxfaur4kwp" path="res://Resources/Audio/GUI/GUI_Click.wav" id="5_click"]
+[ext_resource type="Shader" path="res://Shaders/UI/pokeball_emblem.gdshader" id="6_emblem"]
+[ext_resource type="AudioStream" uid="uid://bdpdtbmbebpq7" path="res://Resources/Audio/GUI/GUI_Save.wav" id="7_save"]
+[ext_resource type="Script" path="res://Source/UI/Save/SaveTeamRow.cs" id="8_team"]
+[ext_resource type="Script" path="res://Source/UI/Save/SaveMedalPanel.cs" id="9_medals"]
+[ext_resource type="Script" path="res://Source/UI/Save/SaveInfoTable.cs" id="10_info"]
+[ext_resource type="Script" path="res://Source/UI/Save/SaveCharacterCard.cs" id="11_card"]
+[ext_resource type="Script" path="res://Source/UI/Save/SaveButton.cs" id="12_button"]
+[ext_resource type="Script" path="res://Source/UI/Save/SaveIndicator.cs" id="13_indicator"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_emblem"]
+resource_local_to_scene = true
+shader = ExtResource("6_emblem")
+shader_parameter/rect_size = 204.0
+shader_parameter/line_px = 9.0
+shader_parameter/spin_speed = 0.25
+shader_parameter/line_color = Color(1, 1, 1, 0.16)
+shader_parameter/core_color = Color(1, 1, 1, 0.06)
+
+[sub_resource type="LabelSettings" id="LabelSettings_title"]
+resource_local_to_scene = true
+font = ExtResource("3_font")
+font_size = 60
+font_color = Color(0.98, 0.98, 0.992, 0.96)
+outline_size = 2
+outline_color = Color(0.02, 0.02, 0.05, 0.35)
+
+[sub_resource type="LabelSettings" id="LabelSettings_last_saved"]
+font = ExtResource("3_font")
+font_size = 26
+font_color = Color(1, 1, 1, 0.94)
+outline_size = 4
+outline_color = Color(0.04, 0.035, 0.07, 0.4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBox_footer"]
+bg_color = Color(0.025, 0.022, 0.035, 0.98)
+
+[sub_resource type="LabelSettings" id="LabelSettings_hint"]
+font = ExtResource("3_font")
+font_size = 23
+font_color = Color(0.97, 0.97, 0.985, 1)
+
+[node name="SubMenuSave" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_bg")
+
+[node name="Content" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Team" type="Control" parent="Content"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 20.0
+offset_right = 535.0
+offset_bottom = 112.0
+mouse_filter = 2
+script = ExtResource("8_team")
+
+[node name="Medals" type="Control" parent="Content"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 122.0
+offset_right = 535.0
+offset_bottom = 384.0
+mouse_filter = 2
+script = ExtResource("9_medals")
+
+[node name="Emblem" type="ColorRect" parent="Content/Medals"]
+layout_mode = 0
+offset_left = 140.0
+offset_top = 40.0
+offset_right = 344.0
+offset_bottom = 244.0
+mouse_filter = 2
+material = SubResource("ShaderMaterial_emblem")
+
+[node name="Info" type="Control" parent="Content"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 400.0
+offset_right = 535.0
+offset_bottom = 584.0
+mouse_filter = 2
+script = ExtResource("10_info")
+
+[node name="Card" type="Control" parent="Content"]
+layout_mode = 0
+offset_left = 652.0
+offset_top = 84.0
+offset_right = 979.0
+offset_bottom = 482.0
+mouse_filter = 2
+script = ExtResource("11_card")
+
+[node name="Window" type="Panel" parent="Content/Card"]
+layout_mode = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 321.0
+offset_bottom = 392.0
+clip_children = 2
+mouse_filter = 2
+
+[node name="Back" type="Control" parent="Content/Card/Window"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 315.0
+offset_bottom = 386.0
+mouse_filter = 2
+
+[node name="Character" type="TextureRect" parent="Content/Card/Window"]
+layout_mode = 0
+offset_left = 15.0
+offset_top = 6.0
+offset_right = 300.0
+offset_bottom = 386.0
+texture_filter = 4
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Front" type="Control" parent="Content/Card/Window"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 315.0
+offset_bottom = 386.0
+mouse_filter = 2
+
+[node name="Follower" type="Control" parent="Content/Card/Window"]
+texture_filter = 4
+layout_mode = 0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 315.0
+offset_bottom = 386.0
+mouse_filter = 2
+
+[node name="Prestige" type="Control" parent="Content/Card"]
+layout_mode = 0
+offset_left = 180.0
+offset_top = -20.0
+offset_right = 343.0
+offset_bottom = 20.0
+mouse_filter = 2
+
+[node name="SaveButton" type="Control" parent="Content"]
+layout_mode = 0
+offset_left = 605.0
+offset_top = 500.0
+offset_right = 1025.0
+offset_bottom = 548.0
+script = ExtResource("12_button")
+Text = "Guardar tu progreso"
+
+[node name="BackButton" type="Control" parent="Content"]
+layout_mode = 0
+offset_left = 605.0
+offset_top = 560.0
+offset_right = 1025.0
+offset_bottom = 608.0
+script = ExtResource("12_button")
+Text = "Volver a tu aventura"
+
+[node name="LastSaved" type="Label" parent="Content"]
+layout_mode = 0
+offset_left = 636.0
+offset_top = 626.0
+offset_right = 1056.0
+offset_bottom = 662.0
+mouse_filter = 2
+label_settings = SubResource("LabelSettings_last_saved")
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 90.0
+offset_top = -117.0
+offset_right = 382.0
+offset_bottom = -33.0
+grow_vertical = 0
+mouse_filter = 2
+text = "GUARDAR"
+label_settings = SubResource("LabelSettings_title")
+vertical_alignment = 1
+
+[node name="Footer" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -48.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBox_footer")
+
+[node name="HintMargin" type="MarginContainer" parent="Footer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_right = 24
+
+[node name="Hints" type="HBoxContainer" parent="Footer/HintMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="KeyUp" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+ArrowDirection = Vector2(0, -1)
+
+[node name="KeyDown" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+ArrowDirection = Vector2(0, 1)
+
+[node name="ChooseLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "ELEGIR"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Space1" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KeyEnter" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "ENTER"
+
+[node name="OrLabel1" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "o"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="KeyF" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "F"
+
+[node name="ConfirmLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "CONFIRMAR"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Space2" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(18, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="KeyZ" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "Z"
+
+[node name="OrLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "o"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="KeyEscape" type="Control" parent="Footer/HintMargin/Hints"]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("4_chip")
+KeyText = "ESC"
+
+[node name="BackLabel" type="Label" parent="Footer/HintMargin/Hints"]
+layout_mode = 2
+text = "VOLVER"
+label_settings = SubResource("LabelSettings_hint")
+vertical_alignment = 1
+
+[node name="Indicator" type="Control" parent="."]
+layout_mode = 0
+offset_left = 1056.0
+offset_top = 10.0
+offset_right = 1056.0
+offset_bottom = 52.0
+mouse_filter = 2
+script = ExtResource("13_indicator")
+
+[node name="GUI_Click" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_click")
+bus = &"Interface"
+
+[node name="GUI_Save" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_save")
+bus = &"Interface"

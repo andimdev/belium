@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using Belium.Graphics;
 using Godot;
 
 namespace Belium.World.Streaming;
@@ -14,6 +16,9 @@ namespace Belium.World.Streaming;
 /// <item>A <see cref="LoadDistance"/> m o menos se pide en segundo plano (ResourceLoader.LoadThreadedRequest); se
 /// descarga al pasar de <see cref="UnloadDistance"/> m. La diferencia evita que entre y salga en el borde.</item>
 /// <item>Si el jugador ya está dentro de una zona que no terminó de cargar, se termina en el acto (no hay huecos).</item>
+/// <item>En OpenGL no se descargan: se ocultan y se paran, y al volver a acercarse aparecen sin coste. Ese motor prepara texturas,
+/// mallas y shaders en el hilo que dibuja, y repetirlo en cada vuelta pegaba el juego. Se cargan todas al entrar al mapa
+/// (<see cref="Belium.Graphics.Preparation.MapPreparation"/>).</item>
 /// </list>
 /// Otros sistemas no deben guardar NodePath a nodos de una zona: que usen grupos o escuchen
 /// <see cref="ZoneLoadedEventHandler"/> / <see cref="ZoneUnloadedEventHandler"/>.
@@ -24,6 +29,8 @@ public partial class ZoneStreamer3D : Node
 
 	[Signal] public delegate void ZoneLoadedEventHandler(StringName zoneName, Node3D root);
 	[Signal] public delegate void ZoneUnloadedEventHandler(StringName zoneName);
+	/// <summary>Solo en OpenGL: la zona sigue cargada, pero se esconde o vuelve a verse.</summary>
+	[Signal] public delegate void ZoneAsleepEventHandler(StringName zoneName, bool asleep);
 
 	[Export] public bool Enabled { get; set; } = true;
 	[Export(PropertyHint.NodePathValidTypes, "Node3D")] public NodePath PlayerPath { get; set; } = new("../../Player3D");
@@ -44,6 +51,14 @@ public partial class ZoneStreamer3D : Node
 	private Node3D _player;
 	private float _timer;
 	private bool _started;
+	private readonly bool _keepsZones = OpenGlOutput.IsActive;
+
+	/// <summary>Mientras sea true, todas las zonas se cargan y quedan a la vista, estén donde estén.</summary>
+	public bool HoldAll { get; set; }
+	/// <summary>No queda ninguna zona por cargar (las que fallaron no cuentan).</summary>
+	public bool AllLoaded => _started && _zones.All(IsSettled);
+	public float LoadedFraction => _zones.Count == 0 ? 1f : _zones.Count(IsSettled) / (float)_zones.Count;
+	public Vector3 PlayerPosition => IsInstanceValid(_player) ? _player.GlobalPosition : Vector3.Zero;
 
 	public IReadOnlyList<StreamedZone> Zones => _zones;
 	/// <summary>Ya hizo la primera pasada (la que carga en el acto lo cercano al entrar al mapa).</summary>
@@ -95,8 +110,12 @@ public partial class ZoneStreamer3D : Node
 	{
 		// Una carga en segundo plano pendiente se recoge para no dejarla huérfana en el ResourceLoader.
 		foreach (var z in _zones)
+		{
 			if (z.State == ZoneLoadState.Loading)
 				ResourceLoader.LoadThreadedGet(z.ScenePath)?.Dispose();
+			else if (z.State == ZoneLoadState.Ready)
+				z.Instance.Free();
+		}
 	}
 
 	private void CollectZones()
@@ -139,7 +158,7 @@ public partial class ZoneStreamer3D : Node
 		_timer += (float)delta;
 		bool loading = false;
 		foreach (var z in _zones)
-			loading |= z.State == ZoneLoadState.Loading;
+			loading |= z.State is ZoneLoadState.Loading or ZoneLoadState.Ready;
 		if (_timer < CheckInterval && !loading)
 			return;
 		_timer = 0f;
@@ -160,14 +179,17 @@ public partial class ZoneStreamer3D : Node
 			z.LastDistance = d;
 			bool inside = d <= 0.001f;
 			bool keep = z.State == ZoneLoadState.Unloaded ? d <= LoadDistance : d <= Mathf.Max(UnloadDistance, LoadDistance);
-			if (!Enabled)
+			if (!Enabled || HoldAll)
 				keep = true;
 
 			switch (z.State)
 			{
 				case ZoneLoadState.Unloaded when keep:
 					if (initial || inside)
+					{
 						Instantiate(z, ResourceLoader.Load<PackedScene>(z.ScenePath));
+						Enter(z);
+					}
 					else
 						Request(z);
 					break;
@@ -193,11 +215,33 @@ public partial class ZoneStreamer3D : Node
 						// LoadThreadedGet espera si aún no terminó: solo pasa si el jugador ya está dentro.
 						Instantiate(z, ResourceLoader.LoadThreadedGet(z.ScenePath) as PackedScene);
 						instantiatedThisFrame = true;
+						if (inside || initial)
+							Enter(z);
 					}
+					break;
+
+				case ZoneLoadState.Ready when keep:
+					if (inside || !instantiatedThisFrame)
+						Enter(z);
+					instantiatedThisFrame = true;
+					break;
+
+				case ZoneLoadState.Ready:
+					z.Instance.Free();
+					z.Instance = null;
+					z.State = ZoneLoadState.Unloaded;
+					break;
+
+				case ZoneLoadState.Loaded when !keep && _keepsZones:
+					SetAsleep(z, true);
 					break;
 
 				case ZoneLoadState.Loaded when !keep:
 					Unload(z, d);
+					break;
+
+				case ZoneLoadState.Asleep when keep:
+					SetAsleep(z, false);
 					break;
 			}
 		}
@@ -215,6 +259,7 @@ public partial class ZoneStreamer3D : Node
 		Log($"cargando «{z.Name}» en segundo plano ({z.LastDistance:0.0} m)");
 	}
 
+	/// <summary>Monta la zona sin ponerla en el árbol. Montarla y ponerla cuestan parecido: cada cosa va en su fotograma.</summary>
 	private void Instantiate(StreamedZone z, PackedScene scene)
 	{
 		if (scene == null)
@@ -228,14 +273,33 @@ public partial class ZoneStreamer3D : Node
 		node.Name = z.Name;
 		foreach (var (key, value) in z.StoredValues)
 			node.Set(key.AsStringName(), value);
+		z.Instance = node;
+		z.State = ZoneLoadState.Ready;
+	}
+
+	private void Enter(StreamedZone z)
+	{
+		if (z.State != ZoneLoadState.Ready)
+			return;	// no cargó
+		Node3D node = z.Instance;
 		z.Parent.AddChild(node);
 		if (IsInstanceValid(z.Anchor) && z.Anchor.GetParent() == z.Parent)
 			z.Parent.MoveChild(node, z.Anchor.GetIndex() + 1);
-		z.Instance = node;
 		z.State = ZoneLoadState.Loaded;
 		Log($"«{z.Name}» cargada ({z.LastDistance:0.0} m)");
 		EmitSignal(SignalName.ZoneLoaded, z.Name, node);
 	}
+
+	private void SetAsleep(StreamedZone z, bool asleep)
+	{
+		z.Instance.Visible = !asleep;
+		z.Instance.ProcessMode = asleep ? ProcessModeEnum.Disabled : ProcessModeEnum.Inherit;
+		z.State = asleep ? ZoneLoadState.Asleep : ZoneLoadState.Loaded;
+		Log($"«{z.Name}» {(asleep ? "escondida" : "a la vista")} ({z.LastDistance:0.0} m)");
+		EmitSignal(SignalName.ZoneAsleep, z.Name, asleep);
+	}
+
+	private static bool IsSettled(StreamedZone z) => z.Broken || z.State is ZoneLoadState.Loaded or ZoneLoadState.Asleep;
 
 	private void Unload(StreamedZone z, float distance)
 	{

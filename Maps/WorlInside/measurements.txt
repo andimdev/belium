@@ -1,0 +1,4 @@
+- Pokemon Center SandgemTown:
+altura: 3.80m
+ancho: 7.10m
+profundidad: 5.95m

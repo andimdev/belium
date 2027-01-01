@@ -159,6 +159,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	{
 		TopLevel = true;
 		AddToGroup(Group);
+		WatchFlightOption();
 		AddToGroup(GrassInteraction3D.ActorGroup);
 		_view = new PokemonView3D { Name = "Model", LoadInBackground = true, AutoplayAction = "wait", AutoplayClip = "" };
 		_view.ModelLoaded += OnModelLoaded;
@@ -180,6 +181,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 	{
 		UnbindPlayer();
 		ReleaseFlightLock();
+		UnwatchFlightOption();
 	}
 
 	public override void _Process(double delta)
@@ -187,6 +189,7 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		UpdateCryLock(delta);
 		CountInactivity(delta);
 		UpdateFlightQuestion();
+		UpdateFlightOption();
 		_refreshIn -= delta;
 		if (_refreshIn <= 0)
 		{
@@ -814,6 +817,17 @@ public partial class PokemonFollower3D : Node3D, IGrassActor
 		// Aunque mientras tanto se haya vuelto a elegir al mismo, se aplica (y sale otra vez de su Poké Ball).
 		_dataKey = RecalledKey;
 		RefreshFromSave();
+	}
+
+	/// <summary>Otra copia del modelo del seguidor elegido, escondida, para prepararlo antes de que salga; null si no hay ninguno.</summary>
+	public PokemonView3D NewPreview()
+	{
+		PokemonInstance pokemon = FindFollower();
+		if (pokemon == null || PokemonSpeciesCatalog.GetForm(pokemon.Species, pokemon.Form) is not { Visual.OverworldFollows: true })
+			return null;
+		var preview = new PokemonView3D { Visible = false, Gender = PokemonVisualData.NormalizeGender(pokemon.Gender), Shiny = pokemon.Shiny };
+		preview.ShowSpecies(pokemon.Species, pokemon.Form);
+		return preview;
 	}
 
 	private PokemonInstance FindFollower()

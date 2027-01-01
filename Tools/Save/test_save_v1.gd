@@ -16,6 +16,8 @@ extends SceneTree
 ##     SetPlayerCharacter); time lapse válido (cynthia_young ↔ cynthia_grown) aceptado
 ##  9) partida incluida en la build (Resources/Save/partida_incluida.dat): es válida, sin .dat se empieza con ella y
 ##     un .dat existente nunca se sustituye; «Partida nueva» sigue saliendo de la semilla
+## 10) medallas y Prestigio: una partida sin ellas recibe las 8 sin obtener; ida y vuelta de una obtenida; se
+##     rechazan una obtenida sin fecha y un Prestigio negativo
 ##  7) espejo partida.json (solo desarrollo): la condición es OS.has_feature("editor"); con el binario del editor la
 ##     carpeta contiene exactamente partida.dat y partida.json tras cada escritura y el .json coincide con el .dat.
 ##     Una build exportada (sin «editor») no se puede probar aquí: allí la carpeta debe tener solo partida.dat.
@@ -130,6 +132,7 @@ func _test_seed_roundtrip() -> void:
 	_check(_partida.call(&"VerifyDat", rt_dat) == "", "el .dat reconvertido es válido")
 	_test_old_boxes(data, rt_json, rt_dat)
 	_test_full_boxes(data, rt_json, rt_dat)
+	_test_medals(rt_json, rt_dat)
 	FileAccess.open(rt_json, FileAccess.WRITE).store_string(FileAccess.get_file_as_string(rt_json).replace("\"level\": 35", "\"level\": 900"))
 	_check(_partida.call(&"ConvertJsonToDat", rt_json, rt_dat) != "", "json2dat rechaza un nivel 900")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(rt_json))
@@ -214,6 +217,33 @@ func _test_full_boxes(current: Dictionary, json_path: String, dat_path: String) 
 	_check(found is String and "no caben" in found, "961 Pokémon: no se carga («%s»)" % str(found).left(120))
 	_check(not FileAccess.file_exists(dat_path), "y no se escribe ningún .dat")
 	_partida.call(&"ConvertJsonToDat", json_path, dat_path)
+
+
+## Trabaja sobre el texto del .json para no convertir sus enteros en decimales.
+func _test_medals(json: String, dat: String) -> void:
+	var original := FileAccess.get_file_as_string(json)
+	var ids: Array = JSON.parse_string(original).character.medals.map(func(b: Dictionary) -> String: return b.id)
+	_check(ids == ["coal", "forest", "cobble", "fen", "relic", "mine", "icicle", "beacon"], "la semilla, sin «medals», recibe las 8 medallas")
+	_check(int(_partida.call(&"GetContinueSummary")["badges"]) == 0, "ninguna obtenida al empezar")
+	var empty := "\"obtained\": false,\n        \"obtained_at\": null,\n        \"points\": 0,"
+	var won := "\"obtained\": true,\n\"obtained_at\": {\"year\": 1, \"season\": \"winter\", \"day\": 8, \"minute\": 980},\n\"points\": 50,"
+	var at := original.find(empty)
+	_check(at > 0, "formato de una medalla sin obtener")
+	var tail := original.substr(at + empty.length())
+	var cases := {
+		"una medalla obtenida": [original.left(at) + won + tail, true],
+		"una obtenida sin fecha": [original.left(at) + empty.replace("false", "true") + tail, false],
+		"un Prestigio negativo": [original.replace("\"prestige\": 0", "\"prestige\": -1"), false],
+	}
+	for what: String in cases:
+		FileAccess.open(json, FileAccess.WRITE).store_string(cases[what][0])
+		var error: String = _partida.call(&"ConvertJsonToDat", json, dat)
+		_check(error.is_empty() == cases[what][1], "%s: %s" % [what, "se acepta" if error.is_empty() else error])
+		if cases[what][1]:
+			_partida.call(&"ConvertDatToJson", dat, json)
+			var medal: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(json)).character.medals[0]
+			_check(medal.obtained and int(medal.points) == 50 and int(medal.obtained_at.day) == 8, "y se lee igual")
+	FileAccess.open(json, FileAccess.WRITE).store_string(original)
 
 
 func _test_corruption() -> void:

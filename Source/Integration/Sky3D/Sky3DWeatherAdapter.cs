@@ -36,6 +36,8 @@ public sealed class Sky3DWeatherAdapter
 	private readonly DirectionalLight3D _sun;
 	private readonly DirectionalLight3D _moon;
 	private readonly Godot.Environment _environment;
+	private readonly OpenGlSkyLight _openGl;	// null con Vulkan
+	private float _sunScale = 1f, _moonScale = 1f;	// lo que OpenGL baja el sol y la luna
 
 	private readonly float _coverage, _thickness, _absorption, _cloudLight, _sunEnergy, _moonEnergy, _background;
 	private readonly float _sunShadow, _moonShadow, _dayStrength, _nightStrength;
@@ -62,6 +64,7 @@ public sealed class Sky3DWeatherAdapter
 		_moonShadow = _moon?.ShadowOpacity ?? 1f;
 		_dayStrength = Read(_cloudShadows, PropDayStrength);
 		_nightStrength = Read(_cloudShadows, PropNightStrength);
+		_openGl = OpenGlSkyLight.For(sky);
 		System.Array.Fill(_applied, float.NaN);
 	}
 
@@ -103,14 +106,20 @@ public sealed class Sky3DWeatherAdapter
 		Set(1, _dome, PropThickness, _thickness * (1f + 0.8f * overcast));
 		Set(2, _dome, PropAbsorption, _absorption * (1f + 1.2f * gloom));
 		Set(3, _dome, PropCloudLight, _cloudLight * (1f - 0.62f * gloom) * (1f + 1.5f * flash));
-		Set(4, _dome, PropSunEnergy, _sunEnergy * (1f - 0.85f * Mathf.Pow(gloom, 0.8f)) * (1f + 0.18f * heat));
-		Set(5, _dome, PropMoonEnergy, _moonEnergy * (1f - 0.1f * gloom));
+		Set(4, _dome, PropSunEnergy, _sunEnergy * (1f - 0.85f * Mathf.Pow(gloom, 0.8f)) * (1f + 0.18f * heat) * _sunScale);
+		Set(5, _dome, PropMoonEnergy, _moonEnergy * (1f - 0.1f * gloom) * _moonScale);
 		// El ambiente de los Pokémon también lee este valor (AmbientLightProbe), así que se oscurecen a la par.
 		// De noche ya hay poca luz y las nubes tapan el cielo que ilumina: se compensa para que se siga viendo el camino.
 		float lost = Mathf.Lerp(-1.9f, 0.45f, Mathf.SmoothStep(-0.1f, 0.2f, SunHeight));
 		float background = _background * (1f - lost * gloom) * (1f + 0.8f * flash);
 		if (Changed(6, background))
 			_environment.BackgroundEnergyMultiplier = background;
+		if (_openGl != null)
+		{
+			_openGl.Apply(SunHeight, background, cloud, gloom);
+			_sunScale = _openGl.ScaleOf(_sun, (_sun?.LightEnergy ?? 0f) / _sunScale);
+			_moonScale = _openGl.ScaleOf(_moon, (_moon?.LightEnergy ?? 0f) / _moonScale);
+		}
 		float softShadows = 1f - 0.7f * Mathf.SmoothStep(0.15f, 0.8f, gloom);
 		if (_sun != null && Changed(7, _sunShadow * softShadows))
 			_sun.ShadowOpacity = _sunShadow * softShadows;
@@ -123,6 +132,7 @@ public sealed class Sky3DWeatherAdapter
 
 	public void Restore()
 	{
+		_openGl?.Restore();
 		if (GodotObject.IsInstanceValid(_environment))
 			_environment.BackgroundEnergyMultiplier = _background;
 		if (!GodotObject.IsInstanceValid(_sky))

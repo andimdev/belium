@@ -1,4 +1,5 @@
 using System;
+using Belium.Graphics;
 using Belium.Weather.State;
 using Belium.World.Environment;
 using Godot;
@@ -75,7 +76,7 @@ public sealed class GroundImpacts
 
 	private void Update(Pool pool, float intensity, in WeatherView view, float delta)
 	{
-		pool.Owed = Math.Min(pool.Owed + pool.PerSecond * intensity * intensity * delta, MostPerFrame);
+		pool.Owed = Math.Min(pool.Owed + pool.PerSecond * GraphicsQuality.Current.Precipitation * intensity * intensity * delta, MostPerFrame);
 		for (; pool.Owed >= 1f; pool.Owed -= 1f)
 			Spawn(pool, view);
 		pool.Node.Visible = _clock - pool.LastSpawn < pool.Life;

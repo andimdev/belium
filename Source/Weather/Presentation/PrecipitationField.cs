@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.Graphics;
 using Belium.Weather.State;
 using Godot;
 
@@ -107,7 +108,7 @@ public sealed class PrecipitationField
 
 	private void Update(Kind kind, float intensity, in WeatherView view, float delta)
 	{
-		int count = Mathf.RoundToInt(kind.Count * intensity);
+		int count = Mathf.RoundToInt(kind.Count * intensity * GraphicsQuality.Current.Precipitation);
 		kind.Node.Visible = count > 0;
 		if (count == 0)
 			return;

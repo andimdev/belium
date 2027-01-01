@@ -202,6 +202,9 @@ global uniform sampler2D global_reflect_actor2_texture : source_color, filter_li
 // 0 = esta agua no refleja personajes. WaterSurface3D lo pone a 1 con ReflectsActors (hoy solo el estanque).
 instance uniform float actor_reflection = 0.0;
 
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#include "res://Shaders/compatibility_output.gdshaderinc"
+#endif
 uniform sampler2D w_screen : hint_screen_texture, filter_linear_mipmap, repeat_disable;
 uniform sampler2D w_depth : hint_depth_texture, filter_nearest, repeat_disable;
 
@@ -525,6 +528,9 @@ vec4 w_actor_reflection(vec3 surf_w, vec3 n_swell, vec2 slope, mat4 inv_view) {
 
 // ---------------------------------------------------------------- fragment
 vec3 w_view_from_depth(vec2 uv, float raw, mat4 inv_proj) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	raw = raw * 2.0 - 1.0;	// OpenGL: la profundidad va de -1 a 1
+#endif
 	vec4 v = inv_proj * vec4(uv * 2.0 - 1.0, raw, 1.0);
 	return v.xyz / v.w;
 }
@@ -586,11 +592,18 @@ void w_fragment(
 	vec3 trans = exp(-absorption / max(clarity, 0.01) * path);
 	float blur = clamp(depth_v * 0.6, 0.0, 2.5);   // lo hondo se ve algo borroso
 	vec3 refr = textureLod(w_screen, uv, blur).rgb;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	refr = from_display(refr);	// OpenGL: la pantalla ya guarda el color final
+#endif
 	float caust_w = caustics * exp(-depth_v * 0.9) * smoothstep(0.05, 0.6, depth_v);   // se enfocan con algo de agua encima
 	if (caust_w > 0.02) {
 		refr *= 1.0 + w_caustics(bottom_w.xz, slope / max(ripple_strength, 0.001), t) * caust_w;
 	}
 	vec3 scatter_col = mix(shallow_color, deep_color, 1.0 - exp(-depth_v / max(depth_scale, 0.01)));
+
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	scatter_col *= 1.3;	// en OpenGL al agua le llega menos luz del cielo y del sol (Source/Graphics/OpenGlOutput.cs)
+#endif
 
 	// --- espuma
 	float foam = 0.0;

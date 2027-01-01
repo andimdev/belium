@@ -19,8 +19,7 @@ const SHADER: Shader = preload("res://Shaders/cloud_shadows.gdshader")
 @export var enabled: bool = true:
 	set(value):
 		enabled = value
-		if _mesh:
-			_mesh.visible = value
+		_update_visibility()
 
 @export_group("Forma")
 ## Altura (m) de la capa de nubes. Mas alta = sombras mas grandes y mas desplazadas cuando el sol esta bajo.
@@ -73,6 +72,8 @@ var _material: ShaderMaterial
 var _wind_offset := Vector2.ZERO
 var _last_sky_wind := Vector2.ZERO
 var _has_last_wind := false
+## La calidad «Bajo» de las Opciones las quita (autoload Graficos).
+var _allowed := true
 
 const COPIED_PARAMS: PackedStringArray = [
 	"cumulus_visible", "cumulus_coverage", "cumulus_thickness", "cumulus_absorption",
@@ -84,6 +85,20 @@ const COPIED_PARAMS: PackedStringArray = [
 
 func _ready() -> void:
 	_build()
+	var graphics := get_node_or_null(^"/root/Graficos")
+	if graphics != null and not Engine.is_editor_hint():
+		graphics.connect(&"QualityChanged", func(_id: String) -> void: _follow_quality(graphics))
+		_follow_quality(graphics)
+
+
+func _follow_quality(graphics: Node) -> void:
+	_allowed = graphics.call(&"HasCloudShadows")
+	_update_visibility()
+
+
+func _update_visibility() -> void:
+	if _mesh:
+		_mesh.visible = enabled and _allowed
 
 
 func _exit_tree() -> void:
@@ -105,7 +120,7 @@ func _build() -> void:
 	_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_mesh.custom_aabb = AABB(Vector3(-1e31, -1e31, -1e31), Vector3(2e31, 2e31, 2e31))
-	_mesh.visible = enabled
+	_mesh.visible = enabled and _allowed
 	add_child(_mesh, false, Node.INTERNAL_MODE_FRONT)
 	# Vuelca los ajustes actuales al material.
 	for p in ["cloud_altitude", "pattern_scale", "day_strength", "night_strength", "shadow_tint",
@@ -125,7 +140,7 @@ func _get_sky() -> Node:
 
 
 func _process(delta: float) -> void:
-	if not enabled or not _material:
+	if not enabled or not _allowed or not _material:
 		return
 	var sky := _get_sky()
 	if sky == null:

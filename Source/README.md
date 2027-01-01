@@ -14,9 +14,12 @@ Source/
 │   │                     nubes y luz para Clima)
 │   ├── Terrain3D/        Terrain3DGateway → ITerrainHeightProvider + instancias de hierba
 │   └── Wind/             WindAutoloadReader → IWindProvider (autoload Viento); WindAutoloadDriver (Clima → Viento)
+├── Graphics/             GraphicsService (autoload «Graficos»): aplica la calidad; GraphicsQuality (valores de Bajo a Ultra,
+│                         los lee quien dibuja), GraphicsOptions (archivos de user://), OpenGlOutput (color de OpenGL), PaintedLampShadows3D (sombras de
+│                         faroles en OpenGL). Preparation/ = pantalla de carga de OpenGL. Docs/menu_overworld.md
 ├── Save/                 Partida: SaveService (autoload «Partida»), SaveCodec (.dat AES-GCM), SaveStore (escritura
 │                         atómica), SaveJson, SaveFactory, MapLocationBinder, PlayableCharacters (tabla única
-│                         historia ↔ personaje), TrainerIds (IDs de entrenador); Model/ = clases del archivo
+│                         historia ↔ personaje), GymMedals (las 8 medallas), GameOptionCatalog (opciones de juego), TrainerIds (IDs de entrenador); Model/ = clases del archivo
 │                         (Docs/sistema_guardado.md §11). Escribe user://Saved/partida.dat y, solo con el binario del
 │                         editor (OS.HasFeature("editor")), su espejo legible partida.json; la build, solo el .dat.
 │                         Diálogos/NPC entran por la fachada GDScript SaveManager → story.flags/dialogues (memoria
@@ -30,7 +33,7 @@ Source/
 │   │                     PokemonVisualData, PokemonAnimationRole. Docs/integración_pokemon.md §10
 │   └── Playback/         PokemonActionPlayer (roles start/main/loop/end), PokemonClipResolver
 ├── Inventory/            ItemCatalog: lee utils/items.json, con o sin grupos (nombre e imagen de cada objeto)
-├── UI/                   Pokemon/ = pantalla del equipo; Boxes/ = submenú de cajas; Overworld/ = CharacterCard, tarjeta del personaje
+├── UI/                   Pokemon/ = pantalla del equipo; Boxes/ = submenú de cajas; Save/ = submenú de Guardado; Options/ = submenú de Opciones; Overworld/ = CharacterCard, tarjeta del personaje
 │                         (Docs/menu_overworld.md)
 ├── Weather/              WeatherService (autoload «Clima»): coordina reloj, pronóstico y dibujo. Docs/clima_estaciones.md
 │   ├── Calendar/         GameCalendar, GameClock: fecha, tramos y hora del juego; NightHours: luces y luciérnagas por estación
@@ -48,7 +51,7 @@ Source/
     ├── Ground/           WalkableGround (qué colisiones son suelo), EntranceSteps3D (escalones de entrada)
     ├── Actors/           ActorTracker: personajes con colisión (CharacterBody3D + grupo "ambient_actors")
     ├── Environment/      Interfaces que consumen los sistemas: cielo, terreno, viento.
-    ├── Streaming/        ZoneStreamer3D (nodo): carga/descarga las zonas de Maps/WorldMaps por distancia;
+    ├── Streaming/        ZoneStreamer3D (nodo): carga/descarga (en OpenGL, muestra/esconde) las zonas de Maps/WorldMaps por distancia;
     │                     ZoneBounds (distancia a las cajas de una CameraZone), StreamedZone (estado)
     ├── Vegetation/       GrassInteraction3D (nodo), GrassLookup, GrassShaderGlobals, StepLeafBurst,
     │                     TreeMultiMesh3D (árboles en MultiMesh, sombra solo en el borde) + TreeEdgeClassifier

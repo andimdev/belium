@@ -93,12 +93,14 @@ public static class SaveJson
 		c.Pokedex ??= new PokedexState();
 		c.Pokedex.Seen ??= new();
 		c.Pokedex.Caught ??= new();
-		c.Badges ??= new();
+		NormalizeMedals(c);
 		s.Story ??= new StoryProgress();
 		s.Story.Events ??= new();
 		s.Story.Flags ??= new();
 		s.Story.VisitedZones ??= new();
 		s.Story.Dialogues ??= new();
+		s.Options ??= new GameOptions();
+		GameOptionCatalog.Normalize(s.Options);
 		foreach (var p in c.Party.Concat(c.Daycare.Slots).Concat(c.Boxes.SelectMany(b => b.Slots)))
 			if (p != null)
 				NormalizePokemon(p);
@@ -143,6 +145,22 @@ public static class SaveJson
 		c.Follower = c.Party.FirstOrDefault(p => p != null && !p.IsEgg)?.Uid ?? "";
 	}
 
+	/// <summary>
+	/// Las 8 medallas, en su orden: las partidas anteriores no las traen. Una que el juego no conozca se conserva al
+	/// final, para no perderla.
+	/// </summary>
+	private static void NormalizeMedals(CharacterState c)
+	{
+		var saved = (c.Medals ?? new()).Where(b => b != null).ToList();
+		foreach (var medal in saved)
+		{
+			medal.Team ??= new();
+			medal.Team.RemoveAll(m => m == null);
+		}
+		c.Medals = GymMedals.All.Select(b => saved.Find(s => s.Id == b.Id) ?? new MedalState { Id = b.Id })
+			.Concat(saved.Where(s => !GymMedals.IsMedal(s.Id))).ToList();
+	}
+
 	private static void NormalizePokemon(PokemonInstance p)
 	{
 		if (p.Ivs == null || p.Ivs.Length != 6) p.Ivs = new int[6];
@@ -174,9 +192,22 @@ public static class SaveJson
 		Require(c.Boxes.Count == SaveFile.BoxCount, $"Hay {c.Boxes.Count} cajas (deben ser {SaveFile.BoxCount}).");
 		Require(c.UnlockedBoxes is >= 1 and <= SaveFile.BoxCount, $"unlocked_boxes fuera de 1-{SaveFile.BoxCount}: {c.UnlockedBoxes}.");
 		Require(c.Boxes.All(b => b.Slots.Count == SaveFile.BoxSlots), $"Una caja no tiene {SaveFile.BoxSlots} plazas.");
+		Require(c.Prestige >= 0, $"character.prestige negativo: {c.Prestige}.");
+		foreach (var medal in c.Medals)
+			ValidateMedal(medal);
 		foreach (var p in c.Party.Concat(c.Daycare.Slots).Concat(c.Boxes.SelectMany(b => b.Slots)))
 			if (p != null)
 				ValidatePokemon(p);
+	}
+
+	private static void ValidateMedal(MedalState b)
+	{
+		string who = $"Medalla «{b.Id}»";
+		Require(b.Points >= 0, $"{who}: points negativo.");
+		Require(b.Team.Count <= 6, $"{who}: el equipo tiene {b.Team.Count} Pokémon (máx. 6).");
+		Require(b.Team.All(m => !string.IsNullOrEmpty(m.Species) && m.Level is >= 1 and <= 100),
+			$"{who}: un Pokémon del equipo no tiene especie o su nivel está fuera de 1-100.");
+		Require(!b.Obtained || b.ObtainedAt != null, $"{who}: obtenida sin fecha (obtained_at).");
 	}
 
 	private static void ValidatePokemon(PokemonInstance p)

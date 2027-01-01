@@ -1,8 +1,8 @@
-[gd_scene load_steps=9 format=3 uid="uid://b46sxgjxrxnkm"]
+[gd_scene format=3 uid="uid://b46sxgjxrxnkm"]
 
 [ext_resource type="FontFile" uid="uid://bfrm17shhfj72" path="res://Resources/Font/SmoochSans-Regular.ttf" id="1_gryuy"]
 [ext_resource type="FontFile" uid="uid://dp6vmlq7c6mhh" path="res://Resources/Font/Orbitron-Regular.ttf" id="2_ccovl"]
-[ext_resource type="Script" path="res://Scripts/credits.gd" id="3_credits"]
+[ext_resource type="Script" uid="uid://dgdckev3m5v0r" path="res://Scripts/credits.gd" id="3_credits"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_fw3xl"]
 font = ExtResource("1_gryuy")
@@ -38,8 +38,8 @@ script = ExtResource("3_credits")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1383371965]
 layout_mode = 0
-offset_right = 1080.0
-offset_bottom = 720.0
+offset_right = 4096.0
+offset_bottom = 2160.0
 color = Color(0.050980393, 0.047058824, 0.047058824, 1)
 
 [node name="Title" type="VBoxContainer" parent="." unique_id=858408511]

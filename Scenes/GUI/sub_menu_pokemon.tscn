@@ -243,4 +243,4 @@ mouse_filter = 2
 
 [node name="GUI_Click" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("5_click")
-bus = &"Map_Sound"
+bus = &"Interface"

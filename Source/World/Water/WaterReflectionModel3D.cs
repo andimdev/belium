@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Belium.Graphics;
 using Godot;
 
 namespace Belium.World.Water;
@@ -36,8 +37,6 @@ public partial class WaterReflectionModel3D : Node
 	[Export(PropertyHint.Range, "0.1,20.0,0.1,suffix:m")] public float FadeDistance { get; set; } = 1.5f;
 	[Export(PropertyHint.Range, "0.0,20.0,0.1,suffix:m")] public float MaxHeightAboveWater { get; set; } = 3.0f;
 	[Export(PropertyHint.Range, "0.0,1.0,0.01")] public float Strength { get; set; } = 1.0f;
-	/// <summary>Lado de la foto en píxeles (cuadrada).</summary>
-	[Export(PropertyHint.Range, "64,1024,32")] public int Resolution { get; set; } = 320;
 	/// <summary>Margen alrededor de los huesos (m): el grosor del cuerpo.</summary>
 	[Export(PropertyHint.Range, "0.0,1.0,0.01,suffix:m")] public float Padding { get; set; } = 0.25f;
 
@@ -64,7 +63,6 @@ public partial class WaterReflectionModel3D : Node
 			Name = "MirrorView",
 			OwnWorld3D = true,
 			TransparentBg = true,
-			Size = new Vector2I(Resolution, Resolution),
 			Msaa3D = Viewport.Msaa.Disabled,
 			RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled,
 			PositionalShadowAtlasSize = 0,
@@ -98,7 +96,9 @@ public partial class WaterReflectionModel3D : Node
 	{
 		CurrentStrength = 0f;
 		Node3D model = FindModel();
-		if (model == null || !model.IsVisibleInTree() || Strength <= 0f)
+		// Lado de la foto en píxeles (cuadrada), según la calidad elegida en Opciones; 0 = sin reflejo.
+		int pixels = GraphicsQuality.Current.PokemonReflectionSize;
+		if (model == null || !model.IsVisibleInTree() || Strength <= 0f || pixels <= 0)
 		{
 			Release();
 			return;
@@ -129,6 +129,8 @@ public partial class WaterReflectionModel3D : Node
 			RenderingServer.GlobalShaderParameterSet(TextureParam, _viewport.GetTexture().GetRid());
 			_published = true;
 		}
+		if (_viewport.Size.X != pixels)
+			_viewport.Size = new Vector2I(pixels, pixels);
 		_viewport.RenderTargetUpdateMode = SubViewport.UpdateMode.Always;
 		RenderingServer.GlobalShaderParameterSet(QuadParam, new Vector4(card, card, 0f, 0f));
 		RenderingServer.GlobalShaderParameterSet(BaseParam, new Vector4(cardBase.X, cardBase.Y, cardBase.Z, CurrentStrength));

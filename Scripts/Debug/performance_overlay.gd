@@ -8,7 +8,12 @@ extends CanvasLayer
 ##
 ## Muestra FPS, milisegundos por fotograma (media, y el peor de la última
 ## ventana para detectar tirones), draw calls, triángulos dibujados, memoria de
-## vídeo y la zona actual (cuando las zonas llamen a `Rendimiento.set_zone()`).
+## vídeo, la zona actual (cuando las zonas llamen a `Rendimiento.set_zone()`), el
+## renderizador y la tarjeta gráfica en uso. Los fotogramas lentos quedan además
+## apuntados en un archivo (Scripts/Debug/slow_frame_log.gd).
+
+const SlowFrameLog := preload("res://Scripts/Debug/slow_frame_log.gd")
+const RENDERER_NAMES := {"forward_plus": "Forward+", "gl_compatibility": "OpenGL", "mobile": "Mobile"}
 
 @export var toggle_key: Key = KEY_F1
 ## Segundos entre actualizaciones del texto.
@@ -20,6 +25,8 @@ var _accum := 0.0
 var _frames := 0
 var _worst_ms := 0.0
 var _zone_name := ""
+var _slow_frames: Node
+var _device := ""
 
 
 func _ready() -> void:
@@ -52,10 +59,18 @@ func _ready() -> void:
 	_label.add_theme_color_override(&"font_color", Color.WHITE)
 	panel.add_child(_label)
 
+	var method := RenderingServer.get_current_rendering_method()
+	_device = "%s (%s)\n%s" % [RENDERER_NAMES.get(method, method), RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_name()]
+	_slow_frames = SlowFrameLog.new()
+	_slow_frames.name = "SlowFrameLog"
+	add_child(_slow_frames)
+
 
 ## Las zonas del mapa pueden llamar esto al cambiar de zona.
 func set_zone(display_name: String) -> void:
 	_zone_name = display_name
+	if is_instance_valid(_slow_frames):
+		_slow_frames.call(&"note", "zona %s" % display_name)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -86,6 +101,7 @@ func _process(delta: float) -> void:
 		])
 		if not _zone_name.is_empty():
 			lines.append("Zona: %s" % _zone_name)
+		lines.append(_device)
 		_label.text = "\n".join(lines)
 		var color := Color(0.6, 1.0, 0.6)
 		if fps < 30:

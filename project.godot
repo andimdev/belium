@@ -12,12 +12,14 @@ config_version=5
 
 config/name="belium"
 run/main_scene="res://Scenes/bootstrap.tscn"
+config/project_settings_override="user://motor_grafico.cfg"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="uid://be1m2qfsk712v"
 config/windows_native_icon="res://icon.ico"
 
 [autoload]
 
+Graficos="*res://Source/Graphics/GraphicsService.cs"
 SceneLoader="*res://Scripts/SceneLoader/scene_loader.gd"
 SaveManager="*res://Scripts/Save/save_manager.gd"
 Ambiente="*res://Scenes/Overworld/world_environment.tscn"
@@ -62,10 +64,16 @@ lights_and_shadows/directional_shadow/size=2048
 reflections/sky_reflections/texture_array_reflections=false
 anti_aliasing/quality/msaa_3d=1
 anti_aliasing/screen_space_roughness_limiter/enabled=false
+limits/opengl/max_renderable_lights=64
+limits/opengl/max_lights_per_object=32
 lights_and_shadows/positional_shadow/atlas_size=2048
 
 [shader_globals]
 
+global_opengl_output={
+"type": "vec2",
+"value": Vector2(1, 6)
+}
 global_wind_direction={
 "type": "vec2",
 "value": Vector2(0.7071, 0.7071)

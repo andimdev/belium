@@ -17,6 +17,7 @@ public static class BoxIconCache
 	private static readonly bool InBackground = DisplayServer.GetName() != "headless";
 
 	private static readonly Dictionary<string, Texture2D> Icons = new();
+	private static readonly Dictionary<string, Rect2> Frames = new();
 	private static readonly List<string> Loading = new();
 	private static readonly HashSet<string> Unwanted = new();
 
@@ -24,6 +25,12 @@ public static class BoxIconCache
 
 	/// <summary>Miniatura ya preparada, o null.</summary>
 	public static Texture2D Get(string path) => Icons.GetValueOrDefault(path);
+
+	/// <summary>
+	/// Qué parte del PNG original ocupa la miniatura (recortada a lo visible), en un cuadrado de lado 1: sirve para dibujar
+	/// todos los PNG al mismo tamaño, con su margen.
+	/// </summary>
+	public static Rect2 GetFrame(string path) => Frames.TryGetValue(path, out Rect2 frame) ? frame : new Rect2(0, 0, 1, 1);
 
 	public static void Request(string path)
 	{
@@ -46,7 +53,8 @@ public static class BoxIconCache
 			var source = (InBackground ? ResourceLoader.LoadThreadedGet(path) : ResourceLoader.Load(path)) as Texture2D;
 			if (Unwanted.Remove(path) || source == null)
 				return false;
-			Icons[path] = Shrink(source);
+			Icons[path] = Fit(source, IconPixels, out Rect2 frame);
+			Frames[path] = frame;
 			return true;
 		}
 		return false;
@@ -81,8 +89,12 @@ public static class BoxIconCache
 		Icons.Clear();
 	}
 
-	private static Texture2D Shrink(Texture2D source)
+	/// <summary>Copia de la imagen recortada a lo visible, con su lado mayor de <paramref name="pixels"/> y con mipmaps.</summary>
+	public static Texture2D Fit(Texture2D source, int pixels) => Fit(source, pixels, out _);
+
+	private static Texture2D Fit(Texture2D source, int pixels, out Rect2 frame)
 	{
+		frame = new Rect2(0, 0, 1, 1);
 		using Image full = source.GetImage();
 		if (full == null)
 			return source;
@@ -91,8 +103,11 @@ public static class BoxIconCache
 		Rect2I visible = full.GetUsedRect();
 		if (visible.Size.X <= 0 || visible.Size.Y <= 0)
 			return source;
+		Vector2 canvas = full.GetSize();
+		float side = Mathf.Max(canvas.X, canvas.Y);
+		frame = new Rect2((visible.Position + (new Vector2(side, side) - canvas) * 0.5f) / side, (Vector2)visible.Size / side);
 		using Image icon = full.GetRegion(visible);
-		float scale = IconPixels / (float)Mathf.Max(visible.Size.X, visible.Size.Y);
+		float scale = pixels / (float)Mathf.Max(visible.Size.X, visible.Size.Y);
 		icon.Resize(Mathf.Max(1, Mathf.RoundToInt(visible.Size.X * scale)), Mathf.Max(1, Mathf.RoundToInt(visible.Size.Y * scale)),
 			Image.Interpolation.Lanczos);
 		icon.GenerateMipmaps();

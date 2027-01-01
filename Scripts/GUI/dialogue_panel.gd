@@ -7,6 +7,7 @@ signal dialogue_reveal_finished
 
 const TextFormat := preload("res://Scripts/Dialogue/dialogue_text_format.gd")
 
+## Con «Velocidad del texto: Media». En Opciones se elige más lenta o más rápida (Partida.GetTextSpeedFactor).
 @export_range(1.0, 240.0, 1.0) var characters_per_second := 36.0
 @export_range(1.0, 12.0, 0.5) var fast_forward_multiplier := 4.0
 @export var location_text_color := TextFormat.LOCATION_COLOR
@@ -43,6 +44,7 @@ var _page_formats: Array[Dictionary] = []
 var _current_page_text := ""
 var _current_page_index := 0
 var _reveal_progress := 0.0
+var _text_speed_factor := 1.0
 var _revealed_character_count := -1
 var _is_revealing := false
 var _waiting_for_page_advance := false
@@ -79,7 +81,7 @@ func _process(delta: float) -> void:
 	):
 		speed_multiplier = fast_forward_multiplier
 	_reveal_progress = minf(
-		_reveal_progress + characters_per_second * speed_multiplier * delta,
+		_reveal_progress + characters_per_second * _text_speed_factor * speed_multiplier * delta,
 		float(_current_page_text.length())
 	)
 	var character_count := floori(_reveal_progress)
@@ -147,6 +149,8 @@ func is_revealing_dialogue() -> bool:
 
 func set_dialogue_text(text: String, animate: bool = true) -> void:
 	_full_dialogue_text = text
+	var partida := get_node_or_null(^"/root/Partida")
+	_text_speed_factor = partida.call(&"GetTextSpeedFactor") if partida != null else 1.0
 	_rebuild_wrapped_dialogue()
 	_current_page_index = 0
 	if _dialogue_pages.is_empty():

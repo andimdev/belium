@@ -321,4 +321,4 @@ vertical_alignment = 1
 
 [node name="GUI_Click" type="AudioStreamPlayer" parent="." unique_id=2093249380]
 stream = ExtResource("5_6oine")
-bus = &"Map_Sound"
+bus = &"Interface"

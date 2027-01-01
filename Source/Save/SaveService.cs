@@ -24,7 +24,7 @@ namespace Belium.Save;
 /// <c>GetContinueSummary</c>, <c>GetLocationSummary</c>, <c>GetPartySummary</c>, <c>GetPlayTimeSeconds</c>,
 /// <c>GetPlayerCharacter</c>, <c>GetStoryId</c>, <c>GetTrainerIds</c>, <c>SetPlayerCharacter</c> (time lapse; señal
 /// <c>PlayerCharacterChanged</c>),
-/// <c>StartNewGameFromSeed</c>, <c>LoadOrCreate</c>; historia (diálogos y NPC, vía la fachada <c>SaveManager</c>):
+/// <c>StartNewGameFromSeed</c>, <c>LoadOrCreate</c>; ajustes: <c>GetOption</c>, <c>SetOption</c>, <c>SaveOptions</c>; historia (diálogos y NPC, vía la fachada <c>SaveManager</c>):
 /// <c>GetStoryFlag</c>, <c>SetStoryFlag</c>, <c>GetStoryDialogues</c>, <c>SetStoryDialogues</c>, <c>MarkZoneVisited</c>,
 /// <c>GetChapterId</c>; conversor: <c>ConvertJsonToDat</c>, <c>ConvertDatToJson</c>.
 /// <para>Los cambios de historia solo viven en memoria hasta Guardar (<c>SaveFromMap</c>/<c>WriteCurrent</c>):
@@ -41,6 +41,8 @@ public partial class SaveService : Node
 	/// partida cargada o partida nueva. Lo escucha <c>CharacterVisual3D</c> del jugador para cambiar los sprites.
 	/// </summary>
 	[Signal] public delegate void PlayerCharacterChangedEventHandler(string characterId);
+	/// <summary>Cambió un ajuste de la partida (<see cref="SetOption"/>).</summary>
+	[Signal] public delegate void OptionChangedEventHandler(string id, string value);
 
 	public const string DefaultDirectory = "user://Saved";
 	public const string SeedPath = "res://Resources/Save/partida_inicial.json";
@@ -224,7 +226,10 @@ public partial class SaveService : Node
 		try
 		{
 			string before = _current?.PlayerCharacter;
+			GameOptions options = _current?.Options;
 			_current = CreateFromSeed();
+			if (options != null)
+				_current.Options = options with { };	// lo elegido en las Opciones del menú de inicio
 			ResetSession();
 			NotifyPlayerCharacterIfChanged(before);
 			return true;
@@ -303,6 +308,61 @@ public partial class SaveService : Node
 		return true;
 	}
 
+	// ---------------------------------------------------------------- ajustes (submenú de Opciones)
+
+	/// <summary>Valor de un ajuste de <see cref="GameOptionCatalog"/>; sin partida, el de por defecto. "" si no existe.</summary>
+	public string GetOption(string id)
+	{
+		GameOption option = GameOptionCatalog.Find(id);
+		return option == null ? "" : _current == null ? option.Default : option.Get(_current.Options);
+	}
+
+	/// <summary>Cambia un ajuste en memoria; <see cref="SaveOptions"/> lo escribe. False si no existe o el valor no vale.</summary>
+	public bool SetOption(string id, string value)
+	{
+		GameOption option = GameOptionCatalog.Find(id);
+		if (_current == null || option == null || !option.Values.Contains(value))
+			return false;
+		if (option.Get(_current.Options) == value)
+			return true;
+		option.Set(_current.Options, value);
+		EmitSignal(SignalName.OptionChanged, id, value);
+		return true;
+	}
+
+	/// <summary>
+	/// Escribe solo los ajustes: el archivo conserva la posición, el equipo y todo lo demás del último guardado. Una partida nueva
+	/// que aún no se ha guardado no toca el archivo, que es de otra: sus ajustes van con su primer guardado.
+	/// </summary>
+	public bool SaveOptions()
+	{
+		if (_current == null)
+			return false;
+		try
+		{
+			if (!_store.DatExists)
+				return true;
+			SaveFile saved = _store.ReadDat();
+			if (saved.Character.SecretTrainerId != _current.Character.SecretTrainerId || saved.Options == _current.Options)
+				return true;
+			saved.Options = _current.Options with { };
+			_store.Write(saved);
+			return true;
+		}
+		catch (Exception e)
+		{
+			LastError = e.Message;
+			GD.PushError($"Partida: no se pudieron guardar los ajustes: {e.Message}");
+			return false;
+		}
+	}
+
+	/// <summary>Cuántas veces más rápido que el normal aparece el texto de los diálogos.</summary>
+	public float GetTextSpeedFactor() => GameOptionCatalog.TextSpeedFactor(GetOption(GameOptionCatalog.TextSpeed));
+
+	/// <summary>El jugador eligió que todos los que pueden volar le sigan siempre volando.</summary>
+	public bool AreFlyersAlwaysFlying() => GetOption(GameOptionCatalog.FlyingPokemon) == GameOptionCatalog.FlyingAlways;
+
 	// ---------------------------------------------------------------- consultas (GDScript)
 
 	public bool HasActiveGame() => _current != null;
@@ -321,7 +381,7 @@ public partial class SaveService : Node
 			["trainer_id"] = _current.Character.TrainerId,
 			["chapter_id"] = _current.Story.ChapterId,
 			["play_time_seconds"] = GetPlayTimeSeconds(),
-			["badges"] = _current.Character.Badges.Count,
+			["badges"] = _current.Character.Medals.Count(b => b.Obtained),
 			["pokedex_seen"] = _current.Character.Pokedex.Seen.Count,
 			["zone_id"] = _current.Character.Location.ZoneId,
 		};
@@ -463,9 +523,12 @@ public partial class SaveService : Node
 		return true;
 	}
 
-	/// <summary>Esa especie sigue al jugador volando: lo eligió con ella o con otra de su línea evolutiva (Docs/seguidor_volador.md).</summary>
-	public bool IsSpeciesFlying(string speciesId) =>
-		_current != null && _current.Character.FlyingLines.Contains(PokemonEvolutionLine.FirstOf(speciesId));
+	/// <summary>
+	/// Esa especie sigue al jugador volando: lo eligió con ella o con otra de su línea evolutiva (Docs/seguidor_volador.md), o
+	/// para todas en Opciones (<see cref="AreFlyersAlwaysFlying"/>).
+	/// </summary>
+	public bool IsSpeciesFlying(string speciesId) => _current != null
+		&& (AreFlyersAlwaysFlying() || _current.Character.FlyingLines.Contains(PokemonEvolutionLine.FirstOf(speciesId)));
 
 	/// <summary>
 	/// Toda la línea evolutiva de esa especie pasa a seguir al jugador volando o caminando (en memoria hasta Guardar). False si no
@@ -511,6 +574,20 @@ public partial class SaveService : Node
 		if (from != to)
 			(party[from], party[to]) = (party[to], party[from]);
 		return true;
+	}
+
+	/// <summary>
+	/// Especies distintas que ha capturado el jugador: las de la Pokédex más las de los Pokémon que tiene (equipo, cajas y
+	/// guardería). Una mega o una forma cuenta como su especie; un huevo no cuenta.
+	/// </summary>
+	public int GetCaughtSpeciesCount()
+	{
+		if (_current == null)
+			return 0;
+		CharacterState c = _current.Character;
+		return c.Party.Concat(c.Daycare.Slots).Concat(c.Boxes.SelectMany(b => b.Slots))
+			.Where(p => p is { IsEgg: false }).Select(p => p.Species)
+			.Concat(c.Pokedex.Caught).Distinct().Count();
 	}
 
 	public string GetPlayerCharacter() => _current?.PlayerCharacter ?? "";

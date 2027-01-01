@@ -9,7 +9,9 @@ shader_type spatial;
 render_mode blend_mul, unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_disabled, shadows_disabled;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
 uniform sampler2D normal_tex : hint_normal_roughness_texture, filter_nearest, repeat_disable;
+#endif
 
 // --- Copiado de Sky3D (no editar a mano: lo escribe el script) ---
 uniform bool cumulus_visible = true;
@@ -51,6 +53,9 @@ uniform float max_distance = 400.0;       // mas alla se desvanece
 uniform bool debug_mask = false;          // morado = donde cae sombra; amarillo = no hay sol ni luna activos
 
 #include "res://addons/sky_3d/shaders/Common.gdshaderinc"
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+#include "res://Shaders/compatibility_output.gdshaderinc"
+#endif
 
 const int SHADOW_STEPS = 5;               // Sky3D usa 10 para el cielo; 5 bastan para la sombra
 const float SKY_STEPS = 10.0;
@@ -156,18 +161,26 @@ float cloud_occlusion(vec3 P, vec3 L) {
 void fragment() {
 	float depth = textureLod(depth_tex, SCREEN_UV, 0.0).r;
 	// Reverse-Z (Forward+): 0 = cielo. El cielo ya dibuja sus propias nubes.
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	if (depth >= 0.9999999) { discard; }
+	depth = depth * 2.0 - 1.0;
+#else
 	if (depth <= 1e-7) {
 		discard;
 	}
+#endif
 	vec4 view = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	view.xyz /= view.w;
 	vec3 P = (INV_VIEW_MATRIX * vec4(view.xyz, 1.0)).xyz;
 
-	vec3 n_view = textureLod(normal_tex, SCREEN_UV, 0.0).xyz * 2.0 - 1.0;
+	// En OpenGL no hay normales de pantalla: todo cuenta como suelo.
 	vec3 N = vec3(0.0, 1.0, 0.0);
+#if CURRENT_RENDERER == RENDERER_FORWARD_PLUS
+	vec3 n_view = textureLod(normal_tex, SCREEN_UV, 0.0).xyz * 2.0 - 1.0;
 	if (dot(n_view, n_view) > 0.25) {
 		N = normalize((INV_VIEW_MATRIX * vec4(n_view, 0.0)).xyz);
 	}
+#endif
 
 	float shade = 0.0;
 	float raw = 0.0;
@@ -193,6 +206,12 @@ void fragment() {
 
 	// shade = cuanto baja el brillo (0..1); shadow_tint solo le da el tono (frio y suave).
 	vec3 tint_dir = (vec3(1.0) - shadow_tint.rgb) / max(1.0 - dot(shadow_tint.rgb, vec3(1.0 / 3.0)), 0.05);
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	tint_dir = mix(vec3(1.0), tint_dir, 0.4);	// sobre el color final, el mismo tono se ve mucho mas azul
+#endif
 	ALBEDO = clamp(vec3(1.0) - shade * tint_dir, vec3(0.0), vec3(1.0));
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	ALBEDO = multiply_light(ALBEDO);
+#endif
 	}
 }

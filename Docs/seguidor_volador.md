@@ -91,6 +91,11 @@ camina hacia arriba. Giratina ya la tapa en parte, también en tierra, por su ta
 - Las megas y formas entran solas: en la partida son su especie base más un número de forma.
 - Al cargar se recalcula la primera de cada línea. Metagross se guarda hoy como `pm0375` (Metang, sin ficha); al añadir Metang y Beldum pasará solo a `pm0374`.
 
+**Opción «Pokémon voladores»** (submenú de Opciones, pedido de Andi, 2026-12-31). «Definir individualmente», la de por defecto, es todo lo de esta guía. Con
+«Siempre», los que pueden elegir van volando sin preguntar; `flying_lines` no se toca, así que al volver a «Definir individualmente» cada línea queda como
+estaba. El seguidor despega o baja al cerrar el menú. Es `options.flying_pokemon` en la partida; la resuelve `Partida.IsSpeciesFlying(id)`. Prueba:
+`Tools/Options/test_flight_option.gd`.
+
 **Pregunta.** `PokemonFollower3D.TryInteract()` → rugido → señal `FlightQuestionRequested(nombre, aVolar)` → `ui_root.gd` crea la conversación y la abre con
 `DialogueRunner` → `AnswerFlightQuestion(sí)`. X es el mote o, si no tiene, el nombre de la especie.
 

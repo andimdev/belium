@@ -26,10 +26,18 @@ const CONTROL_LOCK_BATTLE := &"battle"
 const PARTY_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_pokemon.tscn"
 ## Submenú de cajas (C#: Source/UI/Boxes/BoxScreen.cs) y precarga de los modelos del equipo mientras el menú está abierto.
 const BOX_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_boxes.tscn"
+## Submenú de Guardado (C#: Source/UI/Save/SaveScreen.cs). «Guardar» solo lo abre: se guarda desde él.
+const SAVE_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_save.tscn"
+## Submenú de Opciones (C#: Source/UI/Options/OptionsScreen.cs).
+const OPTIONS_SCREEN_SCENE := "res://Scenes/GUI/sub_menu_options.tscn"
 ## Pregunta del seguidor volador (Docs/seguidor_volador.md): la conversación se crea al momento, con el nombre del Pokémon.
 const FLIGHT_QUESTION_ID := &"follower_flight_question"
 const FLIGHT_QUESTION_FLY := "¿Quieres que %s empiece a seguirte volando?"
 const FLIGHT_QUESTION_WALK := "¿Quieres que %s empiece a seguirte caminando?"
+## Pregunta antes de cambiar el renderizador en las Opciones: hay que guardar la partida y reiniciar.
+const RENDERER_QUESTION_ID := &"renderer_change_question"
+const RENDERER_QUESTION := "Para usar %s hay que guardar la partida y reiniciar el juego. ¿Quieres hacerlo ahora?"
+const RENDERER_NAMES := {"forward_plus": "Forward+ (Vulkan)", "gl_compatibility": "Compatibilidad (OpenGL)"}
 const PARTY_PRELOADER_SCRIPT := "res://Source/UI/Boxes/PartyModelPreloader.cs"
 
 ## Raíz persistente de la interfaz del mapa. Los elementos que se agreguen a
@@ -72,6 +80,11 @@ var _party_screen: Control
 var _boxes_open := false
 var _box_screen: Control
 var _box_scene: PackedScene
+## Submenús de Guardado y de Opciones, igual que los otros dos.
+var _save_open := false
+var _save_screen: Control
+var _options_open := false
+var _options_screen: Control
 var _party_preloader: Node
 var _time_refresh_elapsed := 0.0
 var _map_music_bus_index := -1
@@ -84,6 +97,7 @@ var _active_dialogue_character_id: StringName
 var _active_dialogue_place_id: StringName
 var _flight_question_follower: Node
 var _flight_question_accepted := false
+var _renderer_question_accepted := false
 var _initial_zone_synced := false
 var _interface_mode := InterfaceMode.OVERWORLD
 var _world_environment_manager: Node
@@ -301,7 +315,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	if _party_open or _boxes_open:
+	if _is_submenu_open():
 		# El submenú consume sus propias teclas; aquí solo se evita que lleguen al menú.
 		return
 
@@ -438,7 +452,7 @@ func _refresh_time_card() -> void:
 
 
 func _pick_time_card_mode(has_weather: bool) -> TimeCard.Mode:
-	if _party_open or _boxes_open or is_battle_mode_active():
+	if _is_submenu_open() or is_battle_mode_active():
 		return TimeCard.Mode.HIDDEN
 	if _menu_open:
 		return TimeCard.Mode.MENU
@@ -528,6 +542,10 @@ func _close_menu() -> void:
 		_close_party_screen(false)
 	if _boxes_open:
 		_close_box_screen(false)
+	if _save_open:
+		_close_save_screen(false)
+	if _options_open:
+		_close_options_screen(false)
 	_party_preloader.call(&"End")
 	_menu_open = false
 	_menu.visible = false
@@ -545,14 +563,14 @@ func _on_menu_option_activated(option_id: StringName) -> void:
 	if option_id == &"boxes":
 		_open_box_screen()
 		return
+	if option_id == &"options":
+		_open_options_screen()
+		return
 	if option_id != &"save":
 		return
-	# Mapas 3D: el autoload Partida guarda mapa, CameraZone, casilla, orientación y tiempo de juego.
+	# Mapas 3D: se guarda desde el submenú, con el autoload Partida.
 	if is_instance_valid(_partida) and is_instance_valid(_environment) and _environment.get(&"map_id") != null:
-		if bool(_partida.call(&"SaveFromMap", _environment)):
-			_menu.show_status_message("Partida guardada correctamente.")
-		else:
-			_menu.show_status_message("No se pudo guardar la partida.")
+		_open_save_screen()
 		return
 	# Mapa 2D antiguo.
 	if not is_instance_valid(_environment) or not _environment.has_method(
@@ -567,8 +585,12 @@ func _on_menu_option_activated(option_id: StringName) -> void:
 		_menu.show_status_message("No se pudo guardar la partida.")
 
 
+func _is_submenu_open() -> bool:
+	return _party_open or _boxes_open or _save_open or _options_open
+
+
 func _open_party_screen() -> void:
-	if not _menu_open or _party_open or _boxes_open:
+	if not _menu_open or _is_submenu_open():
 		return
 	if not is_instance_valid(_party_screen):
 		var scene := load(PARTY_SCREEN_SCENE) as PackedScene
@@ -618,7 +640,7 @@ func _get_box_scene_status() -> ResourceLoader.ThreadLoadStatus:
 
 
 func _open_box_screen() -> void:
-	if not _menu_open or _party_open or _boxes_open:
+	if not _menu_open or _is_submenu_open():
 		return
 	if _box_scene == null:
 		if _get_box_scene_status() == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
@@ -658,6 +680,106 @@ func _close_box_screen(show_menu: bool) -> void:
 	_box_screen = null
 	if show_menu:
 		_party_preloader.call(&"Begin")	# el equipo puede haber cambiado
+	if show_menu and _menu_open:
+		_menu.visible = true
+		_refresh_cards()
+		_menu.focus_default_option()
+
+
+func _open_save_screen() -> void:
+	if not _menu_open or _is_submenu_open():
+		return
+	if not bool(_partida.call(&"HasActiveGame")):
+		_menu.show_status_message("No hay ninguna partida que guardar.")
+		return
+	var scene := load(SAVE_SCREEN_SCENE) as PackedScene
+	if scene == null:
+		_menu.show_status_message("No se pudo abrir la pantalla de guardado.")
+		return
+	_save_screen = scene.instantiate() as Control
+	_save_screen.visible = false
+	$Interface.add_child(_save_screen)
+	_save_screen.connect(&"CloseRequested", _close_save_screen.bind(true))
+	_save_screen.connect(&"ReturnToMapRequested", _close_menu)
+	_save_open = true
+	_save_screen.call(&"Open", _environment)
+	_refresh_cards()
+	# Como en las cajas: el menú sigue debajo hasta que esta pantalla, que lo tapa entero, ya se ha dibujado.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _save_open:
+		_menu.visible = false
+
+
+func _close_save_screen(show_menu: bool) -> void:
+	if not _save_open:
+		return
+	_save_open = false
+	if is_instance_valid(_save_screen):
+		_save_screen.call(&"Close")
+		_save_screen.queue_free()
+	_save_screen = null
+	if show_menu and _menu_open:
+		_menu.visible = true
+		_refresh_cards()
+		_menu.focus_default_option()
+
+
+func _open_options_screen() -> void:
+	if not _menu_open or _is_submenu_open():
+		return
+	var scene := load(OPTIONS_SCREEN_SCENE) as PackedScene
+	if scene == null:
+		_menu.show_status_message("No se pudieron abrir las opciones.")
+		return
+	_options_screen = scene.instantiate() as Control
+	_options_screen.visible = false
+	$Interface.add_child(_options_screen)
+	# Debajo del panel de diálogo: la pregunta del renderizador sale encima de esta pantalla.
+	$Interface.move_child(_options_screen, $Interface/DialoguePanel.get_index())
+	_options_screen.connect(&"CloseRequested", _on_options_close_requested)
+	_options_screen.connect(&"RendererChangeRequested", _on_renderer_change_requested)
+	_options_open = true
+	_options_screen.call(&"Open")
+	_refresh_cards()
+	# Como en Guardado: el menú sigue debajo hasta que esta pantalla ya se ha dibujado.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if _options_open:
+		_menu.visible = false
+
+
+func _on_options_close_requested(saved: bool) -> void:
+	_close_options_screen(true)
+	if not saved:
+		_menu.show_status_message("No se pudieron guardar las opciones.")
+
+
+## Con «Sí», la pantalla de Opciones guarda la partida y reinicia el juego; con «No», deja el renderizador que había.
+func _on_renderer_change_requested(renderer_id: String) -> void:
+	_renderer_question_accepted = false
+	if not _dialogue_runner.start(DialogueConversation.yes_no(
+		RENDERER_QUESTION_ID, RENDERER_QUESTION % RENDERER_NAMES[renderer_id]
+	)):
+		_answer_renderer_question()
+		return
+	dialogue_visibility_changed.emit(true)
+
+
+func _answer_renderer_question() -> void:
+	if is_instance_valid(_options_screen):
+		_options_screen.call(&"AnswerRendererChange", _renderer_question_accepted, _environment)
+	_renderer_question_accepted = false
+
+
+func _close_options_screen(show_menu: bool) -> void:
+	if not _options_open:
+		return
+	_options_open = false
+	if is_instance_valid(_options_screen):
+		_options_screen.call(&"Close")
+		_options_screen.queue_free()
+	_options_screen = null
 	if show_menu and _menu_open:
 		_menu.visible = true
 		_refresh_cards()
@@ -740,18 +862,9 @@ func _on_follower_flight_question(pokemon_name: String, to_fly: bool, follower: 
 	var shown_name := pokemon_name
 	for mark: String in ["\\", "_", "*", "'"]:
 		shown_name = shown_name.replace(mark, "\\" + mark)
-	var conversation := DialogueConversation.new()
-	conversation.conversation_id = FLIGHT_QUESTION_ID
-	conversation.entry_node_id = &"question"
-	conversation.nodes = [{
-		"node_id": "question",
-		"speaker_id": "",
-		"text": (FLIGHT_QUESTION_FLY if to_fly else FLIGHT_QUESTION_WALK) % shown_name,
-		"choices": [
-			{"text": "Sí", "effects": [{"type": "accept_flight_question"}]},
-			{"text": "No"},
-		],
-	}]
+	var conversation := DialogueConversation.yes_no(
+		FLIGHT_QUESTION_ID, (FLIGHT_QUESTION_FLY if to_fly else FLIGHT_QUESTION_WALK) % shown_name
+	)
 	_flight_question_follower = follower
 	_flight_question_accepted = false
 	_set_player_control_locked(CONTROL_LOCK_DIALOGUE, true)
@@ -953,6 +1066,8 @@ func _on_conversation_finished(
 			_save_manager.call("record_dialogue_completed", conversation_id)
 	if conversation_id == FLIGHT_QUESTION_ID:
 		_answer_flight_question()
+	elif conversation_id == RENDERER_QUESTION_ID:
+		_answer_renderer_question()
 	_release_dialogue_characters()
 	if _interface_mode == InterfaceMode.DIALOGUE:
 		_interface_mode = InterfaceMode.OVERWORLD
@@ -965,6 +1080,9 @@ func _on_dialogue_effects_requested(
 ) -> void:
 	if conversation_id == FLIGHT_QUESTION_ID:
 		_flight_question_accepted = true
+		return
+	if conversation_id == RENDERER_QUESTION_ID:
+		_renderer_question_accepted = true
 		return
 	if not is_instance_valid(_save_manager):
 		return

@@ -566,7 +566,7 @@ public partial class PokemonPartyScreen : Control
 			{
 				Name = "GUI_Click",
 				Stream = ResourceLoader.Load<AudioStream>("res://Resources/Audio/GUI/GUI_Click.wav"),
-				Bus = "Map_Sound",
+				Bus = "Interface",
 			};
 			AddChild(_click);
 		}

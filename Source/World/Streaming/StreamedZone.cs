@@ -6,7 +6,11 @@ public enum ZoneLoadState
 {
 	Unloaded,
 	Loading,
+	/// <summary>Montada, pero todavía fuera del árbol: entra en el fotograma siguiente.</summary>
+	Ready,
 	Loaded,
+	/// <summary>Lejos del jugador, escondida y parada (OpenGL no borra las zonas).</summary>
+	Asleep,
 }
 
 /// <summary>Una subescena de zona que se carga y descarga: dónde va, de qué archivo sale y en qué estado está.</summary>

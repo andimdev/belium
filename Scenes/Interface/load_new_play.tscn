@@ -4,6 +4,8 @@
 [ext_resource type="FontFile" uid="uid://bfrm17shhfj72" path="res://Resources/Font/SmoochSans-Regular.ttf" id="2_1ykng"]
 [ext_resource type="AudioStream" uid="uid://13bxfaur4kwp" path="res://Resources/Audio/GUI/GUI_Click.wav" id="2_gui_click"]
 [ext_resource type="FontFile" uid="uid://dp6vmlq7c6mhh" path="res://Resources/Font/Orbitron-Regular.ttf" id="3_o4mdf"]
+[ext_resource type="PackedScene" uid="uid://c2iuxyxklkjmg" path="res://Scenes/GUI/dialogue_panel.tscn" id="4_dialogue_panel"]
+[ext_resource type="Script" uid="uid://cuj25uy2ksn2i" path="res://Scripts/Dialogue/dialogue_runner.gd" id="5_dialogue_runner"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_normal"]
 content_margin_left = 48.0
@@ -384,6 +386,14 @@ grow_vertical = 0
 theme_override_font_sizes/font_size = 19
 label_settings = SubResource("LabelSettings_kqx4u")
 horizontal_alignment = 1
+
+[node name="DialoguePanel" parent="." instance=ExtResource("4_dialogue_panel")]
+visible = false
+layout_mode = 1
+
+[node name="DialogueRunner" type="Node" parent="."]
+script = ExtResource("5_dialogue_runner")
+panel_path = NodePath("../DialoguePanel")
 
 [node name="GUI_Click" type="AudioStreamPlayer" parent="." unique_id=220098865]
 stream = ExtResource("2_gui_click")

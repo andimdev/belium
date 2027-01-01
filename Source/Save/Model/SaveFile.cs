@@ -30,6 +30,8 @@ public sealed class SaveFile
 	public WorldState World { get; set; } = new();
 	public CharacterState Character { get; set; } = new();
 	public StoryProgress Story { get; set; } = new();
+	/// <summary>Submenú de Opciones: Juego y Música. Se guardan al elegirlas, sin guardar el resto de la partida.</summary>
+	public GameOptions Options { get; set; } = new();
 }
 
 public sealed class WorldState
@@ -82,7 +84,48 @@ public sealed class CharacterState
 	public DaycareState Daycare { get; set; } = new();
 	public BagState Bag { get; set; } = new();
 	public PokedexState Pokedex { get; set; } = new();
-	public List<string> Badges { get; set; } = new();
+	/// <summary>Las 8 medallas de Sinnoh en su orden (<see cref="GymMedals"/>), también las que aún no tiene.</summary>
+	public List<MedalState> Medals { get; set; } = new();
+	/// <summary>Puntos de Prestigio. Provisional: la regla para ganarlos se define con el sistema de batallas.</summary>
+	public int Prestige { get; set; }
+}
+
+/// <summary>Una medalla de gimnasio: si se tiene, cuándo se ganó, cuánto dio y con qué equipo.</summary>
+public sealed class MedalState
+{
+	/// <summary>Id de <see cref="GymMedals"/> (<c>coal</c>, <c>forest</c>…). El nombre visible sale de ahí.</summary>
+	public string Id { get; set; } = "";
+	public bool Obtained { get; set; }
+	/// <summary>Fecha del juego. <c>null</c> si aún no se tiene.</summary>
+	public MedalDate ObtainedAt { get; set; }
+	/// <summary>Puntos de Prestigio que dio.</summary>
+	public int Points { get; set; }
+	/// <summary>
+	/// El equipo que venció al líder, tal como era ese día: es una copia, así que no cambia si luego un Pokémon evoluciona,
+	/// sube de nivel o se libera.
+	/// </summary>
+	public List<MedalTeamMember> Team { get; set; } = new();
+}
+
+/// <summary>Un momento del calendario del juego, con los mismos campos que <see cref="CalendarState"/>.</summary>
+public sealed class MedalDate
+{
+	public int Year { get; set; } = 1;
+	public string Season { get; set; } = "";
+	public int Day { get; set; } = 1;
+	public int Minute { get; set; }
+}
+
+public sealed class MedalTeamMember
+{
+	/// <summary>El mismo <c>uid</c> que en el equipo o las cajas.</summary>
+	public string Uid { get; set; } = "";
+	public string Species { get; set; } = "";
+	public int Form { get; set; }
+	public string Nickname { get; set; } = "";
+	public string Gender { get; set; } = "";
+	public bool Shiny { get; set; }
+	public int Level { get; set; } = 1;
 }
 
 /// <summary>

@@ -14,6 +14,7 @@ namespace Belium.Pokemon.Overworld;
 /// <item>«Sí» a volar: <c>jump_up</c> mientras sube y después el <c>wait</c> de vuelo. «Sí» a caminar: <c>jump_down</c> mientras baja, su
 /// <c>end</c> al tocar el suelo y el <c>wait</c> de tierra. El jugador espera quieto y nadie cambia de casilla.</item>
 /// <item>Vale para toda su línea evolutiva y se guarda en la partida (<see cref="SaveService.SetSpeciesFlying"/>).</item>
+/// <item>Con «Pokémon voladores: Siempre» en Opciones van todos volando y no se pregunta; lo elegido para cada línea se conserva.</item>
 /// </list>
 /// El nodo sigue siempre en el suelo: camino, colisiones, hierba y distancia al jugador van como en tierra. Solo sube el modelo, y
 /// con él su sombra, su luz, su llama y su reflejo.
@@ -59,6 +60,7 @@ public partial class PokemonFollower3D
 	private float _smoothGround = float.NaN;
 	private float _smoothGroundSpeed;
 	private bool _askAfterRoar;
+	private bool _flightOptionChanged;
 	private bool _flightQuestionOpen;
 	private float _roleBlendLeft;	// s que faltan para que termine la mezcla entre dos roles
 	private BodyMeasures _groundBody;
@@ -89,6 +91,35 @@ public partial class PokemonFollower3D
 	/// <summary>Posición del modelo dentro del seguidor, con la altura de vuelo.</summary>
 	private Vector3 BodyPosition => _viewPosition + Vector3.Up * FlightHeight;
 	private SaveService FlightSave => GetNodeOrNull<SaveService>("/root/Partida");
+	/// <summary>Con el jugador quieto y sin nada más a medias.</summary>
+	private bool CanStartFlight => IsActive && CanChooseFlight && _player is { IsStepping: false } && !IsSummoning && !_recalling && !IsLedgeBusy
+		&& !PlayerControlLocks.IsLocked;
+
+	// ---------------------------------------------------------------- «Pokémon voladores» de las Opciones
+
+	private void WatchFlightOption()
+	{
+		if (FlightSave is { } save)
+			save.OptionChanged += OnOptionChanged;
+	}
+
+	private void UnwatchFlightOption()
+	{
+		if (FlightSave is { } save)
+			save.OptionChanged -= OnOptionChanged;
+	}
+
+	private void OnOptionChanged(string id, string value) => _flightOptionChanged |= id == GameOptionCatalog.FlyingPokemon;
+
+	/// <summary>Tras cambiar el ajuste despega o baja en cuanto se sale del menú y está en <c>wait</c>: dormido, al despertar.</summary>
+	private void UpdateFlightOption()
+	{
+		if (!_flightOptionChanged || IsFlightBusy || _askAfterRoar || _view.CurrentAction != "wait" || !CanStartFlight)
+			return;
+		_flightOptionChanged = false;
+		if (FlightSave.IsSpeciesFlying(_species.SpeciesId) != _flying)
+			StartFlightChange();
+	}
 
 	// ---------------------------------------------------------------- la pregunta
 
@@ -98,8 +129,7 @@ public partial class PokemonFollower3D
 		if (!_askAfterRoar || _roaring || _roarOnWake || _view.CurrentAction != "wait")
 			return;
 		_askAfterRoar = false;
-		if (!IsActive || !CanChooseFlight || _player == null || _player.IsStepping || IsSummoning || _recalling || IsLedgeBusy
-			|| PlayerControlLocks.IsLocked)
+		if (!CanStartFlight || (FlightSave?.AreFlyersAlwaysFlying() ?? false))
 			return;
 		_flightQuestionOpen = true;
 		EmitSignal(SignalName.FlightQuestionRequested, FollowerDisplayName(), !_flying);
@@ -266,6 +296,7 @@ public partial class PokemonFollower3D
 	private void LoadFlight(string speciesId)
 	{
 		CancelFlightQuestion();
+		_flightOptionChanged = false;
 		_flying = CanChooseFlight && (FlightSave?.IsSpeciesFlying(speciesId) ?? false);
 		_view.Flying = false;
 		_flyLift = _flying ? FlyHeight : 0f;
